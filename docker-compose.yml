@@ -1,0 +1,19 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: convene_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: convene_db
+      MYSQL_USER: convene_user
+      MYSQL_PASSWORD: convene_password
+    ports:
+      - "3306:3306"
+    command: --max_allowed_packet=64M
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d
+      - mysql_data:/var/lib/mysql
+
+volumes:
+  mysql_data:

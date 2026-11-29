@@ -1,0 +1,13 @@
+# Backend (Maven & IntelliJ)
+backend/target/
+.idea/
+*.iml
+
+# Frontend (Node & Vite)
+frontend/node_modules/
+frontend/dist/
+
+# OS & Env
+.DS_Store
+Thumbs.db
+.env
