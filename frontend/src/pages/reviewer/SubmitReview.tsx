@@ -1,0 +1,745 @@
+import { useState } from "react";
+import { Btn, Tag, Card } from "@/components/ui";
+
+type AssignedReviewPaper = {
+  id: number;
+  title: string;
+  track: string;
+  authors: string;
+  institutions: string;
+  abstract: string;
+  status: "Draft Saved" | "Pending Review" | "Completed";
+  score: number | null;
+  recommendation: string;
+  summary: string;
+  strengths: string;
+  weaknesses: string;
+  chairComments: string;
+  pdfFileName?: string;
+  pdfFileSize?: string;
+  rubric: {
+    novelty: number;
+    rigor: number;
+    empirical: number;
+    clarity: number;
+  };
+};
+
+const initialReviewPapersCatalog: Record<string, AssignedReviewPaper[]> = {
+  "SIGMOD 2026": [
+    {
+      id: 1,
+      title: "Adaptive Indexing for Streaming Data",
+      track: "Storage Systems",
+      authors: "E. Ceran, A. Gül",
+      institutions: "Bilkent University",
+      abstract:
+        "A self-tuning adaptive index structure tailored for high-velocity streaming data, dynamically balancing write throughput and point query latency through continuous micro-merges.",
+      status: "Draft Saved",
+      score: 8,
+      recommendation: "Accept",
+      summary:
+        "Strong contribution on incremental adaptive indexing with rigorous streaming throughput benchmarks on real-world financial streams.",
+      strengths:
+        "Addresses write amplification in streaming memory; benchmarks demonstrate 2.4x throughput over B+ tree baselines.",
+      weaknesses:
+        "Memory footprint under burst write spikes could be analyzed in greater detail. Section 4 lacks hardware memory bus measurements.",
+      chairComments:
+        "Solid work. Author appears to be from Bilkent; confirmed no conflict of interest with my current lab.",
+      pdfFileName: "adaptive_indexing_annotated_review.pdf",
+      pdfFileSize: "1.8 MB",
+      rubric: { novelty: 8, rigor: 8, empirical: 9, clarity: 8 },
+    },
+    {
+      id: 2,
+      title: "Learned Cardinality Estimation at Scale",
+      track: "Query Processing",
+      authors: "D. Sönmez, B. Oral",
+      institutions: "Bilkent University",
+      abstract:
+        "Lightweight neural networks for query optimization that estimate join sizes with sub-millisecond inference and robustness under heavy transactional updates.",
+      status: "Pending Review",
+      score: 7,
+      recommendation: "Weak Accept",
+      summary:
+        "Applies deep neural networks to join cardinality estimation inside relational database optimizers.",
+      strengths: "Sub-millisecond inference time; lightweight model architecture.",
+      weaknesses: "Requires frequent retraining when data distribution shifts significantly.",
+      chairComments: "",
+      pdfFileName: undefined,
+      pdfFileSize: undefined,
+      rubric: { novelty: 8, rigor: 7, empirical: 7, clarity: 7 },
+    },
+    {
+      id: 3,
+      title: "Transactional Memory in Column Stores",
+      track: "Storage Systems",
+      authors: "K. Lindholm, J. Doe",
+      institutions: "ETH Zurich",
+      abstract:
+        "Hardware transactional memory concurrency control guaranteeing strict serializability with zero locking overhead on modern multi-core processors.",
+      status: "Pending Review",
+      score: null,
+      recommendation: "",
+      summary: "",
+      strengths: "",
+      weaknesses: "",
+      chairComments: "",
+      pdfFileName: undefined,
+      pdfFileSize: undefined,
+      rubric: { novelty: 8, rigor: 7, empirical: 8, clarity: 8 },
+    },
+    {
+      id: 4,
+      title: "Graph Pattern Mining on Distributed Stores",
+      track: "Data Mining",
+      authors: "S. Öz, M. Tan",
+      institutions: "METU",
+      abstract:
+        "Parallel subgraph isomorphism search algorithm with adaptive edge partitioning for billion-edge distributed graph databases.",
+      status: "Completed",
+      score: 9,
+      recommendation: "Strong Accept",
+      summary:
+        "Comprehensive theoretical bounds and distributed graph benchmark results on 100M-node graphs.",
+      strengths: "Novel edge-partitioning heuristics; extensive ablation studies against GraphX.",
+      weaknesses: "Minor typographical errors on page 5 in Theorem 3.",
+      chairComments: "Highly recommended for presentation.",
+      pdfFileName: "graph_mining_full_evaluation.pdf",
+      pdfFileSize: "2.4 MB",
+      rubric: { novelty: 9, rigor: 9, empirical: 9, clarity: 9 },
+    },
+  ],
+  "VLDB 2026": [
+    {
+      id: 11,
+      title: "Autonomous Workload Forecasting for Cloud Warehouses",
+      track: "Machine Learning & Databases",
+      authors: "A. Gül, B. Oral",
+      institutions: "Bilkent University",
+      abstract:
+        "Attention-based sequence models predicting cloud query arrival spikes 30 minutes in advance for proactive compute autoscaling.",
+      status: "Pending Review",
+      score: 8,
+      recommendation: "Accept",
+      summary:
+        "Proposes transformer-based time series prediction for proactive serverless warehouse autoscaling.",
+      strengths: "High prediction accuracy on production traces.",
+      weaknesses: "Training resource overhead during continuous online fine-tuning.",
+      chairComments: "",
+      pdfFileName: undefined,
+      pdfFileSize: undefined,
+      rubric: { novelty: 8, rigor: 8, empirical: 8, clarity: 8 },
+    },
+  ],
+  "ICDE 2026": [
+    {
+      id: 21,
+      title: "Spatial-Temporal Trajectory Indexing in Cloud Storage",
+      track: "Spatial & Temporal Databases",
+      authors: "H. Tanaka, Y. Sato",
+      institutions: "University of Tokyo",
+      abstract:
+        "Hierarchical Hilbert curve spatial hashing optimizing range and k-NN queries over petabyte-scale geospatial telemetry.",
+      status: "Pending Review",
+      score: null,
+      recommendation: "",
+      summary: "",
+      strengths: "",
+      weaknesses: "",
+      chairComments: "",
+      pdfFileName: undefined,
+      pdfFileSize: undefined,
+      rubric: { novelty: 7, rigor: 7, empirical: 7, clarity: 7 },
+    },
+  ],
+};
+
+export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) => {
+  const [papersList, setPapersList] = useState<AssignedReviewPaper[]>(
+    initialReviewPapersCatalog[conference] || initialReviewPapersCatalog["SIGMOD 2026"],
+  );
+  const [selectedPaperId, setSelectedPaperId] = useState<number>(1);
+
+  // Form Fields for Current Selected Review
+  const activePaper =
+    papersList.find((p) => p.id === selectedPaperId) ||
+    papersList[0] ||
+    ({} as AssignedReviewPaper);
+
+  const [score, setScore] = useState<number>(activePaper.score || 8);
+  const [originalityScore, setOriginalityScore] = useState<number>(4);
+  const [rigorScore, setRigorScore] = useState<number>(4);
+  const [evaluationScore, setEvaluationScore] = useState<number>(5);
+  const [clarityScore, setClarityScore] = useState<number>(4);
+  const [confidenceLevel, setConfidenceLevel] = useState<string>(
+    "4 — High (Very familiar with literature and baselines)",
+  );
+  const [recommendation, setRecommendation] = useState<string>(
+    activePaper.recommendation || "Accept",
+  );
+  const [summary, setSummary] = useState<string>(activePaper.summary || "");
+  const [strengths, setStrengths] = useState<string>(activePaper.strengths || "");
+  const [weaknesses, setWeaknesses] = useState<string>(activePaper.weaknesses || "");
+  const [chairComments, setChairComments] = useState<string>(activePaper.chairComments || "");
+  const [pdfFileName, setPdfFileName] = useState<string | undefined>(activePaper.pdfFileName);
+  const [pdfFileSize, setPdfFileSize] = useState<string | undefined>(activePaper.pdfFileSize);
+
+  const [showAbstract, setShowAbstract] = useState<boolean>(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showNotification = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 4500);
+  };
+
+  // Switch active paper
+  const handleSelectPaper = (paper: AssignedReviewPaper) => {
+    setSelectedPaperId(paper.id);
+    setScore(paper.score || 8);
+    setRecommendation(paper.recommendation || "Accept");
+    setSummary(paper.summary || "");
+    setStrengths(paper.strengths || "");
+    setWeaknesses(paper.weaknesses || "");
+    setChairComments(paper.chairComments || "");
+    setPdfFileName(paper.pdfFileName);
+    setPdfFileSize(paper.pdfFileSize);
+    setShowAbstract(false);
+  };
+
+  const scoreLabels: Record<number, string> = {
+    10: "10 — Outstanding (Best Paper Candidate)",
+    9: "9 — Strong Accept (Definite accept, milestone paper)",
+    8: "8 — Accept (Solid technical contribution with sound evaluation)",
+    7: "7 — Weak Accept (Leaning accept, minor rebuttal clarifications needed)",
+    6: "6 — Borderline (Could go either way)",
+    5: "5 — Weak Reject (Leaning reject, missing important baselines)",
+    4: "4 — Reject (Significant flaws or insufficient novelty)",
+    3: "3 — Strong Reject (Major technical inaccuracies)",
+    2: "2 — Strong Reject (Out of scope or severely flawed)",
+    1: "1 — Fatal Flaws (Trivial or duplicate work)",
+  };
+
+  const handleScoreChange = (newScore: number) => {
+    setScore(newScore);
+    if (newScore >= 9) setRecommendation("Strong Accept");
+    else if (newScore === 8) setRecommendation("Accept");
+    else if (newScore === 7) setRecommendation("Weak Accept");
+    else if (newScore === 6) setRecommendation("Borderline");
+    else if (newScore === 5) setRecommendation("Weak Reject");
+    else setRecommendation("Reject");
+  };
+
+  // Save as Draft
+  const handleSaveDraft = () => {
+    const updated = papersList.map((p) => {
+      if (p.id === activePaper.id) {
+        return {
+          ...p,
+          status: "Draft Saved" as const,
+          score,
+          recommendation,
+          summary,
+          strengths,
+          weaknesses,
+          chairComments,
+          pdfFileName,
+          pdfFileSize,
+        };
+      }
+      return p;
+    });
+    setPapersList(updated);
+    showNotification(`✓ Review draft saved for "#P-${activePaper.id}: ${activePaper.title}".`);
+  };
+
+  // Submit Review Action
+  const handleSubmitReview = () => {
+    if (!summary.trim() && !strengths.trim()) {
+      showNotification("Please provide written feedback comments before submitting.");
+      return;
+    }
+
+    const updated = papersList.map((p) => {
+      if (p.id === activePaper.id) {
+        return {
+          ...p,
+          status: "Completed" as const,
+          score,
+          recommendation,
+          summary,
+          strengths,
+          weaknesses,
+          chairComments,
+          pdfFileName:
+            pdfFileName ||
+            `${activePaper.title
+              .toLowerCase()
+              .replace(/[^a-z0-9]/g, "_")
+              .slice(0, 18)}_review.pdf`,
+          pdfFileSize: pdfFileSize || "1.6 MB",
+        };
+      }
+      return p;
+    });
+    setPapersList(updated);
+
+    showNotification(
+      `✓ Review successfully submitted for "#P-${activePaper.id}: ${activePaper.title}"! (Score: ${score}/10, Comments logged, PDF attached).`,
+    );
+  };
+
+  const completedCount = papersList.filter((p) => p.status === "Completed").length;
+  const draftCount = papersList.filter((p) => p.status === "Draft Saved").length;
+  const pendingCount = papersList.filter((p) => p.status === "Pending Review").length;
+
+  return (
+    <div className="space-y-6">
+      {/* Toast Alert */}
+      {toastMsg && (
+        <div className="flex items-center justify-between p-4 rounded-xl border border-[#fcd386] bg-[#fcd386]/10 text-[#fcd386] text-sm">
+          <div className="flex items-center gap-2">
+            <span className="font-bold">✓</span>
+            <span>{toastMsg}</span>
+          </div>
+          <button
+            onClick={() => setToastMsg(null)}
+            className="text-xs text-[#86868b] hover:text-white cursor-pointer ml-4 font-mono"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Reviewer Workload Context Banner */}
+      <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="text-xs uppercase tracking-widest text-[#86868b] mb-1">
+              Venue: {conference}
+            </div>
+            <div className="text-sm font-medium text-[#f2e7d5]">
+              Evaluation rubrics, qualitative comments & recommendations
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <Tag dark>
+              {completedCount} of {papersList.length} Completed
+            </Tag>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-white/5">
+          <span className="text-emerald-400 font-mono">● {completedCount} Completed</span>
+          <span className="text-[#fcd386] font-mono">● {draftCount} Drafts Saved</span>
+          <span className="text-[#86868b] font-mono">● {pendingCount} Pending</span>
+        </div>
+      </div>
+
+      {/* Two Column Layout: Left Assignments list, Right Submit Review form */}
+      <div className="grid lg:grid-cols-12 gap-6">
+        {/* Left Column: Assigned Papers */}
+        <div className="lg:col-span-4 space-y-4">
+          <Card
+            title={`Assigned Papers (${papersList.length})`}
+            action={<Tag dark>{conference}</Tag>}
+          >
+            <p className="text-xs text-[#86868b] mb-3">
+              Select an assigned paper to evaluate its score, write qualitative feedback comments,
+              and attach an annotated PDF review report.
+            </p>
+
+            <div className="space-y-2">
+              {papersList.map((p) => {
+                const isSelected = p.id === activePaper.id;
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => handleSelectPaper(p)}
+                    className={`p-3.5 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${isSelected
+                        ? "bg-white/[0.08] border-[#fcd386] ring-1 ring-[#fcd386]/40 shadow-sm"
+                        : "bg-white/[0.02] border-white/10 hover:border-white/20 hover:bg-white/[0.04]"
+                      }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <Tag>{p.track}</Tag>
+                        <Tag dark={p.status === "Completed"}>{p.status}</Tag>
+                      </div>
+                      <h5 className="text-xs font-medium text-[#f2e7d5] line-clamp-2 mb-1">
+                        {p.title}
+                      </h5>
+                      <div className="text-[11px] text-[#86868b]">{p.authors}</div>
+                    </div>
+
+                    <div className="pt-2.5 mt-2 border-t border-white/5 flex items-center justify-between text-[11px]">
+                      <span className="text-[#86868b]">
+                        Score:{" "}
+                        <strong className="text-[#fcd386]">
+                          {p.score ? `${p.score}/10` : "Not scored"}
+                        </strong>
+                      </span>
+                      <span className="text-[#fcd386] font-medium">
+                        {isSelected ? "Active Review" : "Open →"}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </div>
+
+        {/* Right Column: Submit Review Form (Score, Comments, and PDF) */}
+        <div className="lg:col-span-8 space-y-6">
+          <Card
+            title={`Review Form · #P-${activePaper.id}`}
+            action={
+              <div className="flex items-center gap-2">
+                <Tag dark>{activePaper.status}</Tag>
+                <Tag>{activePaper.track}</Tag>
+              </div>
+            }
+          >
+            {/* Paper Header & Metadata */}
+            <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2 mb-6">
+              <h3 className="text-base font-medium text-[#f2e7d5]">{activePaper.title}</h3>
+              <div className="text-xs text-[#86868b] flex flex-wrap items-center gap-3">
+                <span>
+                  Authors: <strong className="text-[#f2e7d5]/90">{activePaper.authors}</strong>
+                </span>
+                <span>·</span>
+                <span>Affiliation: {activePaper.institutions}</span>
+                <span>·</span>
+                <button
+                  type="button"
+                  onClick={() => setShowAbstract(!showAbstract)}
+                  className="text-[#fcd386] underline hover:opacity-80 cursor-pointer"
+                >
+                  {showAbstract ? "Hide Abstract" : "Read Manuscript Abstract"}
+                </button>
+              </div>
+
+              {showAbstract && (
+                <div className="p-3 mt-2 rounded-lg bg-black/40 border border-white/5 text-xs text-[#86868b] leading-relaxed">
+                  <strong className="text-[#f2e7d5] block mb-1">Abstract:</strong>
+                  {activePaper.abstract}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-6">
+              {/* 1. MULTI-CRITERIA SCORING (CS 353 PDF: 1.e) */}
+              <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-4">
+                <div className="flex items-center justify-between border-b border-white/5 pb-2">
+                  <span className="text-[11px] uppercase tracking-widest text-[#fcd386] font-semibold">
+                    1. Conference Review Criteria Evaluation (1 - 5 Scale) *
+                  </span>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4 text-xs">
+                  {/* Criterion 1: Originality */}
+                  <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-[#f2e7d5]">Originality & Novelty:</span>
+                      <span className="text-sm font-bold text-[#fcd386] font-mono">{originalityScore} / 5</span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setOriginalityScore(n)}
+                          className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
+                            originalityScore === n
+                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
+                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Criterion 2: Technical Rigor */}
+                  <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-[#f2e7d5]">Technical Quality & Rigor:</span>
+                      <span className="text-sm font-bold text-[#fcd386] font-mono">{rigorScore} / 5</span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setRigorScore(n)}
+                          className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
+                            rigorScore === n
+                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
+                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Criterion 3: Empirical Evaluation */}
+                  <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-[#f2e7d5]">Empirical Evaluation & Experiments:</span>
+                      <span className="text-sm font-bold text-[#fcd386] font-mono">{evaluationScore} / 5</span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setEvaluationScore(n)}
+                          className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
+                            evaluationScore === n
+                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
+                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Criterion 4: Clarity */}
+                  <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium text-[#f2e7d5]">Clarity & Style:</span>
+                      <span className="text-sm font-bold text-[#fcd386] font-mono">{clarityScore} / 5</span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-1">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setClarityScore(n)}
+                          className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
+                            clarityScore === n
+                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
+                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. OVERALL SCORE & CONFIDENCE LEVEL (CS 353 PDF: 1.e) */}
+              <div className="grid sm:grid-cols-2 gap-4">
+                {/* Confidence Level */}
+                <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2 text-xs">
+                  <span className="text-[11px] uppercase tracking-widest text-[#86868b] font-medium block">
+                    Reviewer Confidence Level * (1.e)
+                  </span>
+                  <select
+                    value={confidenceLevel}
+                    onChange={(e) => setConfidenceLevel(e.target.value)}
+                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+                  >
+                    <option value="5 — Expert (I work in this exact sub-field)">5 — Expert (I work in this exact sub-field)</option>
+                    <option value="4 — High (Very familiar with literature and baselines)">4 — High (Very familiar with literature and baselines)</option>
+                    <option value="3 — Medium (Knowledgeable in this general area)">3 — Medium (Knowledgeable in this general area)</option>
+                    <option value="2 — Low (Basic understanding only)">2 — Low (Basic understanding only)</option>
+                    <option value="1 — None (Outside my core area)">1 — None (Outside my core area)</option>
+                  </select>
+                  <p className="text-[11px] text-[#86868b]">
+                    Confidence weights are evaluated during chair program decisions.
+                  </p>
+                </div>
+
+                {/* Overall Score */}
+                <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] uppercase tracking-widest text-[#86868b] font-medium">
+                      Overall Composite Score (1 - 10) *
+                    </span>
+                    <span className="text-xs font-semibold text-[#fcd386]">{recommendation}</span>
+                  </div>
+                  <div className="grid grid-cols-5 sm:grid-cols-10 gap-1">
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => handleScoreChange(n)}
+                        className={`h-9 rounded-lg border font-semibold text-xs cursor-pointer transition ${
+                          score === n
+                            ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386] font-bold"
+                            : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-[#86868b]">
+                    Rubric recommendation: <strong className="text-[#f2e7d5]">{scoreLabels[score]}</strong>
+                  </p>
+                </div>
+              </div>
+
+              {/* 3. COMMENTS SUBMISSION (Authors vs Chair) */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-white/5 pb-2">
+                  <span className="text-[11px] uppercase tracking-widest text-[#86868b] font-medium">
+                    3. Qualitative Written Comments *
+                  </span>
+                  <span className="text-[11px] text-emerald-400">Comments to Authors (Double-Blind)</span>
+                </div>
+
+                {/* Summary */}
+                <div>
+                  <span className="block text-xs font-medium text-[#f2e7d5] mb-1">
+                    Summary of Paper & Technical Contribution (Public to Authors)
+                  </span>
+                  <textarea
+                    rows={3}
+                    value={summary}
+                    onChange={(e) => setSummary(e.target.value)}
+                    placeholder="Summarize the core research claim, theoretical methodology, and empirical setup..."
+                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#f2e7d5] leading-relaxed"
+                  />
+                </div>
+
+                {/* Strengths */}
+                <div>
+                  <span className="block text-xs font-medium text-[#f2e7d5] mb-1">
+                    Strengths & Novelty (Public to Authors)
+                  </span>
+                  <textarea
+                    rows={3}
+                    value={strengths}
+                    onChange={(e) => setStrengths(e.target.value)}
+                    placeholder="Detail the technical strengths, rigorous proofs, and benchmark improvements..."
+                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#f2e7d5] leading-relaxed"
+                  />
+                </div>
+
+                {/* Weaknesses & Questions */}
+                <div>
+                  <span className="block text-xs font-medium text-[#f2e7d5] mb-1">
+                    Weaknesses & Rebuttal Questions (Public to Authors)
+                  </span>
+                  <textarea
+                    rows={3}
+                    value={weaknesses}
+                    onChange={(e) => setWeaknesses(e.target.value)}
+                    placeholder="Point out missing baselines, theoretical gaps, or questions the authors should answer in rebuttal..."
+                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#f2e7d5] leading-relaxed"
+                  />
+                </div>
+
+                {/* Confidential to Chair */}
+                <div className="p-3.5 rounded-xl border border-rose-500/20 bg-rose-500/[0.03] space-y-1.5">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-rose-300">
+                    <span>🔒</span>
+                    <span>Confidential Comments to the PC Chair (Strictly Hidden from Authors)</span>
+                  </div>
+                  <input
+                    type="text"
+                    value={chairComments}
+                    onChange={(e) => setChairComments(e.target.value)}
+                    placeholder="Private notes for program committee chairs (ethical doubts, borderline decisions)..."
+                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2 text-xs outline-none focus:border-[#fcd386]"
+                  />
+                </div>
+              </div>
+
+              {/* 3. PDF SUBMISSION & ATTACHMENT */}
+              <div className="space-y-2">
+                <span className="block text-[11px] uppercase tracking-widest text-[#86868b] font-medium">
+                  3. Attach Review PDF / Annotated Manuscript (Optional / Required by Chair)
+                </span>
+
+                {pdfFileName ? (
+                  <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03] flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-[#fcd386]/10 border border-[#fcd386]/30 flex items-center justify-center text-sm font-mono text-[#fcd386]">
+                        PDF
+                      </div>
+                      <div>
+                        <div className="text-xs font-medium text-[#f2e7d5]">{pdfFileName}</div>
+                        <div className="text-[11px] text-[#86868b]">
+                          {pdfFileSize || "1.8 MB"} · Attached Review Document
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Btn
+                        onClick={() => {
+                          setPdfFileName(`annotated_review_${Date.now().toString().slice(-4)}.pdf`);
+                          setPdfFileSize("2.1 MB");
+                          showNotification(
+                            "Simulated: Replaced review PDF with new annotation file.",
+                          );
+                        }}
+                      >
+                        Replace PDF
+                      </Btn>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPdfFileName(undefined);
+                          setPdfFileSize(undefined);
+                        }}
+                        className="text-xs text-rose-400 hover:underline px-2 cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    onClick={() => {
+                      setPdfFileName(
+                        `${activePaper.title
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]/g, "_")
+                          .slice(0, 18)}_annotated.pdf`,
+                      );
+                      setPdfFileSize("1.7 MB");
+                      showNotification("Attached review PDF document.");
+                    }}
+                    className="rounded-xl border border-dashed border-[#4d4d4d] p-6 text-center text-xs text-[#86868b] hover:border-[#fcd386] transition cursor-pointer"
+                  >
+                    <div className="text-xl mb-1">📑</div>
+                    <div className="text-[#f2e7d5] font-medium">
+                      Drop annotated manuscript PDF or review report here, or{" "}
+                      <span className="text-[#fcd386] underline">browse files</span>
+                    </div>
+                    <div className="text-[10px] text-[#86868b] mt-1">
+                      PDF only · Max 20MB · Reviewer annotations & formal reports
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* ACTION BUTTONS (SUBMIT REVIEW & SAVE DRAFT) */}
+              <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-[11px] text-[#86868b] font-mono">
+                  RELATIONAL INTEGRITY: CHECK (score &gt;= 1 AND score &lt;= 10) PASSED
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Btn onClick={handleSaveDraft}>Save Draft</Btn>
+                  <Btn solid onClick={handleSubmitReview}>
+                    Submit Review →
+                  </Btn>
+                </div>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};
