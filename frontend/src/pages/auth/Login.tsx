@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CreateAccount, type UserAccount } from "@/pages/auth/CreateAccount";
 import { CreateSponsor, type SponsorAccount } from "@/pages/auth/CreateSponsor";
 import { ForgotPassword } from "@/pages/auth/ForgotPassword";
+import { USE_MOCK } from "@/api/client";
+import { sponsorshipApi } from "@/api/sponsorshipApi";
 
 export interface LoginProps {
   mode: "academic" | "sponsor" | "admin" | "register" | "sponsor-register" | "forgot-password";
@@ -25,6 +27,41 @@ export const Login = ({
   );
   const [sponsorCompany] = useState("Acme Data Systems");
   const [password, setPassword] = useState("••••••••••••");
+  const [sponsorError, setSponsorError] = useState<string | null>(null);
+  const [sponsorLoading, setSponsorLoading] = useState(false);
+
+  useEffect(() => {
+    if (mode === "sponsor") {
+      setSponsorError(null);
+      setEmail((prev) => prev || "partnerships@acmedata.com");
+    }
+  }, [mode]);
+
+  const handleSponsorLogin = async () => {
+    setSponsorError(null);
+    if (USE_MOCK) {
+      const derivedCompany =
+        sponsorCompany ||
+        (email
+          ? email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
+          : "Acme Data Systems");
+      onLogin("sponsor", derivedCompany);
+      return;
+    }
+
+    setSponsorLoading(true);
+    try {
+      const res = await sponsorshipApi.loginSponsor({
+        email: email.trim(),
+        password,
+      });
+      onLogin("sponsor", res.sponsor.name);
+    } catch (err) {
+      setSponsorError(err instanceof Error ? err.message : "Invalid sponsor credentials");
+    } finally {
+      setSponsorLoading(false);
+    }
+  };
 
   if (mode === "register") {
     return (
@@ -83,19 +120,19 @@ export const Login = ({
               className="rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-5 py-3.5 outline-none focus:border-[#fcd386]"
             />
 
+            {sponsorError && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+                ⛔ {sponsorError}
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={() => {
-                const derivedCompany =
-                  sponsorCompany ||
-                  (email
-                    ? email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
-                    : "Acme Data Systems");
-                onLogin("sponsor", derivedCompany);
-              }}
-              className="rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold py-4 hover:opacity-90 cursor-pointer transition shadow-lg"
+              disabled={sponsorLoading}
+              onClick={() => void handleSponsorLogin()}
+              className="rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold py-4 hover:opacity-90 cursor-pointer transition shadow-lg disabled:opacity-50"
             >
-              Login to Sponsor Portal
+              {sponsorLoading ? "Signing in..." : "Login to Sponsor Portal"}
             </button>
 
             <div className="flex items-center justify-between text-xs text-[#86868b] pt-1">

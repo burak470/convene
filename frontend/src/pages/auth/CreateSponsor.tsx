@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { USE_MOCK } from "@/api/client";
+import { sponsorshipApi } from "@/api/sponsorshipApi";
 
 export interface SponsorAccount {
   sponsor_id: string;
@@ -87,6 +89,7 @@ export const CreateSponsor: React.FC<CreateSponsorProps> = ({
 
   const [validationError, setValidationError] = useState<string | null>(null);
   const [createdSponsor, setCreatedSponsor] = useState<SponsorAccount | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleAddPhone = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -138,7 +141,7 @@ export const CreateSponsor: React.FC<CreateSponsorProps> = ({
     setValidationError(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError(null);
 
@@ -184,19 +187,49 @@ export const CreateSponsor: React.FC<CreateSponsorProps> = ({
 
     const activeLogo = useCustomUrl && customLogoUrl.trim() ? customLogoUrl.trim() : logo;
 
-    const newSponsor: SponsorAccount = {
-      sponsor_id: `SPN-2026-${Math.floor(100 + Math.random() * 900)}`,
-      name: name.trim(),
-      organization_type: organizationType,
-      logo: activeLogo,
-      phone_number: finalPhones,
-      email: finalEmails,
-      password: password,
-      created_at: new Date().toISOString(),
-    };
+    if (USE_MOCK) {
+      const newSponsor: SponsorAccount = {
+        sponsor_id: `SPN-2026-${Math.floor(100 + Math.random() * 900)}`,
+        name: name.trim(),
+        organization_type: organizationType,
+        logo: activeLogo,
+        phone_number: finalPhones,
+        email: finalEmails,
+        password: password,
+        created_at: new Date().toISOString(),
+      };
 
-    onCreateSponsor(newSponsor);
-    setCreatedSponsor(newSponsor);
+      onCreateSponsor(newSponsor);
+      setCreatedSponsor(newSponsor);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await sponsorshipApi.registerSponsor({
+        name: name.trim(),
+        organizationType,
+        logo: activeLogo,
+        emails: finalEmails,
+        phoneNumbers: finalPhones,
+        password,
+      });
+
+      const createdAccount: SponsorAccount = {
+        sponsor_id: `SPN-${res.sponsor.sponsorId}`,
+        name: res.sponsor.name,
+        organization_type: res.sponsor.organizationType || organizationType,
+        logo: res.sponsor.logo || activeLogo,
+        phone_number: res.sponsor.phoneNumbers,
+        email: res.sponsor.emails,
+        created_at: new Date().toISOString(),
+      };
+      setCreatedSponsor(createdAccount);
+    } catch (err) {
+      setValidationError(err instanceof Error ? err.message : "Failed to register sponsor.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -583,9 +616,10 @@ export const CreateSponsor: React.FC<CreateSponsorProps> = ({
             <div className="pt-2">
               <button
                 type="submit"
-                className="w-full py-4 px-6 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-sm hover:opacity-90 transition cursor-pointer shadow-lg text-center"
+                disabled={submitting}
+                className="w-full py-4 px-6 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-sm hover:opacity-90 transition cursor-pointer shadow-lg text-center disabled:opacity-50"
               >
-                Register Organization as Sponsor
+                {submitting ? "Registering Organization..." : "Register Organization as Sponsor"}
               </button>
             </div>
 
