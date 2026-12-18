@@ -243,7 +243,12 @@ public class SponsorshipRepository {
 
     public List<TrackOptionDto> findTracksForPackage(int packageId) {
         String sql = """
-                SELECT t.track_id, t.name
+                SELECT t.track_id, t.name,
+                       EXISTS (SELECT 1
+                               FROM SponsorshipOverview o
+                               WHERE o.assigned_track_id = t.track_id
+                                 AND o.status = 'Approved'
+                                 AND o.has_naming_rights) AS naming_taken
                 FROM `Track` t
                 JOIN `Sponsorship_Package` sp ON sp.conference_id = t.conference_id
                 WHERE sp.package_id = :packageId
@@ -251,7 +256,11 @@ public class SponsorshipRepository {
                 """;
 
         return jdbc.query(sql, Map.of("packageId", packageId), (rs, rowNum) ->
-                new TrackOptionDto(rs.getInt("track_id"), rs.getString("name"), false));
+                new TrackOptionDto(
+                        rs.getInt("track_id"),
+                        rs.getString("name"),
+                        rs.getBoolean("naming_taken")
+                ));
     }
 
     public int insertSponsorship(int sponsorId, int packageId, BigDecimal offeredAmount,

@@ -150,6 +150,7 @@ public class SponsorshipService {
 
     // Sponsorship Applications & Portfolio
 
+    @Transactional
     public SponsorshipOverviewDto submitApplication(int sponsorId, CreateSponsorshipRequest req) {
         int sponsorshipId;
         try {
