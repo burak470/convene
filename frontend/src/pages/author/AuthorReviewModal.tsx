@@ -44,22 +44,22 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-3xl rounded-2xl border border-white/10 bg-[#1c1c1e] text-[#86868b] shadow-2xl p-5 sm:p-7 space-y-6 my-auto">
+      <div className="relative w-full max-w-3xl rounded-2xl border border-white/10 bg-panel text-muted shadow-2xl p-5 sm:p-7 space-y-6 my-auto">
         {/* Modal Header */}
         <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
           <div className="space-y-1 flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-[#86868b]">#P-{paper.paperId}</span>
-              <span className="px-2 py-0.5 rounded text-[11px] bg-[#fcd386]/10 text-[#fcd386] border border-[#fcd386]/20 font-medium">
+              <span className="font-mono text-xs text-muted">#P-{paper.paperId}</span>
+              <span className="px-2 py-0.5 rounded text-[11px] bg-primary/10 text-primary border border-primary/20 font-medium">
                 {paper.conference}
               </span>
-              <span className="px-2 py-0.5 rounded text-[11px] bg-white/5 text-[#f2e7d5] border border-white/10">
+              <span className="px-2 py-0.5 rounded text-[11px] bg-white/5 text-heading border border-white/10">
                 {paper.track}
               </span>
-              <span className="font-mono text-[11px] text-[#fcd386]">{paper.version}</span>
+              <span className="font-mono text-[11px] text-primary">{paper.version}</span>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-medium text-[#f2e7d5] tracking-tight pt-1">
+            <h2 className="text-xl sm:text-2xl font-medium text-heading tracking-tight pt-1">
               {paper.title}
             </h2>
 
@@ -78,9 +78,9 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                 <span>Formal Decision: {paper.decision}</span>
               </span>
 
-              <span className="text-xs text-[#86868b]">
+              <span className="text-xs text-muted">
                 Composite Score:{" "}
-                <strong className="text-[#fcd386] text-sm">{paper.avgScore} / 10</strong>
+                <strong className="text-primary text-sm">{paper.avgScore} / 10</strong>
               </span>
             </div>
           </div>
@@ -88,7 +88,7 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-[#86868b] hover:text-white p-2 rounded-xl hover:bg-white/5 transition cursor-pointer text-lg leading-none"
+            className="text-muted hover:text-white p-2 rounded-xl hover:bg-white/5 transition cursor-pointer text-lg leading-none"
           >
             ✕
           </button>
@@ -98,10 +98,10 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
         <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center gap-3 text-xs leading-relaxed">
           <span className="text-base shrink-0">🔒</span>
           <div>
-            <span className="text-[#f2e7d5] font-medium block">
+            <span className="text-heading font-medium block">
               Double-Blind Peer Review Compliance:
             </span>
-            <span className="text-[#86868b]">
+            <span className="text-muted">
               Per conference integrity regulations, committee reviewer identities and confidential
               comments to the chair are strictly withheld. Below are the official qualitative
               reviews and scores provided to the authors.
@@ -117,7 +117,7 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                 <span>📑</span>
                 <span>Camera-Ready Final Manuscript Required</span>
               </div>
-              <p className="text-[#86868b]">
+              <p className="text-muted">
                 Camera-ready deadline:{" "}
                 <strong className="text-emerald-300">
                   {paper.cameraReadyDeadline || "April 15, 2026 (23:59 UTC)"}
@@ -130,7 +130,7 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
               <button
                 type="button"
                 onClick={onUploadCameraReady}
-                className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90 transition shrink-0"
+                className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition shrink-0"
               >
                 Upload Final Version →
               </button>
@@ -140,7 +140,7 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
 
         {/* Reviews List (Anonymized Reviewer 1, 2, 3) */}
         <div className="space-y-4 max-h-[460px] overflow-y-auto pr-1">
-          <div className="text-xs uppercase tracking-wider text-[#fcd386] font-semibold">
+          <div className="text-xs uppercase tracking-wider text-primary font-semibold">
             Independent Peer Reviews ({paper.reviews.length} Completed Reviews)
           </div>
 
@@ -152,24 +152,24 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
               {/* Reviewer Header */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-lg bg-[#fcd386]/10 text-[#fcd386] font-mono text-xs flex items-center justify-center font-bold">
+                  <span className="w-7 h-7 rounded-lg bg-primary/10 text-primary font-mono text-xs flex items-center justify-center font-bold">
                     #{rev.id}
                   </span>
                   <div>
-                    <span className="font-medium text-sm text-[#f2e7d5]">
+                    <span className="font-medium text-sm text-heading">
                       {rev.anonymousReviewerLabel}
                     </span>
-                    <span className="text-xs text-[#86868b] block">
+                    <span className="text-xs text-muted block">
                       Confidence: {rev.confidenceLevel}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2.5 self-start sm:self-auto">
-                  <span className="text-xs px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-[#f2e7d5] font-medium">
-                    Recommendation: <strong className="text-[#fcd386]">{rev.recommendation}</strong>
+                  <span className="text-xs px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-heading font-medium">
+                    Recommendation: <strong className="text-primary">{rev.recommendation}</strong>
                   </span>
-                  <span className="text-xs px-2.5 py-1 rounded-md bg-[#fcd386]/15 text-[#fcd386] border border-[#fcd386]/30 font-bold font-mono">
+                  <span className="text-xs px-2.5 py-1 rounded-md bg-primary/15 text-primary border border-primary/30 font-bold font-mono">
                     {rev.overallScore}/10
                   </span>
                 </div>
@@ -177,31 +177,31 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
 
               {/* Multi-Criteria Rubric Breakdown (CS 353 PDF: e) */}
               <div className="space-y-1.5">
-                <span className="text-[11px] uppercase tracking-wider text-[#86868b] block font-medium">
+                <span className="text-[11px] uppercase tracking-wider text-muted block font-medium">
                   Review Criteria Evaluation:
                 </span>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                   <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-[#86868b] block text-[10px]">Originality & Novelty</span>
-                    <span className="text-sm font-semibold text-[#f2e7d5]">
+                    <span className="text-muted block text-[10px]">Originality & Novelty</span>
+                    <span className="text-sm font-semibold text-heading">
                       {rev.scores.originality} / 5
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-[#86868b] block text-[10px]">Technical Rigor</span>
-                    <span className="text-sm font-semibold text-[#f2e7d5]">
+                    <span className="text-muted block text-[10px]">Technical Rigor</span>
+                    <span className="text-sm font-semibold text-heading">
                       {rev.scores.technicalRigor} / 5
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-[#86868b] block text-[10px]">Empirical Evaluation</span>
-                    <span className="text-sm font-semibold text-[#f2e7d5]">
+                    <span className="text-muted block text-[10px]">Empirical Evaluation</span>
+                    <span className="text-sm font-semibold text-heading">
                       {rev.scores.empiricalEvaluation} / 5
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-[#86868b] block text-[10px]">Clarity & Style</span>
-                    <span className="text-sm font-semibold text-[#f2e7d5]">
+                    <span className="text-muted block text-[10px]">Clarity & Style</span>
+                    <span className="text-sm font-semibold text-heading">
                       {rev.scores.clarity} / 5
                     </span>
                   </div>
@@ -211,10 +211,10 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
               {/* Written Comments to Authors */}
               <div className="space-y-3 text-xs pt-1">
                 <div>
-                  <span className="text-[#f2e7d5] font-semibold block mb-1">
+                  <span className="text-heading font-semibold block mb-1">
                     Summary of Contribution:
                   </span>
-                  <p className="text-[#86868b] leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
+                  <p className="text-muted leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
                     {rev.summary}
                   </p>
                 </div>
@@ -223,16 +223,16 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                   <span className="text-emerald-400 font-semibold block mb-1">
                     Strengths & Novelty:
                   </span>
-                  <p className="text-[#86868b] leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
+                  <p className="text-muted leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
                     {rev.strengths}
                   </p>
                 </div>
 
                 <div>
-                  <span className="text-[#fcd386] font-semibold block mb-1">
+                  <span className="text-primary font-semibold block mb-1">
                     Constructive Weaknesses & Author Questions:
                   </span>
-                  <p className="text-[#86868b] leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
+                  <p className="text-muted leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
                     {rev.weaknesses}
                   </p>
                 </div>
@@ -246,7 +246,7 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-[#f2e7d5] text-xs font-semibold transition cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-heading text-xs font-semibold transition cursor-pointer"
           >
             Close Report
           </button>

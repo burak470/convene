@@ -97,7 +97,7 @@ export function RegistrationForm({ children, kind, save, demo, onBackToLogin, on
 
   if (created) return (
     <div className="mt-6 space-y-5">
-      <p className="text-[#f2e7d5]" role="status">Account created for {created}.</p>
+      <p className="text-heading" role="status">Account created for {created}.</p>
       <button className="auth-primary" onClick={onBackToLogin}>Back to login</button>
     </div>
   );
@@ -156,7 +156,7 @@ export function Field({ name, label, options, action, defaultValue, required = t
   };
   return (
     <div className="min-w-0">
-      <div className="mb-1.5 flex items-center justify-between text-[13px] text-[#d4d2ce]">
+      <div className="mb-1.5 flex items-center justify-between text-[13px] text-copy">
         <label htmlFor={id} className={error ? "text-rose-300" : ""}>{label}</label>
         {action}
       </div>
@@ -166,10 +166,6 @@ export function Field({ name, label, options, action, defaultValue, required = t
       {error && <p id={id + "-error"} role="alert" className="mt-1 text-xs text-rose-300">{error}</p>}
     </div>
   );
-}
-
-export function useDemoValues() {
-  return useContext(Fields).defaults;
 }
 
 export function Contacts({ kind }: { kind: "email" | "phone" }) {

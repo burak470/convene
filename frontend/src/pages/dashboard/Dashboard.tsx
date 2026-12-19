@@ -1,3 +1,4 @@
+import { ManuscriptList } from "./ManuscriptList";
 import { useConference } from "@/context/ConferenceContext";
 import { useState } from "react";
 import type { Role } from "@/types/app";
@@ -82,7 +83,7 @@ export function Dash({
       {/* ========================================================= */}
       {r === "Chair" && (chaired ? (
         <div className="space-y-6">
-          <div className="flex flex-wrap justify-between gap-3 text-sm text-[#f2e7d5]">
+          <div className="flex flex-wrap justify-between gap-3 text-sm text-heading">
             <strong>{confName}</strong>
             <span>{chaired.locationCity} · {chaired.startDate} – {chaired.endDate}</span>
           </div>
@@ -95,7 +96,7 @@ export function Dash({
               subtext={chaired.reviewDeadline && chaired.reviewDeadline.slice(11, 16) + " UTC"} />
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">Submissions by track</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-primary">Submissions by track</h2>
             {chaired.tracks.map(t => <HorizontalBar key={t.trackId} label={t.name}
               value={t.submissions} max={chaired.submissionCount || 1} />)}
           </div>
@@ -107,14 +108,14 @@ export function Dash({
         <div className="space-y-6">
           {/* Quick Context Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-white/10 text-xs">
-            <span className="text-[#86868b]">
-              Assigned manuscripts and peer review progress for <strong className="text-[#f2e7d5]">{confName}</strong>.
+            <span className="text-muted">
+              Assigned manuscripts and peer review progress for <strong className="text-heading">{confName}</strong>.
             </span>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[#fcd386] font-mono">
+              <span className="px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-primary font-mono">
                 {confName}
               </span>
-              <span className="text-[#86868b]">Review Period Active</span>
+              <span className="text-muted">Review Period Active</span>
             </div>
           </div>
 
@@ -143,10 +144,10 @@ export function Dash({
           {/* Minimalist Assigned Papers Queue */}
           <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
             <div className="flex items-center justify-between border-b border-white/5 pb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">
+              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                 Assigned Papers Queue
               </span>
-              <span className="text-xs text-[#86868b]">4 assigned</span>
+              <span className="text-xs text-muted">4 assigned</span>
             </div>
             <div className="divide-y divide-white/5">
               {[
@@ -188,8 +189,8 @@ export function Dash({
                   className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 text-xs"
                 >
                   <div className="space-y-0.5">
-                    <div className="font-medium text-[#f2e7d5] text-sm">{p.title}</div>
-                    <div className="text-[#86868b] flex items-center gap-2">
+                    <div className="font-medium text-heading text-sm">{p.title}</div>
+                    <div className="text-muted flex items-center gap-2">
                       <span>{p.track}</span>
                       <span>·</span>
                       <span
@@ -197,7 +198,7 @@ export function Dash({
                           p.status === "Submitted"
                             ? "text-emerald-400"
                             : p.status === "Draft Saved"
-                              ? "text-[#fcd386]"
+                              ? "text-primary"
                               : "text-amber-400"
                         }
                       >
@@ -206,13 +207,13 @@ export function Dash({
                     </div>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-mono text-sm text-[#f2e7d5]">{p.score}</span>
+                    <span className="font-mono text-sm text-heading">{p.score}</span>
                     <button
                       type="button"
                       onClick={() => onNavigate?.("review")}
                       className={`px-3 py-1.5 rounded-lg text-xs transition cursor-pointer ${p.btnSolid
-                          ? "bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90"
-                          : "border border-white/10 hover:bg-white/5 text-[#f2e7d5]"
+                          ? "bg-primary text-canvas font-semibold hover:opacity-90"
+                          : "border border-white/10 hover:bg-white/5 text-heading"
                         }`}
                     >
                       {p.btnText}
@@ -232,7 +233,7 @@ export function Dash({
         <div className="space-y-6">
           {/* Dash Toast Alert */}
           {dashToast && (
-            <div className="p-3.5 rounded-xl border border-[#fcd386]/30 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between shadow-lg">
+            <div className="p-3.5 rounded-xl border border-primary/30 bg-primary/10 text-xs text-primary flex items-center justify-between shadow-lg">
               <div className="flex items-center gap-2">
                 <span className="font-bold">✓</span>
                 <span>{dashToast}</span>
@@ -247,150 +248,15 @@ export function Dash({
             </div>
           )}
 
-          {/* Quick Actions Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-white/10">
-            <span className="text-xs text-[#86868b]">
-              Your registered conference papers, peer evaluation progress, and publication milestones.
-            </span>
-            <button
-              type="button"
-              onClick={() => onNavigate?.("browse")}
-              className="px-3.5 py-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#f2e7d5] font-semibold text-xs cursor-pointer transition flex items-center gap-1.5"
-            >
-              <span>🔍 Browse Conferences & Tracks →</span>
-            </button>
-          </div>
-
-          {/* 3 Key Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <MetricCard
-              label="My Manuscripts"
-              value={authorPapersList.length.toString()}
-              subtext="Registered submissions"
-              badge="Active"
-            />
-            <MetricCard
-              label="Under Review"
-              value={authorPapersList.filter((p) => p.status === "Under Review").length.toString()}
-              subtext="Peer evaluation in progress"
-              badge="Evaluating"
-            />
-            <MetricCard
-              label="Decisions Published"
-              value={authorPapersList.filter((p) => p.status === "Accepted" || p.status === "Rejected").length.toString()}
-              subtext="Accepted & rejected"
-              badge="Formal Reviews Out"
-            />
-          </div>
-
-          {/* Minimalist Manuscripts List with Review Viewers, Revisions & Camera-Ready */}
-          <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-white/5 pb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">
-                My Manuscripts & Formal Decisions
-              </span>
-              <span className="text-xs text-[#86868b]">{authorPapersList.length} papers</span>
-            </div>
-            <div className="divide-y divide-white/5">
-              {authorPapersList.map((m) => {
-                const reviewData = authorPaperReviewsData[m.title];
-                const currentNum = parseInt(m.version.replace("v", "")) || 1;
-                const nextNum = currentNum + 1;
-                return (
-                  <div
-                    key={m.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3.5 text-xs"
-                  >
-                    <div className="space-y-1 flex-1 min-w-0">
-                      <div className="font-medium text-[#f2e7d5] text-sm">{m.title}</div>
-                      <div className="text-[#86868b] flex flex-wrap items-center gap-2">
-                        <span className="text-[#fcd386] font-medium">{m.conference}</span>
-                        <span>·</span>
-                        <span>{m.track}</span>
-                        <span>·</span>
-                        <span className="font-mono text-[#fcd386]">{m.version}</span>
-                        <span>·</span>
-                        <span
-                          className={
-                            m.status === "Accepted"
-                              ? "text-emerald-400 font-medium"
-                              : m.status === "Rejected"
-                              ? "text-rose-400 font-medium"
-                              : m.status === "Under Review"
-                              ? "text-indigo-400 font-medium"
-                              : "text-[#fcd386] font-medium"
-                          }
-                        >
-                          ● {m.status === "Submitted" ? "Submitted (Pre-Deadline Window)" : m.status}
-                        </span>
-                        {m.cameraReadyUploaded && (
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-medium">
-                            ✓ Camera-Ready Received
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
-                      {/* View Reviews (Only for Accepted or Rejected papers) */}
-                      {reviewData && (m.status === "Accepted" || m.status === "Rejected") && (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedFeedbackPaper(reviewData)}
-                          className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#fcd386] text-xs transition cursor-pointer font-medium"
-                        >
-                          View Reviews ({reviewData.reviews.length}) →
-                        </button>
-                      )}
-
-                      {/* Camera-Ready for Accepted */}
-                      {m.status === "Accepted" ? (
-                        m.cameraReadyUploaded ? (
-                          <button
-                            type="button"
-                            onClick={() => setCameraReadyModalPaper(m)}
-                            className="px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs hover:bg-emerald-500/20 cursor-pointer transition font-medium"
-                          >
-                            ✓ Camera-Ready Uploaded (Replace)
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setCameraReadyModalPaper(m)}
-                            className="px-3.5 py-1.5 rounded-lg bg-emerald-500 text-black font-semibold text-xs hover:bg-emerald-400 cursor-pointer transition shadow-sm"
-                          >
-                            Upload Camera-Ready →
-                          </button>
-                        )
-                      ) : m.status === "Submitted" && !m.isDeadlinePassed ? (
-                        /* Pre-deadline: Author CAN upload new versions */
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setRevisionModalPaper(m);
-                            setRevisionSummaryNote("");
-                          }}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs hover:opacity-90 cursor-pointer transition shadow-sm flex items-center gap-1"
-                        >
-                          <span>Upload Revision (v{nextNum})</span>
-                          <span>→</span>
-                        </button>
-                      ) : m.status === "Under Review" ? (
-                        /* Deadline passed and reviewing underway: Revisions are LOCKED */
-                        <div
-                          className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] text-[#86868b] text-xs font-medium flex items-center gap-1.5 cursor-not-allowed select-none"
-                          title="The submission deadline for this track has passed and formal peer evaluation is underway. New revisions cannot be submitted."
-                        >
-                          <span className="text-amber-400">🔒</span>
-                          <span>In Review (Revisions Closed)</span>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <ManuscriptList
+            papers={authorPapersList}
+            onRevision={paper => {
+              setRevisionModalPaper(paper);
+              setRevisionSummaryNote("");
+            }}
+            onCameraReady={setCameraReadyModalPaper}
+            onReviews={paper => setSelectedFeedbackPaper(authorPaperReviewsData[paper.title])}
+          />
 
           {/* Modal 1: Author Double-Blind Review Feedback */}
           {selectedFeedbackPaper && (
@@ -410,29 +276,29 @@ export function Dash({
           {/* Modal 2: IN-PLACE UPLOAD REVISION OVERLAY (Background fades out) */}
           {revisionModalPaper && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto">
-              <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#1c1c1e] text-[#86868b] shadow-2xl p-5 sm:p-7 space-y-5 my-auto">
+              <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-panel text-muted shadow-2xl p-5 sm:p-7 space-y-5 my-auto">
                 <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
                   <div className="space-y-1 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs px-2.5 py-0.5 rounded-md bg-[#fcd386]/20 text-[#fcd386] border border-[#fcd386]/30 font-bold">
+                      <span className="font-mono text-xs px-2.5 py-0.5 rounded-md bg-primary/20 text-primary border border-primary/30 font-bold">
                         {revisionModalPaper.conference}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-[#f2e7d5] text-xs border border-white/10 font-medium">
+                      <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-heading text-xs border border-white/10 font-medium">
                         {revisionModalPaper.track}
                       </span>
                       <span className="text-emerald-400 text-xs font-medium">● Revision Window Open</span>
                     </div>
-                    <h2 className="text-xl sm:text-2xl font-medium text-[#f2e7d5] tracking-tight pt-1">
+                    <h2 className="text-xl sm:text-2xl font-medium text-heading tracking-tight pt-1">
                       Upload Revised Manuscript
                     </h2>
-                    <p className="text-xs text-[#86868b] truncate">
-                      Paper: <strong className="text-[#f2e7d5]">{revisionModalPaper.title}</strong>
+                    <p className="text-xs text-muted truncate">
+                      Paper: <strong className="text-heading">{revisionModalPaper.title}</strong>
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setRevisionModalPaper(null)}
-                    className="text-[#86868b] hover:text-white p-1 text-lg leading-none cursor-pointer"
+                    className="text-muted hover:text-white p-1 text-lg leading-none cursor-pointer"
                   >
                     ✕
                   </button>
@@ -441,12 +307,12 @@ export function Dash({
                 {/* Version Transition Banner */}
                 <div className="p-3.5 rounded-xl border border-white/10 bg-white/[0.02] flex items-center justify-between text-xs">
                   <div>
-                    <span className="text-[#86868b]">Current Active Version: </span>
-                    <strong className="text-[#fcd386] font-mono">{revisionModalPaper.version}</strong>
+                    <span className="text-muted">Current Active Version: </span>
+                    <strong className="text-primary font-mono">{revisionModalPaper.version}</strong>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-[#86868b]">Creating: </span>
-                    <span className="px-2.5 py-1 rounded bg-[#fcd386] text-[#1d1d1f] font-mono font-bold text-xs">
+                    <span className="text-muted">Creating: </span>
+                    <span className="px-2.5 py-1 rounded bg-primary text-canvas font-mono font-bold text-xs">
                       v{(parseInt(revisionModalPaper.version.replace("v", "")) || 1) + 1}
                     </span>
                   </div>
@@ -454,17 +320,17 @@ export function Dash({
 
                 {/* Prior Versions History (All previous versions kept) */}
                 <div className="space-y-2">
-                  <span className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block">
+                  <span className="text-[11px] uppercase tracking-wider text-muted font-medium block">
                     Version Archive & History ({revisionModalPaper.versions?.length || 1} saved)
                   </span>
                   <div className="divide-y divide-white/5 rounded-xl border border-white/5 bg-black/20 p-2 text-xs">
                     {(revisionModalPaper.versions || []).map((v, i) => (
                       <div key={i} className="py-2 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[#fcd386] font-bold">{v.version}</span>
-                          <span className="text-[#d0d0d5]">{v.note}</span>
+                          <span className="font-mono text-primary font-bold">{v.version}</span>
+                          <span className="text-copy">{v.note}</span>
                         </div>
-                        <span className="text-[#86868b] text-[11px] font-mono">{v.date}</span>
+                        <span className="text-muted text-[11px] font-mono">{v.date}</span>
                       </div>
                     ))}
                   </div>
@@ -472,15 +338,15 @@ export function Dash({
 
                 {/* PDF File Upload */}
                 <div>
-                  <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block mb-1.5">
+                  <label className="text-[11px] uppercase tracking-wider text-muted font-medium block mb-1.5">
                     Updated PDF Manuscript *
                   </label>
                   <div className="p-4 rounded-xl border border-dashed border-white/20 bg-black/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-3">
                       <span className="text-2xl">📄</span>
                       <div>
-                        <div className="text-[#f2e7d5] font-medium">{revisionFileName}</div>
-                        <div className="text-[11px] text-[#86868b]">New compiled PDF ready to upload</div>
+                        <div className="text-heading font-medium">{revisionFileName}</div>
+                        <div className="text-[11px] text-muted">New compiled PDF ready to upload</div>
                       </div>
                     </div>
                     <button
@@ -490,7 +356,7 @@ export function Dash({
                           `revised_${revisionModalPaper.id}_v${(parseInt(revisionModalPaper.version.replace("v", "")) || 1) + 1}.pdf`
                         )
                       }
-                      className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#f2e7d5] text-xs cursor-pointer self-start sm:self-auto"
+                      className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-heading text-xs cursor-pointer self-start sm:self-auto"
                     >
                       Choose File
                     </button>
@@ -499,7 +365,7 @@ export function Dash({
 
                 {/* Revision Notes */}
                 <div>
-                  <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block mb-1.5">
+                  <label className="text-[11px] uppercase tracking-wider text-muted font-medium block mb-1.5">
                     Summary of Changes / Revision Note
                   </label>
                   <textarea
@@ -507,7 +373,7 @@ export function Dash({
                     value={revisionSummaryNote}
                     onChange={(e) => setRevisionSummaryNote(e.target.value)}
                     placeholder="Briefly describe updates made in this revision (e.g. addressed reviewer feedback on Section 4, expanded experimental evaluation)..."
-                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white p-3 text-xs outline-none focus:border-[#fcd386] resize-none"
+                    className="w-full rounded-xl border border-outline bg-raised text-white p-3 text-xs outline-none focus:border-primary resize-none"
                   />
                 </div>
 
@@ -516,14 +382,14 @@ export function Dash({
                   <button
                     type="button"
                     onClick={() => setRevisionModalPaper(null)}
-                    className="px-4 py-2 rounded-xl border border-white/15 hover:bg-white/5 text-xs text-[#86868b] hover:text-white cursor-pointer transition"
+                    className="px-4 py-2 rounded-xl border border-white/15 hover:bg-white/5 text-xs text-muted hover:text-white cursor-pointer transition"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={() => handleUploadRevisionSubmit(revisionModalPaper)}
-                    className="px-5 py-2.5 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs hover:opacity-90 cursor-pointer transition shadow-sm flex items-center gap-1.5"
+                    className="px-5 py-2.5 rounded-xl bg-primary text-canvas font-semibold text-xs hover:opacity-90 cursor-pointer transition shadow-sm flex items-center gap-1.5"
                   >
                     <span>Submit Revision v{(parseInt(revisionModalPaper.version.replace("v", "")) || 1) + 1}</span>
                     <span className="font-bold">→</span>
@@ -536,29 +402,29 @@ export function Dash({
           {/* Modal 3: IN-PLACE UPLOAD CAMERA-READY OVERLAY (Background fades out) */}
           {cameraReadyModalPaper && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto">
-              <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-emerald-500/30 bg-[#1c1c1e] text-[#86868b] shadow-2xl p-5 sm:p-7 space-y-5 my-auto">
+              <div className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-emerald-500/30 bg-panel text-muted shadow-2xl p-5 sm:p-7 space-y-5 my-auto">
                 <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
                   <div className="space-y-1 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
                         {cameraReadyModalPaper.conference}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-[#f2e7d5] text-xs border border-white/10 font-medium">
+                      <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-heading text-xs border border-white/10 font-medium">
                         {cameraReadyModalPaper.track}
                       </span>
                       <span className="text-emerald-400 text-xs font-medium">● Formally Accepted</span>
                     </div>
-                    <h2 className="text-xl sm:text-2xl font-medium text-[#f2e7d5] tracking-tight pt-1">
+                    <h2 className="text-xl sm:text-2xl font-medium text-heading tracking-tight pt-1">
                       Upload Camera-Ready Final Manuscript
                     </h2>
-                    <p className="text-xs text-[#86868b] truncate">
-                      Paper: <strong className="text-[#f2e7d5]">{cameraReadyModalPaper.title}</strong>
+                    <p className="text-xs text-muted truncate">
+                      Paper: <strong className="text-heading">{cameraReadyModalPaper.title}</strong>
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setCameraReadyModalPaper(null)}
-                    className="text-[#86868b] hover:text-white p-1 text-lg leading-none cursor-pointer"
+                    className="text-muted hover:text-white p-1 text-lg leading-none cursor-pointer"
                   >
                     ✕
                   </button>
@@ -577,15 +443,15 @@ export function Dash({
 
                 {/* Final PDF Upload */}
                 <div>
-                  <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block mb-1.5">
+                  <label className="text-[11px] uppercase tracking-wider text-muted font-medium block mb-1.5">
                     Final Camera-Ready PDF File *
                   </label>
                   <div className="p-4 rounded-xl border border-dashed border-emerald-500/30 bg-black/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-3">
                       <span className="text-2xl">📄</span>
                       <div>
-                        <div className="text-[#f2e7d5] font-medium">{cameraReadyFileName}</div>
-                        <div className="text-[11px] text-[#86868b]">3.2 MB · Camera-ready verified PDF</div>
+                        <div className="text-heading font-medium">{cameraReadyFileName}</div>
+                        <div className="text-[11px] text-muted">3.2 MB · Camera-ready verified PDF</div>
                       </div>
                     </div>
                     <button
@@ -595,7 +461,7 @@ export function Dash({
                           `camera_ready_${cameraReadyModalPaper.id}_final.pdf`
                         )
                       }
-                      className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#f2e7d5] text-xs cursor-pointer self-start sm:self-auto"
+                      className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-heading text-xs cursor-pointer self-start sm:self-auto"
                     >
                       Choose File
                     </button>
@@ -609,9 +475,9 @@ export function Dash({
                       type="checkbox"
                       checked={cameraReadyAgreement}
                       onChange={(e) => setCameraReadyAgreement(e.target.checked)}
-                      className="mt-0.5 accent-[#fcd386]"
+                      className="mt-0.5 accent-primary"
                     />
-                    <span className="text-[#d0d0d5] leading-relaxed">
+                    <span className="text-copy leading-relaxed">
                       I confirm that all author names, affiliations, funding acknowledgements, and ACM / IEEE copyright release rights have been properly formatted and verified.
                     </span>
                   </label>
@@ -622,7 +488,7 @@ export function Dash({
                   <button
                     type="button"
                     onClick={() => setCameraReadyModalPaper(null)}
-                    className="px-4 py-2 rounded-xl border border-white/15 hover:bg-white/5 text-xs text-[#86868b] hover:text-white cursor-pointer transition"
+                    className="px-4 py-2 rounded-xl border border-white/15 hover:bg-white/5 text-xs text-muted hover:text-white cursor-pointer transition"
                   >
                     Cancel
                   </button>
@@ -632,7 +498,7 @@ export function Dash({
                     disabled={!cameraReadyAgreement}
                     className={`px-5 py-2.5 rounded-xl font-semibold text-xs transition shadow-sm flex items-center gap-1.5 ${
                       !cameraReadyAgreement
-                        ? "bg-white/10 text-[#86868b] cursor-not-allowed opacity-50"
+                        ? "bg-white/10 text-muted cursor-not-allowed opacity-50"
                         : "bg-emerald-500 text-black hover:bg-emerald-400 cursor-pointer"
                     }`}
                   >
@@ -654,18 +520,18 @@ export function Dash({
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
             <div>
-              <div className="flex items-center gap-2 text-xs text-[#fcd386] uppercase tracking-wider font-semibold mb-1">
-                <span className="w-2 h-2 rounded-full bg-[#fcd386] animate-pulse" />
+              <div className="flex items-center gap-2 text-xs text-primary uppercase tracking-wider font-semibold mb-1">
+                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
                 Convene Central System Administration
               </div>
-              <h1 className="text-2xl sm:text-3xl font-medium text-[#f2e7d5]">
+              <h1 className="text-2xl sm:text-3xl font-medium text-heading">
                 Platform Analytics & Telemetry
               </h1>
             </div>
             <button
               type="button"
               onClick={() => onNavigate?.("reports")}
-              className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm"
+              className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm"
             >
               Generate Full Statistical Report →
             </button>
@@ -690,10 +556,10 @@ export function Dash({
             {/* Panel 1: Cross-Conference Submissions & Acceptance (Horizontal Bars) */}
             <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-white/5 pb-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">
+                <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                   Submissions & Acceptance
                 </span>
-                <span className="text-xs text-[#86868b]">Top 4</span>
+                <span className="text-xs text-muted">Top 4</span>
               </div>
               <div className="space-y-3 pt-1">
                 <HorizontalBar
@@ -701,7 +567,7 @@ export function Dash({
                   value={310}
                   max={400}
                   subtext="310 papers · 25.1% acc."
-                  color="bg-[#fcd386]"
+                  color="bg-primary"
                 />
                 <HorizontalBar
                   label="VLDB 2026"
@@ -730,7 +596,7 @@ export function Dash({
             {/* Panel 2: Committee Workload Distribution (Horizontal Utilization) */}
             <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-white/5 pb-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">
+                <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                   Committee Workload Health
                 </span>
                 <span className="text-xs text-emerald-400">155 Reviewers</span>
@@ -745,7 +611,7 @@ export function Dash({
                   />
                   <div
                     style={{ width: "22%" }}
-                    className="bg-[#fcd386] h-full"
+                    className="bg-primary h-full"
                     title="Near Cap: 22%"
                   />
                   <div
@@ -755,26 +621,26 @@ export function Dash({
                   />
                 </div>
                 <div className="space-y-2 text-xs pt-1">
-                  <div className="flex justify-between items-center text-[#86868b]">
+                  <div className="flex justify-between items-center text-muted">
                     <span className="flex items-center gap-1.5 text-emerald-400">
                       <span className="w-2 h-2 rounded-full bg-emerald-400" />
                       Balanced Load (1-4 papers)
                     </span>
-                    <span className="font-mono text-[#f2e7d5]">105 (68%)</span>
+                    <span className="font-mono text-heading">105 (68%)</span>
                   </div>
-                  <div className="flex justify-between items-center text-[#86868b]">
-                    <span className="flex items-center gap-1.5 text-[#fcd386]">
-                      <span className="w-2 h-2 rounded-full bg-[#fcd386]" />
+                  <div className="flex justify-between items-center text-muted">
+                    <span className="flex items-center gap-1.5 text-primary">
+                      <span className="w-2 h-2 rounded-full bg-primary" />
                       Near Capacity (5 papers)
                     </span>
-                    <span className="font-mono text-[#f2e7d5]">34 (22%)</span>
+                    <span className="font-mono text-heading">34 (22%)</span>
                   </div>
-                  <div className="flex justify-between items-center text-[#86868b]">
+                  <div className="flex justify-between items-center text-muted">
                     <span className="flex items-center gap-1.5 text-amber-400">
                       <span className="w-2 h-2 rounded-full bg-amber-500" />
                       At Capacity Cap (6 max)
                     </span>
-                    <span className="font-mono text-[#f2e7d5]">16 (10%)</span>
+                    <span className="font-mono text-heading">16 (10%)</span>
                   </div>
                 </div>
               </div>
@@ -783,27 +649,27 @@ export function Dash({
             {/* Panel 3: System Reliability & Telemetry (Horizontal Metrics) */}
             <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-white/5 pb-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">
+                <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                   System Health & Integrity
                 </span>
                 <span className="text-xs text-emerald-400">All Pass</span>
               </div>
               <div className="space-y-2.5 pt-1 text-xs">
                 <div className="flex justify-between items-center py-1 border-b border-white/5">
-                  <span className="text-[#86868b]">Check Constraints</span>
+                  <span className="text-muted">Check Constraints</span>
                   <span className="text-emerald-400 font-semibold">100% Validated</span>
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-white/5">
-                  <span className="text-[#86868b]">COI Blocks Triggered</span>
-                  <span className="text-[#f2e7d5] font-mono">38 prevented</span>
+                  <span className="text-muted">COI Blocks Triggered</span>
+                  <span className="text-heading font-mono">38 prevented</span>
                 </div>
                 <div className="flex justify-between items-center py-1 border-b border-white/5">
-                  <span className="text-[#86868b]">Avg SQL Query Response</span>
-                  <span className="text-[#fcd386] font-mono">8ms</span>
+                  <span className="text-muted">Avg SQL Query Response</span>
+                  <span className="text-primary font-mono">8ms</span>
                 </div>
                 <div className="flex justify-between items-center py-1">
-                  <span className="text-[#86868b]">Active User Accounts</span>
-                  <span className="text-[#f2e7d5] font-mono">1,204 accounts</span>
+                  <span className="text-muted">Active User Accounts</span>
+                  <span className="text-heading font-mono">1,204 accounts</span>
                 </div>
               </div>
             </div>
@@ -812,13 +678,13 @@ export function Dash({
           {/* Minimalist Conference Summary Table */}
           <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
             <div className="flex items-center justify-between border-b border-white/5 pb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">
+              <span className="text-xs font-semibold uppercase tracking-wider text-primary">
                 Active Conferences Summary
               </span>
               <button
                 type="button"
                 onClick={() => onNavigate?.("reports")}
-                className="text-xs text-[#fcd386] hover:underline cursor-pointer"
+                className="text-xs text-primary hover:underline cursor-pointer"
               >
                 View Detailed Reports →
               </button>
@@ -826,7 +692,7 @@ export function Dash({
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead>
-                  <tr className="text-[11px] uppercase tracking-wider text-[#86868b] border-b border-white/5 pb-2">
+                  <tr className="text-[11px] uppercase tracking-wider text-muted border-b border-white/5 pb-2">
                     <th className="py-2 pr-4 font-normal">Conference</th>
                     <th className="py-2 pr-4 font-normal">Location</th>
                     <th className="py-2 pr-4 font-normal text-right">Submissions</th>
@@ -876,16 +742,16 @@ export function Dash({
                     },
                   ].map((c, i) => (
                     <tr key={i} className="hover:bg-white/[0.02]">
-                      <td className="py-2.5 pr-4 font-medium text-[#f2e7d5]">{c.name}</td>
-                      <td className="py-2.5 pr-4 text-[#86868b]">{c.loc}</td>
-                      <td className="py-2.5 pr-4 text-right font-mono text-[#f2e7d5]">{c.sub}</td>
-                      <td className="py-2.5 pr-4 text-right font-mono text-[#f2e7d5]">{c.acc}</td>
+                      <td className="py-2.5 pr-4 font-medium text-heading">{c.name}</td>
+                      <td className="py-2.5 pr-4 text-muted">{c.loc}</td>
+                      <td className="py-2.5 pr-4 text-right font-mono text-heading">{c.sub}</td>
+                      <td className="py-2.5 pr-4 text-right font-mono text-heading">{c.acc}</td>
                       <td className="py-2.5 pr-4 text-right">
-                        <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[#fcd386] font-mono">
+                        <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-primary font-mono">
                           {c.rate}
                         </span>
                       </td>
-                      <td className="py-2.5 pr-4 text-right font-mono text-[#86868b]">{c.pool}</td>
+                      <td className="py-2.5 pr-4 text-right font-mono text-muted">{c.pool}</td>
                       <td className="py-2.5 pr-4 text-right">
                         <span className="text-emerald-400 font-medium">{c.status}</span>
                       </td>

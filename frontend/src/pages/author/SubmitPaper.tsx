@@ -490,10 +490,10 @@ export const Submit = ({
       {toast && (
         <div
           className={`flex items-center justify-between p-4 rounded-xl border text-sm transition-all duration-300 ${toast.type === "success"
-              ? "bg-[#fcd386]/10 border-[#fcd386] text-[#fcd386]"
+              ? "bg-primary/10 border-primary text-primary"
               : toast.type === "warn"
                 ? "bg-rose-500/10 border-rose-500/40 text-rose-300"
-                : "bg-white/5 border-white/20 text-[#f2e7d5]"
+                : "bg-white/5 border-white/20 text-heading"
             }`}
         >
           <div className="flex items-center gap-2.5">
@@ -513,13 +513,13 @@ export const Submit = ({
 
       {/* ACTIONS TOOLBAR */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-white/10">
-        <p className="text-xs text-[#86868b]">
+        <p className="text-xs text-muted">
           Prepare and submit research papers. Drafts and previous versions are saved automatically.
         </p>
         <button
           type="button"
           onClick={handleCreateNewDraft}
-          className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
+          className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm flex items-center gap-1.5 shrink-0 self-start sm:self-auto"
         >
           <span className="text-base font-bold leading-none">+</span>
           <span>Start New Submission</span>
@@ -528,8 +528,8 @@ export const Submit = ({
 
       {/* COMPACT MANUSCRIPT SELECTOR TRAY */}
       <div className="space-y-2.5">
-        <div className="flex items-center justify-between text-xs text-[#86868b]">
-          <span className="font-semibold uppercase tracking-wider text-[#86868b]">
+        <div className="flex items-center justify-between text-xs text-muted">
+          <span className="font-semibold uppercase tracking-wider text-muted">
             Your Manuscripts & Drafts ({drafts.length})
           </span>
           <span className="hidden sm:inline">Select a card to switch editor focus</span>
@@ -543,13 +543,13 @@ export const Submit = ({
                 onClick={() => loadDraftIntoForm(d)}
                 className={`p-3.5 rounded-xl border text-left transition cursor-pointer relative group flex flex-col justify-between ${
                   isSelected
-                    ? "bg-white/[0.08] border-[#fcd386] ring-1 ring-[#fcd386]/50 shadow-md"
+                    ? "bg-white/[0.08] border-primary ring-1 ring-primary/50 shadow-md"
                     : "bg-white/[0.02] border-white/10 hover:border-white/25 hover:bg-white/[0.04]"
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-[#86868b]">
+                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-muted">
                       {d.version}
                     </span>
                     <div className="flex items-center gap-1.5">
@@ -561,7 +561,7 @@ export const Submit = ({
                             e.stopPropagation();
                             handleDeleteDraft(d.id);
                           }}
-                          className="opacity-0 group-hover:opacity-100 hover:text-rose-400 text-xs px-1 text-[#86868b] transition"
+                          className="opacity-0 group-hover:opacity-100 hover:text-rose-400 text-xs px-1 text-muted transition"
                           title="Delete Draft"
                         >
                           ✕
@@ -569,17 +569,17 @@ export const Submit = ({
                       )}
                     </div>
                   </div>
-                  <h4 className="text-xs font-medium text-[#f2e7d5] line-clamp-2 mb-1 group-hover:text-[#fcd386] transition">
+                  <h4 className="text-xs font-medium text-heading line-clamp-2 mb-1 group-hover:text-primary transition">
                     {d.title || "Untitled Draft Paper"}
                   </h4>
-                  <div className="text-[11px] text-[#86868b] line-clamp-1">
+                  <div className="text-[11px] text-muted line-clamp-1">
                     {d.conference} · {d.track}
                   </div>
                 </div>
 
                 <div className="pt-2 mt-2 border-t border-white/5 flex items-center justify-between text-[10px]">
-                  <span className="text-[#86868b]">{d.lastUpdated}</span>
-                  <span className={isSelected ? "text-[#fcd386] font-semibold" : "text-[#86868b]"}>
+                  <span className="text-muted">{d.lastUpdated}</span>
+                  <span className={isSelected ? "text-primary font-semibold" : "text-muted"}>
                     {isSelected ? "● Editing" : "Load →"}
                   </span>
                 </div>
@@ -591,11 +591,11 @@ export const Submit = ({
           <button
             type="button"
             onClick={handleCreateNewDraft}
-            className="p-3.5 rounded-xl border border-dashed border-white/15 bg-white/[0.01] hover:bg-white/[0.03] hover:border-[#fcd386]/50 transition cursor-pointer flex flex-col items-center justify-center text-center text-xs text-[#86868b] hover:text-[#fcd386] min-h-[96px]"
+            className="p-3.5 rounded-xl border border-dashed border-white/15 bg-white/[0.01] hover:bg-white/[0.03] hover:border-primary/50 transition cursor-pointer flex flex-col items-center justify-center text-center text-xs text-muted hover:text-primary min-h-[96px]"
           >
             <span className="text-lg font-bold mb-0.5 leading-none">+</span>
             <span className="font-medium text-xs">New Blank Paper</span>
-            <span className="text-[10px] text-[#86868b] mt-0.5">Start fresh submission</span>
+            <span className="text-[10px] text-muted mt-0.5">Start fresh submission</span>
           </button>
         </div>
       </div>
@@ -622,14 +622,14 @@ export const Submit = ({
             }
           >
             {/* STEP 1 & STEP 2: CONFERENCE & TRACK HIERARCHY SELECTION */}
-            <div className="p-4 rounded-xl border border-[#fcd386]/30 bg-[#fcd386]/5 mb-6 space-y-4">
+            <div className="p-4 rounded-xl border border-primary/30 bg-primary/5 mb-6 space-y-4">
               <div className="flex items-center justify-between">
-                <div className="text-xs font-semibold uppercase tracking-wider text-[#fcd386] flex items-center gap-2">
+                <div className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-2">
                   <span>Target Venue & Track Hierarchy</span>
                   <Tag dark>Mandatory Step</Tag>
                 </div>
                 {activeConfData && (
-                  <span className="text-xs text-[#86868b]">
+                  <span className="text-xs text-muted">
                     {activeConfData.daysLeft} days until submission cutoff
                   </span>
                 )}
@@ -637,7 +637,7 @@ export const Submit = ({
 
               {/* Step 1: Conference Selection */}
               <div>
-                <label className="block text-[11px] uppercase tracking-widest text-[#f2e7d5] mb-2 font-medium">
+                <label className="block text-[11px] uppercase tracking-widest text-heading mb-2 font-medium">
                   Target Conference
                 </label>
                 <div className="grid sm:grid-cols-2 gap-2.5">
@@ -649,23 +649,23 @@ export const Submit = ({
                         type="button"
                         onClick={() => handleConferenceChange(confName)}
                         className={`p-3 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${isConfActive
-                            ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386] shadow-sm font-medium"
-                            : "bg-[#2d2d2d] border-[#4d4d4d] text-[#f2e7d5] hover:border-[#86868b]"
+                            ? "bg-primary text-canvas border-primary shadow-sm font-medium"
+                            : "bg-raised border-outline text-heading hover:border-muted"
                           }`}
                       >
                         <div className="flex items-center justify-between gap-1 mb-1">
                           <span className="font-semibold text-sm">{confName}</span>
                           <span
                             className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${isConfActive
-                                ? "bg-[#1d1d1f]/15 text-[#1d1d1f]"
-                                : "bg-black/40 text-[#86868b]"
+                                ? "bg-canvas/15 text-canvas"
+                                : "bg-black/40 text-muted"
                               }`}
                           >
                             {confInfo.daysLeft}d left
                           </span>
                         </div>
                         <div
-                          className={`text-xs ${isConfActive ? "text-[#1d1d1f]/80" : "text-[#86868b]"
+                          className={`text-xs ${isConfActive ? "text-canvas/80" : "text-muted"
                             }`}
                         >
                           {confInfo.city}
@@ -678,17 +678,17 @@ export const Submit = ({
 
               {/* Step 2: Track Selection (Dynamic depending on Conference) */}
               <div>
-                <label className="block text-[11px] uppercase tracking-widest text-[#f2e7d5] mb-2 font-medium">
+                <label className="block text-[11px] uppercase tracking-widest text-heading mb-2 font-medium">
                   Conference Track{" "}
                   {selectedConference && (
-                    <span className="text-[#86868b] normal-case">
+                    <span className="text-muted normal-case">
                       (Tracks for {selectedConference})
                     </span>
                   )}
                 </label>
 
                 {!selectedConference ? (
-                  <div className="p-3 rounded-xl border border-dashed border-[#4d4d4d] bg-black/20 text-xs text-[#86868b] text-center">
+                  <div className="p-3 rounded-xl border border-dashed border-outline bg-black/20 text-xs text-muted text-center">
                     Please select a conference above first to view and select available research
                     tracks.
                   </div>
@@ -702,8 +702,8 @@ export const Submit = ({
                           type="button"
                           onClick={() => setSelectedTrack(t)}
                           className={`px-3 py-1.5 text-xs rounded-lg border transition cursor-pointer ${isTrackActive
-                              ? "bg-[#fcd386] text-[#1d1d1f] font-semibold border-[#fcd386]"
-                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#f2e7d5] hover:border-[#fcd386]"
+                              ? "bg-primary text-canvas font-semibold border-primary"
+                              : "border-outline bg-raised text-heading hover:border-primary"
                             }`}
                         >
                           {t}
@@ -718,7 +718,7 @@ export const Submit = ({
             {/* PAPER TITLE, KEYWORDS & ABSTRACT */}
             <div className="space-y-4">
               <div>
-                <span className="block text-[11px] uppercase tracking-widest text-[#86868b] mb-1">
+                <span className="block text-[11px] uppercase tracking-widest text-muted mb-1">
                   Paper Title *
                 </span>
                 <input
@@ -726,12 +726,12 @@ export const Submit = ({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Adaptive Indexing for Streaming Data"
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-sm outline-none focus:border-[#f2e7d5]"
+                  className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-sm outline-none focus:border-heading"
                 />
               </div>
 
               <div>
-                <span className="block text-[11px] uppercase tracking-widest text-[#86868b] mb-1">
+                <span className="block text-[11px] uppercase tracking-widest text-muted mb-1">
                   Keywords / Research Topics (Comma separated)
                 </span>
                 <input
@@ -739,16 +739,16 @@ export const Submit = ({
                   value={keywords}
                   onChange={(e) => setKeywords(e.target.value)}
                   placeholder="e.g. indexing, stream processing, query optimization, column stores"
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-sm outline-none focus:border-[#f2e7d5]"
+                  className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-sm outline-none focus:border-heading"
                 />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] uppercase tracking-widest text-[#86868b]">
+                  <span className="text-[11px] uppercase tracking-widest text-muted">
                     Abstract *
                   </span>
-                  <span className="text-[11px] text-[#86868b]">
+                  <span className="text-[11px] text-muted">
                     {abstract.split(/\s+/).filter(Boolean).length} words
                   </span>
                 </div>
@@ -757,24 +757,24 @@ export const Submit = ({
                   value={abstract}
                   onChange={(e) => setAbstract(e.target.value)}
                   placeholder="Summarize the core research problem, methodology, and experimental results..."
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-sm outline-none focus:border-[#f2e7d5] leading-relaxed"
+                  className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-sm outline-none focus:border-heading leading-relaxed"
                 />
               </div>
 
               {/* PDF MANUSCRIPT DROPZONE */}
               <div>
-                <span className="block text-[11px] uppercase tracking-widest text-[#86868b] mb-1">
+                <span className="block text-[11px] uppercase tracking-widest text-muted mb-1">
                   Manuscript File (PDF)
                 </span>
                 {fileName ? (
                   <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-[#fcd386]/10 border border-[#fcd386]/30 flex items-center justify-center text-sm font-mono text-[#fcd386]">
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/30 flex items-center justify-center text-sm font-mono text-primary">
                         PDF
                       </div>
                       <div>
-                        <div className="text-sm font-medium text-[#f2e7d5]">{fileName}</div>
-                        <div className="text-xs text-[#86868b]">
+                        <div className="text-sm font-medium text-heading">{fileName}</div>
+                        <div className="text-xs text-muted">
                           {fileSize || "2.1 MB"} · Formatted to ACM Style
                         </div>
                       </div>
@@ -811,14 +811,14 @@ export const Submit = ({
                       setFileSize("2.2 MB");
                       showNotification("Sample manuscript PDF attached.", "info");
                     }}
-                    className="rounded-xl border border-dashed border-[#4d4d4d] p-6 text-center text-sm text-[#86868b] hover:border-[#fcd386] transition cursor-pointer"
+                    className="rounded-xl border border-dashed border-outline p-6 text-center text-sm text-muted hover:border-primary transition cursor-pointer"
                   >
                     <div className="text-xl mb-1">📄</div>
-                    <div className="text-[#f2e7d5] font-medium text-xs">
+                    <div className="text-heading font-medium text-xs">
                       Drop camera-ready manuscript PDF here or{" "}
-                      <span className="text-[#fcd386] underline">browse files</span>
+                      <span className="text-primary underline">browse files</span>
                     </div>
-                    <div className="text-[11px] text-[#86868b] mt-1">
+                    <div className="text-[11px] text-muted mt-1">
                       Max file size: 25MB · PDF only · Strict double-blind format
                     </div>
                   </div>
@@ -836,7 +836,7 @@ export const Submit = ({
               </Btn>
             }
           >
-            <p className="text-xs text-[#86868b] mb-4">
+            <p className="text-xs text-muted mb-4">
               All co-authors receive submission notifications and can upload revised camera-ready
               versions. Database integrity rules automatically prevent conflict of interest (COI)
               assignments during peer review.
@@ -846,8 +846,8 @@ export const Submit = ({
             {showAddAuthor && (
               <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03] mb-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-medium text-[#f2e7d5]">Add New Co-Author</div>
-                  <span className="text-[11px] text-[#fcd386]">Must be a registered user</span>
+                  <div className="text-xs font-medium text-heading">Add New Co-Author</div>
+                  <span className="text-[11px] text-primary">Must be a registered user</span>
                 </div>
 
                 {/* Quick Registered User Picker */}
@@ -861,7 +861,7 @@ export const Submit = ({
                         setNewAuthorAffiliation(u.affiliation);
                       }
                     }}
-                    className="w-full rounded-lg border border-[#4d4d4d] bg-[#1d1d1f] text-xs text-[#fcd386] p-2 outline-none cursor-pointer"
+                    className="w-full rounded-lg border border-outline bg-canvas text-xs text-primary p-2 outline-none cursor-pointer"
                   >
                     <option value="">-- Quick Select from Registered User Directory --</option>
                     {registeredUsers.map((u) => (
@@ -878,21 +878,21 @@ export const Submit = ({
                     value={newAuthorName}
                     onChange={(e) => setNewAuthorName(e.target.value)}
                     placeholder="Full Name (e.g. Deniz Sönmez)"
-                    className="rounded-lg border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#f2e7d5]"
+                    className="rounded-lg border border-outline bg-raised text-white px-3 py-2 text-xs outline-none focus:border-heading"
                   />
                   <input
                     type="email"
                     value={newAuthorEmail}
                     onChange={(e) => setNewAuthorEmail(e.target.value)}
                     placeholder="Institutional Email"
-                    className="rounded-lg border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#f2e7d5]"
+                    className="rounded-lg border border-outline bg-raised text-white px-3 py-2 text-xs outline-none focus:border-heading"
                   />
                   <input
                     type="text"
                     value={newAuthorAffiliation}
                     onChange={(e) => setNewAuthorAffiliation(e.target.value)}
                     placeholder="Affiliation (e.g. Bilkent University)"
-                    className="rounded-lg border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#f2e7d5]"
+                    className="rounded-lg border border-outline bg-raised text-white px-3 py-2 text-xs outline-none focus:border-heading"
                   />
                 </div>
                 <div className="flex justify-end gap-2">
@@ -912,13 +912,13 @@ export const Submit = ({
                 const subCount = getAuthorSubmissionsCount(a.email, selectedConference);
                 return [
                   <div>
-                    <span className="font-medium text-xs text-[#f2e7d5] block">{a.name}</span>
-                    <span className="text-[10px] text-[#86868b]">
+                    <span className="font-medium text-xs text-heading block">{a.name}</span>
+                    <span className="text-[10px] text-muted">
                       Submissions: {subCount}/3 in {selectedConference || "venue"}
                     </span>
                   </div>,
                   <div>
-                    <span className="text-xs text-[#86868b] block">{a.email}</span>
+                    <span className="text-xs text-muted block">{a.email}</span>
                     {registered ? (
                       <span className="text-[10px] text-emerald-400 font-medium">✓ Registered User</span>
                     ) : (
@@ -932,7 +932,7 @@ export const Submit = ({
                     <button
                       type="button"
                       onClick={() => handleToggleCorresponding(a.id)}
-                      className="text-[11px] text-[#86868b] hover:text-[#fcd386] cursor-pointer underline"
+                      className="text-[11px] text-muted hover:text-primary cursor-pointer underline"
                     >
                       Set as Corresponding
                     </button>
@@ -941,12 +941,12 @@ export const Submit = ({
                     <button
                       type="button"
                       onClick={() => handleRemoveAuthor(a.id)}
-                      className="text-xs text-[#86868b] hover:text-rose-400 cursor-pointer"
+                      className="text-xs text-muted hover:text-rose-400 cursor-pointer"
                     >
                       remove
                     </button>
                   ) : (
-                    <span className="text-xs text-[#86868b]/40">primary</span>
+                    <span className="text-xs text-muted/40">primary</span>
                   ),
                 ];
               })}
@@ -960,27 +960,27 @@ export const Submit = ({
           <Card title="Submission Deadline">
             {activeConfData ? (
               <div className="space-y-3">
-                <div className="text-3xl font-light text-[#f2e7d5]">
+                <div className="text-3xl font-light text-heading">
                   {activeConfData.daysLeft} Days Remaining
                 </div>
-                <div className="text-xs text-[#86868b] leading-relaxed">
+                <div className="text-xs text-muted leading-relaxed">
                   Submissions and revisions allowed for{" "}
-                  <span className="text-[#f2e7d5] font-medium">{selectedConference}</span> until{" "}
-                  <span className="text-[#fcd386] font-mono">{activeConfData.deadline}</span>.
+                  <span className="text-heading font-medium">{selectedConference}</span> until{" "}
+                  <span className="text-primary font-mono">{activeConfData.deadline}</span>.
                 </div>
                 <div className="p-3 rounded-lg bg-black/40 border border-white/5 space-y-1 font-mono text-[11px]">
-                  <div className="text-[#86868b] flex justify-between">
+                  <div className="text-muted flex justify-between">
                     <span>STATUS:</span>
                     <span className="text-emerald-400">WINDOW OPEN</span>
                   </div>
-                  <div className="text-[#86868b] flex justify-between">
+                  <div className="text-muted flex justify-between">
                     <span>SYSTEM AUDIT:</span>
-                    <span className="text-[#fcd386]">CHECK CONSTRAINT PASSED</span>
+                    <span className="text-primary">CHECK CONSTRAINT PASSED</span>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="text-xs text-[#86868b]">
+              <div className="text-xs text-muted">
                 Select a target conference to verify the submission deadline and system constraints.
               </div>
             )}
@@ -996,13 +996,13 @@ export const Submit = ({
               ).map((v, i) => (
                 <div key={v.version + i} className="pt-2 first:pt-0">
                   <div className="flex items-center justify-between text-xs mb-1">
-                    <span className="font-mono font-medium text-[#f2e7d5] flex items-center gap-1.5">
+                    <span className="font-mono font-medium text-heading flex items-center gap-1.5">
                       {v.version}
                       {i === 0 && <Tag dark>Current</Tag>}
                     </span>
-                    <span className="text-[#86868b]">{v.date}</span>
+                    <span className="text-muted">{v.date}</span>
                   </div>
-                  <p className="text-[11px] text-[#86868b]">{v.note}</p>
+                  <p className="text-[11px] text-muted">{v.note}</p>
                 </div>
               ))}
             </div>
@@ -1011,10 +1011,10 @@ export const Submit = ({
           {/* Relational Constraint Validation Card (CS 353 PDF: 1.b.i) */}
           <div className="p-4 rounded-2xl border border-white/10 bg-white/[0.02] space-y-3">
             <div className="flex items-center justify-between border-b border-white/5 pb-2">
-              <span className="text-xs uppercase tracking-widest text-[#fcd386] font-semibold">
+              <span className="text-xs uppercase tracking-widest text-primary font-semibold">
                 Relational Checks
               </span>
-              <span className="text-[10px] text-[#86868b] font-mono">3 Checks Active</span>
+              <span className="text-[10px] text-muted font-mono">3 Checks Active</span>
             </div>
             <div className="space-y-2 text-xs">
               <div className="flex items-start gap-2 p-2 rounded-lg bg-black/20 border border-white/5">
@@ -1022,8 +1022,8 @@ export const Submit = ({
                   {activeConfData && activeConfData.daysLeft > 0 ? "✓" : "✕"}
                 </span>
                 <div>
-                  <span className="text-[#f2e7d5] font-medium block">Track Submission Deadline</span>
-                  <span className="text-[10px] text-[#86868b]">
+                  <span className="text-heading font-medium block">Track Submission Deadline</span>
+                  <span className="text-[10px] text-muted">
                     {activeConfData && activeConfData.daysLeft > 0
                       ? `Deadline active (${activeConfData.daysLeft} days remaining)`
                       : "Submission deadline has passed"}
@@ -1036,8 +1036,8 @@ export const Submit = ({
                   {authors.every((a) => isUserRegistered(a.email)) ? "✓" : "✕"}
                 </span>
                 <div>
-                  <span className="text-[#f2e7d5] font-medium block">All Authors Registered Users</span>
-                  <span className="text-[10px] text-[#86868b]">
+                  <span className="text-heading font-medium block">All Authors Registered Users</span>
+                  <span className="text-[10px] text-muted">
                     {authors.every((a) => isUserRegistered(a.email))
                       ? `All ${authors.length} authors verified in DB`
                       : "Unregistered co-author detected"}
@@ -1050,8 +1050,8 @@ export const Submit = ({
                   {authors.every((a) => getAuthorSubmissionsCount(a.email, selectedConference) < 3) ? "✓" : "✕"}
                 </span>
                 <div>
-                  <span className="text-[#f2e7d5] font-medium block">Author Max Submissions Limit</span>
-                  <span className="text-[10px] text-[#86868b]">
+                  <span className="text-heading font-medium block">Author Max Submissions Limit</span>
+                  <span className="text-[10px] text-muted">
                     {authors.every((a) => getAuthorSubmissionsCount(a.email, selectedConference) < 3)
                       ? "All authors under limit (max 3 submissions)"
                       : "Submission cap exceeded for an author"}
@@ -1064,10 +1064,10 @@ export const Submit = ({
           {/* LOGICALLY UNIFIED SUBMISSION ACTIONS */}
           <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3.5">
             <div className="flex items-center justify-between border-b border-white/5 pb-2">
-              <span className="text-xs uppercase tracking-widest text-[#86868b] font-medium">
+              <span className="text-xs uppercase tracking-widest text-muted font-medium">
                 Submission Actions
               </span>
-              <span className="text-[11px] text-[#86868b]">
+              <span className="text-[11px] text-muted">
                 {selectedDraft?.status === "Submitted" ? "Submitted" : "Draft Mode"}
               </span>
             </div>
@@ -1076,7 +1076,7 @@ export const Submit = ({
             <button
               type="button"
               onClick={handleSubmitPaper}
-              className="w-full py-3 px-4 bg-[#fcd386] hover:bg-[#fcd386]/90 text-[#1d1d1f] font-semibold text-sm rounded-xl transition cursor-pointer shadow-md flex items-center justify-center gap-2"
+              className="w-full py-3 px-4 bg-primary hover:bg-primary/90 text-canvas font-semibold text-sm rounded-xl transition cursor-pointer shadow-md flex items-center justify-center gap-2"
             >
               <span>{selectedDraft?.status === "Submitted" ? "Submit Revised Version" : "Submit Paper"}</span>
               <span>→</span>
@@ -1086,15 +1086,15 @@ export const Submit = ({
             <button
               type="button"
               onClick={handleSaveDraft}
-              className="w-full py-2.5 px-3 border border-[#4d4d4d] hover:border-[#fcd386] hover:bg-white/5 text-[#f2e7d5] text-xs font-medium rounded-xl transition cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-3 border border-outline hover:border-primary hover:bg-white/5 text-heading text-xs font-medium rounded-xl transition cursor-pointer flex items-center justify-center gap-2"
             >
               <span>💾</span>
               <span>Save Draft Changes</span>
             </button>
 
             {/* Reset / Discard Unsaved Changes */}
-            <div className="flex items-center justify-between pt-1 text-[11px] text-[#86868b]">
-              <span>Last saved: <span className="text-[#f2e7d5]">{selectedDraft?.lastUpdated || "Just now"}</span></span>
+            <div className="flex items-center justify-between pt-1 text-[11px] text-muted">
+              <span>Last saved: <span className="text-heading">{selectedDraft?.lastUpdated || "Just now"}</span></span>
               <button
                 type="button"
                 onClick={() => {
@@ -1103,13 +1103,13 @@ export const Submit = ({
                     showNotification("Reset form back to last saved version.", "info");
                   }
                 }}
-                className="hover:text-[#fcd386] underline cursor-pointer"
+                className="hover:text-primary underline cursor-pointer"
               >
                 Reset to Saved
               </button>
             </div>
 
-            <p className="text-[11px] text-[#86868b] leading-relaxed pt-2 border-t border-white/5">
+            <p className="text-[11px] text-muted leading-relaxed pt-2 border-t border-white/5">
               Saving as a draft keeps your manuscript strictly private. Submitting registers it with the conference track for reviewer bidding and evaluation.
             </p>
           </div>

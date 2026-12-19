@@ -82,7 +82,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
     <div className="space-y-6">
       {/* Toast Alert */}
       {toastMsg && (
-        <div className="p-4 rounded-xl border border-[#fcd386]/30 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between shadow-lg">
+        <div className="p-4 rounded-xl border border-primary/30 bg-primary/10 text-xs text-primary flex items-center justify-between shadow-lg">
           <div className="flex items-center gap-2">
             <span className="font-bold text-sm">✓</span>
             <span>{toastMsg}</span>
@@ -104,12 +104,12 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
             placeholder="Search by name, email, user_id, affiliation..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2 text-xs outline-none focus:border-[#fcd386] placeholder:text-[#666]"
+            className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2 text-xs outline-none focus:border-primary placeholder:text-[#666]"
           />
           {searchTerm && (
             <button
               onClick={() => setSearchTerm("")}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[#86868b] hover:text-white"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted hover:text-white"
             >
               ✕
             </button>
@@ -130,8 +130,8 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
                 onClick={() => setRoleFilter(tab.id)}
                 className={`px-3 py-1.5 text-xs rounded-lg font-medium transition cursor-pointer ${
                   roleFilter === tab.id
-                    ? "bg-[#fcd386] text-[#1d1d1f] font-semibold shadow-sm"
-                    : "text-[#86868b] hover:text-[#f2e7d5] hover:bg-white/5"
+                    ? "bg-primary text-canvas font-semibold shadow-sm"
+                    : "text-muted hover:text-heading hover:bg-white/5"
                 }`}
               >
                 {tab.label}
@@ -142,7 +142,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
           <button
             type="button"
             onClick={onCreateNewUser}
-            className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap"
+            className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap"
           >
             <span className="text-base leading-none">+</span>
             <span>Create New User</span>
@@ -155,7 +155,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-[#86868b] bg-white/[0.02]">
+              <tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-muted bg-white/[0.02]">
                 <th className="py-3 px-4 font-normal">user_id</th>
                 <th className="py-3 px-4 font-normal">Name & Title</th>
                 <th className="py-3 px-4 font-normal">Email</th>
@@ -169,7 +169,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
             <tbody className="divide-y divide-white/5">
               {filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-[#86868b]">
+                  <td colSpan={8} className="py-8 text-center text-muted">
                     No users found matching your search.
                   </td>
                 </tr>
@@ -179,41 +179,41 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
                     key={u.user_id}
                     className="hover:bg-white/[0.03] transition group"
                   >
-                    <td className="py-3 px-4 font-mono text-[#fcd386] whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-primary whitespace-nowrap">
                       {u.user_id}
                     </td>
-                    <td className="py-3 px-4 text-[#f2e7d5] whitespace-nowrap">
-                      <span className="text-[#86868b] mr-1">{u.title}</span>
+                    <td className="py-3 px-4 text-heading whitespace-nowrap">
+                      <span className="text-muted mr-1">{u.title}</span>
                       <span className="font-medium">
                         {u.name.first_name} {u.name.last_name}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-[#86868b] font-mono whitespace-nowrap">
+                    <td className="py-3 px-4 text-muted font-mono whitespace-nowrap">
                       {u.email}
                     </td>
-                    <td className="py-3 px-4 text-[#f2e7d5] whitespace-nowrap">
+                    <td className="py-3 px-4 text-heading whitespace-nowrap">
                       {u.affiliation}
                     </td>
-                    <td className="py-3 px-4 text-[#86868b] whitespace-nowrap">
+                    <td className="py-3 px-4 text-muted whitespace-nowrap">
                       <div className="flex items-center gap-1">
                         <span>📞 {u.phone_numbers[0]}</span>
                         {u.phone_numbers.length > 1 && (
-                          <span className="px-1.5 py-0.2 rounded bg-white/10 text-[10px] text-[#fcd386]">
+                          <span className="px-1.5 py-0.2 rounded bg-white/10 text-[10px] text-primary">
                             +{u.phone_numbers.length - 1}
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-[#86868b] whitespace-nowrap">
+                    <td className="py-3 px-4 text-muted whitespace-nowrap">
                       {u.address.city}, {u.address.country}
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       {u.is_admin ? (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#fcd386]/20 text-[#fcd386] border border-[#fcd386]/30">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-primary/20 text-primary border border-primary/30">
                           is_admin: true
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded text-[10px] bg-white/5 text-[#86868b] border border-white/10">
+                        <span className="px-2 py-0.5 rounded text-[10px] bg-white/5 text-muted border border-white/10">
                           Academic
                         </span>
                       )}
@@ -222,7 +222,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
                       <button
                         type="button"
                         onClick={() => setSelectedUser(u)}
-                        className="px-2.5 py-1 rounded-lg border border-white/10 text-[11px] text-[#f2e7d5] hover:bg-white/10 transition cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-white/10 text-[11px] text-heading hover:bg-white/10 transition cursor-pointer"
                       >
                         Inspect Record
                       </button>
@@ -238,11 +238,11 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
       {/* Selected User Modal / Detail Drawer */}
       {selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="relative w-full max-w-[650px] max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#1e1e1f] p-6 text-[#86868b] shadow-2xl space-y-5 animate-fadeIn">
+          <div className="relative w-full max-w-[650px] max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-panel p-6 text-muted shadow-2xl space-y-5 animate-fadeIn">
             <div className="flex items-start justify-between border-b border-white/10 pb-4">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-[#fcd386]/20 text-[#fcd386]">
+                  <span className="px-2 py-0.5 rounded text-xs font-mono font-semibold bg-primary/20 text-primary">
                     {selectedUser.user_id}
                   </span>
                   {selectedUser.is_admin && (
@@ -251,14 +251,14 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
                     </span>
                   )}
                 </div>
-                <h3 className="text-xl font-medium text-[#f2e7d5]">
+                <h3 className="text-xl font-medium text-heading">
                   {selectedUser.title} {selectedUser.name.first_name} {selectedUser.name.last_name}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedUser(null)}
-                className="text-lg text-[#86868b] hover:text-white transition cursor-pointer"
+                className="text-lg text-muted hover:text-white transition cursor-pointer"
               >
                 ✕
               </button>
@@ -267,32 +267,32 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
             {/* Structured Schema Breakdown */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                <span className="text-[10px] uppercase tracking-wider text-[#86868b] block">
+                <span className="text-[10px] uppercase tracking-wider text-muted block">
                   name (composite)
                 </span>
-                <p className="text-[#f2e7d5]">
+                <p className="text-heading">
                   First Name: <span className="font-semibold">{selectedUser.name.first_name}</span>
                 </p>
-                <p className="text-[#f2e7d5]">
+                <p className="text-heading">
                   Last Name: <span className="font-semibold">{selectedUser.name.last_name}</span>
                 </p>
               </div>
 
               <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                <span className="text-[10px] uppercase tracking-wider text-[#86868b] block">
+                <span className="text-[10px] uppercase tracking-wider text-muted block">
                   email & affiliation
                 </span>
-                <p className="text-[#fcd386] font-mono">{selectedUser.email}</p>
-                <p className="text-[#f2e7d5]">{selectedUser.affiliation}</p>
+                <p className="text-primary font-mono">{selectedUser.email}</p>
+                <p className="text-heading">{selectedUser.affiliation}</p>
               </div>
 
               <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                <span className="text-[10px] uppercase tracking-wider text-[#86868b] block">
+                <span className="text-[10px] uppercase tracking-wider text-muted block">
                   {"{phone_numbers}"} (multivalued)
                 </span>
                 <div className="space-y-1">
                   {selectedUser.phone_numbers.map((phone, i) => (
-                    <div key={i} className="text-[#f2e7d5] font-mono flex items-center gap-1.5">
+                    <div key={i} className="text-heading font-mono flex items-center gap-1.5">
                       <span>📞</span>
                       <span>{phone}</span>
                     </div>
@@ -301,12 +301,12 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
               </div>
 
               <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                <span className="text-[10px] uppercase tracking-wider text-[#86868b] block">
+                <span className="text-[10px] uppercase tracking-wider text-muted block">
                   address (composite)
                 </span>
-                <p className="text-[#f2e7d5]">Country: {selectedUser.address.country}</p>
-                <p className="text-[#f2e7d5]">City: {selectedUser.address.city}</p>
-                <p className="text-[#f2e7d5]">Zip Code: {selectedUser.address.zip_code}</p>
+                <p className="text-heading">Country: {selectedUser.address.country}</p>
+                <p className="text-heading">City: {selectedUser.address.city}</p>
+                <p className="text-heading">Zip Code: {selectedUser.address.zip_code}</p>
               </div>
             </div>
 
@@ -331,7 +331,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
                 <button
                   type="button"
                   onClick={() => handleResetPassword(selectedUser)}
-                  className="px-3 py-1.5 rounded-lg border border-white/20 text-[#f2e7d5] hover:bg-white/5 transition cursor-pointer text-xs flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg border border-white/20 text-heading hover:bg-white/5 transition cursor-pointer text-xs flex items-center gap-1.5"
                 >
                   <span>🔑</span>
                   <span>Reset Password</span>
@@ -342,7 +342,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
                   className={`px-3 py-1.5 rounded-lg border transition cursor-pointer text-xs flex items-center gap-1.5 font-medium ${
                     selectedUser.is_admin
                       ? "border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20"
-                      : "border-[#fcd386]/50 bg-[#fcd386]/10 text-[#fcd386] hover:bg-[#fcd386]/20"
+                      : "border-primary/50 bg-primary/10 text-primary hover:bg-primary/20"
                   }`}
                 >
                   <span>🛡</span>
@@ -360,7 +360,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedUser(null)}
-                className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90 transition self-end sm:self-auto"
+                className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition self-end sm:self-auto"
               >
                 Close Inspector
               </button>

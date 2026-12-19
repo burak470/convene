@@ -7,8 +7,8 @@ function useCalendarEvents() {
   return chairCatalog.map(c => ({
     acronym: conferenceLabel(c), name: c.status, city: c.locationCity, country: c.locationCountry,
     dates: c.startDate + " – " + c.endDate, start: c.startDate, end: c.endDate,
-    submissions: c.submissionCount, color: "#fcd386",
-    bg: "bg-[#fcd386]/10", border: "border-[#fcd386]/30", text: "text-[#fcd386]",
+    submissions: c.submissionCount, color: "var(--color-primary)",
+    bg: "bg-primary/10", border: "border-primary/30", text: "text-primary",
   }));
 }
 
@@ -43,10 +43,10 @@ export const AestheticCalendar = ({
       {/* Calendar Header with Navigation */}
       <div className="flex items-center justify-between border-b border-white/5 pb-3">
         <div>
-          <span className="text-xs uppercase tracking-widest text-[#86868b] block mb-0.5">
+          <span className="text-xs uppercase tracking-widest text-muted block mb-0.5">
             Academic Calendar
           </span>
-          <h4 className="text-base font-semibold text-[#f2e7d5]">
+          <h4 className="text-base font-semibold text-heading">
             {monthNames[selectedMonth]} {year}
           </h4>
         </div>
@@ -54,7 +54,7 @@ export const AestheticCalendar = ({
           <button
             type="button"
             onClick={prevMonth}
-            className="w-7 h-7 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-[#f2e7d5] flex items-center justify-center text-xs transition cursor-pointer"
+            className="w-7 h-7 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-heading flex items-center justify-center text-xs transition cursor-pointer"
             title="Previous Month"
           >
             ‹
@@ -62,7 +62,7 @@ export const AestheticCalendar = ({
           <button
             type="button"
             onClick={nextMonth}
-            className="w-7 h-7 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-[#f2e7d5] flex items-center justify-center text-xs transition cursor-pointer"
+            className="w-7 h-7 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-heading flex items-center justify-center text-xs transition cursor-pointer"
             title="Next Month"
           >
             ›
@@ -79,8 +79,8 @@ export const AestheticCalendar = ({
             onClick={() => setMonth(new Date(item.start + "T00:00:00"))}
             className={`px-2.5 py-1 rounded-lg border transition whitespace-nowrap cursor-pointer ${
               item.start.startsWith(year + "-" + String(selectedMonth + 1).padStart(2, "0"))
-                ? "bg-[#fcd386] text-[#1d1d1f] font-semibold border-[#fcd386]"
-                : "border-white/10 bg-white/[0.02] text-[#86868b] hover:text-[#f2e7d5]"
+                ? "bg-primary text-canvas font-semibold border-primary"
+                : "border-white/10 bg-white/[0.02] text-muted hover:text-heading"
             }`}
           >
             {item.acronym}
@@ -89,7 +89,7 @@ export const AestheticCalendar = ({
       </div>
 
       {/* Weekday Names Header */}
-      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wider text-[#86868b]/70 py-1 border-y border-white/5">
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold uppercase tracking-wider text-muted/70 py-1 border-y border-white/5">
         <span>Mo</span>
         <span>Tu</span>
         <span>We</span>
@@ -107,7 +107,7 @@ export const AestheticCalendar = ({
           return (
             <div
               key={`prev-${i}`}
-              className="h-8 flex items-center justify-center text-[11px] text-[#86868b]/20 select-none"
+              className="h-8 flex items-center justify-center text-[11px] text-muted/20 select-none"
             >
               {prevDay}
             </div>
@@ -137,7 +137,7 @@ export const AestheticCalendar = ({
           return (
             <div
               key={day}
-              className="h-8 rounded-lg flex items-center justify-center text-[11px] text-[#86868b] hover:text-[#f2e7d5] hover:bg-white/5 transition"
+              className="h-8 rounded-lg flex items-center justify-center text-[11px] text-muted hover:text-heading hover:bg-white/5 transition"
             >
               {day}
             </div>
@@ -147,7 +147,7 @@ export const AestheticCalendar = ({
 
       {/* Conference Schedule Highlights under Calendar */}
       <div className="pt-2 border-t border-white/5 space-y-2">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#86868b]">
+        <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
           Conference Timeline
         </div>
         <div className="space-y-1.5">
@@ -162,10 +162,10 @@ export const AestheticCalendar = ({
                   className="w-2 h-2 rounded-full shrink-0"
                   style={{ backgroundColor: evt.color }}
                 />
-                <span className="font-semibold text-[#f2e7d5]">{evt.acronym}</span>
-                <span className="text-[#86868b] text-[11px]">({evt.city})</span>
+                <span className="font-semibold text-heading">{evt.acronym}</span>
+                <span className="text-muted text-[11px]">({evt.city})</span>
               </div>
-              <span className="text-[11px] font-mono text-[#fcd386]">{evt.dates}</span>
+              <span className="text-[11px] font-mono text-primary">{evt.dates}</span>
             </div>
           ))}
         </div>
@@ -184,7 +184,7 @@ export const ChairGeneralDashboard = ({
     <div className="space-y-6">
       {/* Context Bar */}
       <div className="pb-2 border-b border-white/10 text-xs">
-        <span className="text-[#86868b]">
+        <span className="text-muted">
           Overview of all academic conferences under your General Chair administration.
         </span>
       </div>
@@ -193,7 +193,7 @@ export const ChairGeneralDashboard = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Minimal brief conferences list (7 cols) */}
         <div className="lg:col-span-7 space-y-3">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#86868b] pb-1">
+          <div className="text-xs font-semibold uppercase tracking-wider text-muted pb-1">
             My Administered Conferences
           </div>
 
@@ -206,18 +206,18 @@ export const ChairGeneralDashboard = ({
               >
                 <div className="space-y-1.5 flex-1 min-w-0">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-2 h-2 rounded-full bg-[#fcd386]" />
-                    <h3 className="text-base font-semibold text-[#f2e7d5] tracking-tight">
+                    <span className="w-2 h-2 rounded-full bg-primary" />
+                    <h3 className="text-base font-semibold text-heading tracking-tight">
                       {conf.acronym}
                     </h3>
                   </div>
-                  <div className="text-xs text-[#86868b] line-clamp-1">{conf.name}</div>
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-[#86868b] pt-1">
-                    <span className="flex items-center gap-1 text-[#f2e7d5]">
+                  <div className="text-xs text-muted line-clamp-1">{conf.name}</div>
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted pt-1">
+                    <span className="flex items-center gap-1 text-heading">
                       📍 {conf.city}, {conf.country}
                     </span>
                     <span>·</span>
-                    <span className="flex items-center gap-1 text-[#fcd386]">
+                    <span className="flex items-center gap-1 text-primary">
                       🗓️ {conf.dates}
                     </span>
                     <span>·</span>
@@ -228,7 +228,7 @@ export const ChairGeneralDashboard = ({
                 <button
                   type="button"
                   onClick={() => onGoToConference(conf.acronym)}
-                  className="px-4 py-2.5 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs hover:opacity-90 transition cursor-pointer flex items-center justify-center gap-1.5 shrink-0 shadow-sm"
+                  className="px-4 py-2.5 rounded-xl bg-primary text-canvas font-semibold text-xs hover:opacity-90 transition cursor-pointer flex items-center justify-center gap-1.5 shrink-0 shadow-sm"
                 >
                   <span>Go to Conference</span>
                   <span>→</span>

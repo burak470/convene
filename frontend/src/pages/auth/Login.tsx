@@ -27,14 +27,14 @@ function AccountSwitch({ value, registering, disabled, onChange }: {
     <fieldset disabled={disabled} className="relative flex rounded-xl border border-white/10 bg-black/20 p-1">
       <legend className="sr-only">Account type</legend>
       <div aria-hidden="true" className="absolute inset-1 pointer-events-none">
-        <div className="h-full rounded-lg bg-[#fcd386] shadow-sm motion-safe:transition-transform motion-safe:duration-300"
+        <div className="h-full rounded-lg bg-primary shadow-sm motion-safe:transition-transform motion-safe:duration-300"
           style={{ width: 100 / types.length + "%", transform: "translateX(" + types.indexOf(value) * 100 + "%)" }} />
       </div>
       {types.map(type => (
         <label key={type} className="relative flex-1 cursor-pointer">
           <input type="radio" className="peer sr-only" name="accountType" value={type}
             checked={value === type} onChange={() => onChange(type)} />
-          <span className="block rounded-lg py-2.5 text-center text-sm font-medium capitalize text-[#bdbdc3] transition-colors hover:text-white peer-checked:text-[#201c16] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#fcd386]">
+          <span className="block rounded-lg py-2.5 text-center text-sm font-medium capitalize text-copy transition-colors hover:text-white peer-checked:text-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
             {type}
           </span>
         </label>
@@ -51,8 +51,8 @@ function Orbit() {
           <div key={size} className="absolute aspect-square rounded-full border border-white/[0.045] bg-white/[0.015] shadow-[inset_0_0_40px_rgba(0,0,0,.15)]"
             style={{ width: size + "%" }} />
         ))}
-        <div className="relative grid aspect-square w-[28%] place-items-center rounded-full text-3xl font-semibold text-white shadow-[0_0_60px_rgba(252,211,134,.15)]"
-          style={{ background: "radial-gradient(circle at 30% 30%, #4a8deb, #fcd386, #e35d5b)" }}>DB</div>
+        <div className="relative grid aspect-square w-[28%] place-items-center rounded-full text-3xl font-semibold text-white shadow-[0_0_60px_rgba(45,212,191,.15)]"
+          style={{ background: "radial-gradient(circle at 30% 30%, #123c69, #0e7490, #4f46e5)" }}>DB</div>
       </div>
     </div>
   );

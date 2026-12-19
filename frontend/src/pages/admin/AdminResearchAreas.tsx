@@ -94,7 +94,7 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
     <div className="space-y-6">
       {/* Toast Alert */}
       {toastMsg && (
-        <div className="p-4 rounded-xl border border-[#fcd386]/30 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between shadow-lg">
+        <div className="p-4 rounded-xl border border-primary/30 bg-primary/10 text-xs text-primary flex items-center justify-between shadow-lg">
           <div className="flex items-center gap-2">
             <span className="font-bold text-sm">✓</span>
             <span>{toastMsg}</span>
@@ -113,17 +113,17 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
             <div>
-              <h3 className="text-sm font-semibold text-[#f2e7d5]">
+              <h3 className="text-sm font-semibold text-heading">
                 Platform Research Taxonomies ({areas.length} Areas)
               </h3>
-              <p className="text-xs text-[#86868b] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Define and manage research categories for tracks and paper submissions.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowAddArea(!showAddArea)}
-              className="px-3.5 py-1.5 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm self-start sm:self-auto"
+              className="px-3.5 py-1.5 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm self-start sm:self-auto"
             >
               {showAddArea ? "Cancel" : "+ Add Research Area"}
             </button>
@@ -135,10 +135,10 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
               onSubmit={handleCreateArea}
               className="p-4 sm:p-5 rounded-xl border border-white/15 bg-white/[0.03] space-y-3"
             >
-              <div className="text-xs font-semibold text-[#f2e7d5]">Define New Research Area</div>
+              <div className="text-xs font-semibold text-heading">Define New Research Area</div>
               <div className="grid sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label className="text-[11px] uppercase tracking-wider text-[#86868b] block mb-1">
+                  <label className="text-[11px] uppercase tracking-wider text-muted block mb-1">
                     Area Name *
                   </label>
                   <input
@@ -146,11 +146,11 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
                     placeholder="e.g. Information Retrieval & Neural Search"
                     value={newAreaName}
                     onChange={(e) => setNewAreaName(e.target.value)}
-                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2 text-xs outline-none focus:border-[#fcd386]"
+                    className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2 text-xs outline-none focus:border-primary"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] uppercase tracking-wider text-[#86868b] block mb-1">
+                  <label className="text-[11px] uppercase tracking-wider text-muted block mb-1">
                     Scope & Topics
                   </label>
                   <input
@@ -158,7 +158,7 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
                     placeholder="e.g. Dense retrieval, reranking, hybrid search, embedding stores"
                     value={newAreaDesc}
                     onChange={(e) => setNewAreaDesc(e.target.value)}
-                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2 text-xs outline-none focus:border-[#fcd386]"
+                    className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2 text-xs outline-none focus:border-primary"
                   />
                 </div>
               </div>
@@ -166,13 +166,13 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
                 <button
                   type="button"
                   onClick={() => setShowAddArea(false)}
-                  className="px-3.5 py-1.5 rounded-lg border border-white/10 text-xs text-[#86868b] hover:text-white"
+                  className="px-3.5 py-1.5 rounded-lg border border-white/10 text-xs text-muted hover:text-white"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] text-xs font-semibold hover:opacity-90 cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg bg-primary text-canvas text-xs font-semibold hover:opacity-90 cursor-pointer"
                 >
                   Save Research Area
                 </button>
@@ -188,15 +188,15 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
                 className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2 hover:border-white/20 transition"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-medium text-sm text-[#f2e7d5]">{area.name}</h3>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[#fcd386]">
+                  <h3 className="font-medium text-sm text-heading">{area.name}</h3>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/5 border border-white/10 text-primary">
                     {area.id}
                   </span>
                 </div>
-                <p className="text-xs text-[#86868b] leading-relaxed">{area.description}</p>
-                <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-[#86868b]">
-                  <span>Active Venues: <strong className="text-[#f2e7d5]">{area.activeConferencesCount}</strong></span>
-                  <span>Manuscripts: <strong className="text-[#fcd386]">{area.totalSubmissionsCount}</strong></span>
+                <p className="text-xs text-muted leading-relaxed">{area.description}</p>
+                <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-muted">
+                  <span>Active Venues: <strong className="text-heading">{area.activeConferencesCount}</strong></span>
+                  <span>Manuscripts: <strong className="text-primary">{area.totalSubmissionsCount}</strong></span>
                 </div>
               </div>
             ))}
@@ -209,15 +209,15 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
             <div>
-              <h3 className="text-sm font-semibold text-[#f2e7d5]">
+              <h3 className="text-sm font-semibold text-heading">
                 Conference Approval Queue
               </h3>
-              <p className="text-xs text-[#86868b] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Review and approve or reject formal conference creation requests submitted by program chairs.
               </p>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-auto">
-              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-[#fcd386] border border-amber-500/30">
+              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-primary border border-amber-500/30">
                 {pendingRequestsCount} Pending Decisions
               </span>
             </div>
@@ -229,10 +229,10 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div className="space-y-1 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#fcd386]/10 text-[#fcd386] border border-[#fcd386]/20 font-bold">
+                      <span className="font-mono text-xs px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 font-bold">
                         {req.acronym}
                       </span>
-                      <h4 className="font-medium text-sm text-[#f2e7d5]">{req.title}</h4>
+                      <h4 className="font-medium text-sm text-heading">{req.title}</h4>
                       <span
                         className={`text-[10px] px-2 py-0.5 rounded border font-medium ${
                           req.status === "Approved"
@@ -246,22 +246,22 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
                       </span>
                     </div>
 
-                    <div className="text-xs text-[#86868b] flex flex-wrap items-center gap-3 pt-0.5">
+                    <div className="text-xs text-muted flex flex-wrap items-center gap-3 pt-0.5">
                       <span>
-                        Applicant: <strong className="text-[#f2e7d5]">{req.requestedBy.name}</strong> ({req.requestedBy.affiliation})
+                        Applicant: <strong className="text-heading">{req.requestedBy.name}</strong> ({req.requestedBy.affiliation})
                       </span>
                       <span>·</span>
                       <span>Location: {req.city}, {req.country}</span>
                       <span>·</span>
                       <span>Dates: {req.dates}</span>
                       <span>·</span>
-                      <span className="text-[#fcd386]">Area: {req.researchArea}</span>
+                      <span className="text-primary">Area: {req.researchArea}</span>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                      <span className="text-[11px] text-[#86868b]">Proposed Tracks:</span>
+                      <span className="text-[11px] text-muted">Proposed Tracks:</span>
                       {req.tracks.map((t) => (
-                        <span key={t} className="px-2 py-0.5 rounded bg-black/30 border border-white/5 text-[11px] text-[#f2e7d5]">
+                        <span key={t} className="px-2 py-0.5 rounded bg-black/30 border border-white/5 text-[11px] text-heading">
                           {t}
                         </span>
                       ))}
@@ -274,7 +274,7 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
                       <button
                         type="button"
                         onClick={() => decide(req.id, "Rejected")}
-                        className="px-3.5 py-1.5 rounded-xl border border-white/10 text-xs text-[#86868b] hover:text-white hover:bg-white/5 cursor-pointer transition"
+                        className="px-3.5 py-1.5 rounded-xl border border-white/10 text-xs text-muted hover:text-white hover:bg-white/5 cursor-pointer transition"
                       >
                         Reject Request
                       </button>
@@ -287,7 +287,7 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
                       </button>
                     </div>
                   ) : (
-                    <div className="text-xs font-mono text-[#86868b] shrink-0">
+                    <div className="text-xs font-mono text-muted shrink-0">
                       Decided: {req.status}
                     </div>
                   )}

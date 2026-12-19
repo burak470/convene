@@ -4,7 +4,7 @@ import { conferenceApi, type DirectoryItem } from "@/api/conferenceApi";
 import { Card } from "@/components/ui";
 import { useConference } from "@/context/ConferenceContext";
 
-const field = "block w-full mt-1.5 rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 focus:border-[#fcd386] outline-none";
+const field = "block w-full mt-1.5 rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 focus:border-primary outline-none";
 const dates = [
   ["startDate", "Start date", "date", true],
   ["endDate", "End date", "date", true],
@@ -52,7 +52,7 @@ export const Create = () => {
   }
 
   return (
-    <form onSubmit={submit} className="grid lg:grid-cols-3 gap-5 text-xs text-[#f2e7d5]">
+    <form onSubmit={submit} className="grid lg:grid-cols-3 gap-5 text-xs text-heading">
       <div className="lg:col-span-2 space-y-5">
         <Card title="Conference details">
           <div className="grid sm:grid-cols-2 gap-4">
@@ -87,7 +87,7 @@ export const Create = () => {
               {tracks.length > 1 && <button type="button" onClick={() => setTracks(tracks.filter((_, i) => i !== index))}>Remove</button>}
             </div>
           ))}
-          <button type="button" className="text-[#fcd386]" onClick={() => setTracks([...tracks, { name: "", description: "" }])}>+ Add track</button>
+          <button type="button" className="text-primary" onClick={() => setTracks([...tracks, { name: "", description: "" }])}>+ Add track</button>
         </Card>
       </div>
       <div className="space-y-4">
@@ -100,7 +100,7 @@ export const Create = () => {
         </Card>
         <p>Authors can browse this conference after an administrator approves it.</p>
         {error && <p role="alert" className="text-rose-300">{error}</p>}
-        <button disabled={saving} className="w-full py-3 rounded-xl bg-[#fcd386] text-black font-semibold disabled:opacity-50">
+        <button disabled={saving} className="w-full py-3 rounded-xl bg-primary text-black font-semibold disabled:opacity-50">
           {saving ? "Saving…" : "Submit for approval"}
         </button>
       </div>

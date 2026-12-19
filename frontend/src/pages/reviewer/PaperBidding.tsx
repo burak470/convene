@@ -169,14 +169,14 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
     <div className="space-y-6">
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="flex items-center justify-between p-4 rounded-xl border border-[#fcd386] bg-[#fcd386]/10 text-[#fcd386] text-sm">
+        <div className="flex items-center justify-between p-4 rounded-xl border border-primary bg-primary/10 text-primary text-sm">
           <div className="flex items-center gap-2">
             <span className="font-bold">✓</span>
             <span>{toastMsg}</span>
           </div>
           <button
             onClick={() => setToastMsg(null)}
-            className="text-xs text-[#86868b] hover:text-white cursor-pointer ml-4 font-mono"
+            className="text-xs text-muted hover:text-white cursor-pointer ml-4 font-mono"
           >
             ✕
           </button>
@@ -187,10 +187,10 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
       <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="text-xs uppercase tracking-widest text-[#86868b] mb-1">
+            <div className="text-xs uppercase tracking-widest text-muted mb-1">
               Venue: {conference}
             </div>
-            <div className="text-sm font-medium text-[#f2e7d5]">
+            <div className="text-sm font-medium text-heading">
               Declare bidding preferences and conflicts of interest
             </div>
           </div>
@@ -199,10 +199,10 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
             <Tag>Workload Cap: 6</Tag>
           </div>
         </div>
-        <p className="text-xs text-[#86868b] border-t border-white/5 pt-3 leading-relaxed">
+        <p className="text-xs text-muted border-t border-white/5 pt-3 leading-relaxed">
           Express your bidding preferences for papers submitted to {conference}. If you have
           personal or institutional ties with an author, or are a recent collaborator, select{" "}
-          <strong className="text-[#fcd386]">Conflict of Interest</strong> to automatically enforce
+          <strong className="text-primary">Conflict of Interest</strong> to automatically enforce
           database review exclusion constraints.
         </p>
       </div>
@@ -224,7 +224,7 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
           </Btn>
         }
       >
-        <p className="text-xs text-[#86868b] mb-4">
+        <p className="text-xs text-muted mb-4">
           Select your bid for each paper. Reviewers who declare a Conflict of Interest are
           guaranteed zero assignment by relational integrity rules.
         </p>
@@ -243,8 +243,8 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
                   {/* Left: Paper info & authors */}
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs text-[#86868b]">#P-{paper.id}</span>
-                      <h4 className="font-medium text-sm text-[#f2e7d5]">{paper.title}</h4>
+                      <span className="font-mono text-xs text-muted">#P-{paper.id}</span>
+                      <h4 className="font-medium text-sm text-heading">{paper.title}</h4>
                       <Tag>{paper.track}</Tag>
                       {isOwnPaper && (
                         <span className="text-[11px] px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/30 font-medium">
@@ -262,9 +262,9 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-[#86868b] flex flex-wrap items-center gap-2">
+                    <div className="text-xs text-muted flex flex-wrap items-center gap-2">
                       <span>
-                        Authors: <strong className="text-[#f2e7d5]/90">{paper.authors}</strong>
+                        Authors: <strong className="text-heading/90">{paper.authors}</strong>
                       </span>
                       <span>·</span>
                       <span>Affiliation: {paper.institutions}</span>
@@ -272,7 +272,7 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
                       <button
                         type="button"
                         onClick={() => toggleAbstract(paper.id)}
-                        className="text-[#fcd386] underline hover:opacity-80 cursor-pointer"
+                        className="text-primary underline hover:opacity-80 cursor-pointer"
                       >
                         {isAbstractOpen ? "Hide Abstract" : "Read Abstract"}
                       </button>
@@ -282,7 +282,7 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
                   {/* Right: Bidding Buttons (eager / willing / not willing / COI) (CS 353 PDF: 1.c) */}
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     {isOwnPaper ? (
-                      <span className="text-xs px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 text-[#86868b] font-medium">
+                      <span className="text-xs px-3 py-1.5 rounded-xl border border-white/10 bg-white/5 text-muted font-medium">
                         Excluded: Cannot Bid on Own Paper
                       </span>
                     ) : (
@@ -292,16 +292,16 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
                           const isConflictButton = opt === "Conflict of Interest";
 
                           let btnStyle =
-                            "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:border-[#fcd386] hover:text-[#f2e7d5]";
+                            "border-outline bg-raised text-muted hover:border-primary hover:text-heading";
                           if (isActive) {
                             if (isConflictButton) {
                               btnStyle =
                                 "bg-rose-500/20 text-rose-200 border-rose-500/60 font-semibold shadow-sm";
                             } else if (opt === "Eager") {
                               btnStyle =
-                                "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386] font-semibold shadow-sm";
+                                "bg-primary text-canvas border-primary font-semibold shadow-sm";
                             } else {
-                              btnStyle = "bg-white/10 text-[#f2e7d5] border-white/30 font-semibold";
+                              btnStyle = "bg-white/10 text-heading border-white/30 font-semibold";
                             }
                           }
 
@@ -324,8 +324,8 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
 
                 {/* Expandable Abstract Preview */}
                 {isAbstractOpen && (
-                  <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 text-xs text-[#86868b] leading-relaxed">
-                    <strong className="text-[#f2e7d5] block mb-1">Abstract:</strong>
+                  <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 text-xs text-muted leading-relaxed">
+                    <strong className="text-heading block mb-1">Abstract:</strong>
                     {paper.abstract}
                   </div>
                 )}
@@ -359,7 +359,7 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
                             }
                             className={`p-2 rounded-lg text-left text-xs border transition cursor-pointer ${isReasonSelected
                                 ? "bg-rose-500/20 border-rose-500/50 text-rose-200 font-medium"
-                                : "bg-black/20 border-white/5 text-[#86868b] hover:border-white/20"
+                                : "bg-black/20 border-white/5 text-muted hover:border-white/20"
                               }`}
                           >
                             <span className="mr-1.5">{isReasonSelected ? "●" : "○"}</span>
@@ -377,7 +377,7 @@ export const Bid = ({ conference = "SIGMOD 2026" }: { conference?: string }) => 
 
         {/* Save Bar */}
         <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/10 pt-4">
-          <div className="text-xs text-[#86868b]">
+          <div className="text-xs text-muted">
             Preference changes take effect immediately upon saving to the Convene database.
           </div>
           <Btn solid onClick={handleSaveBids}>

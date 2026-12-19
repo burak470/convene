@@ -131,7 +131,7 @@ export const Sponsorships = ({
     <div className="space-y-6">
       {/* Toast Alert */}
       {toastMsg && (
-        <div className="p-4 rounded-xl border border-[#fcd386]/30 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between shadow-lg">
+        <div className="p-4 rounded-xl border border-primary/30 bg-primary/10 text-xs text-primary flex items-center justify-between shadow-lg">
           <div className="flex items-center gap-2">
             <span className="font-bold">✓</span>
             <span>{toastMsg}</span>
@@ -150,19 +150,19 @@ export const Sponsorships = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <form
             onSubmit={handleCreatePackage}
-            className="relative w-full max-w-[520px] rounded-2xl border border-white/10 bg-[#1e1e1f] p-6 text-[#86868b] shadow-2xl space-y-4"
+            className="relative w-full max-w-[520px] rounded-2xl border border-white/10 bg-panel p-6 text-muted shadow-2xl space-y-4"
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <h3 className="text-sm uppercase tracking-wider font-semibold text-[#f2e7d5]">
+                <h3 className="text-sm uppercase tracking-wider font-semibold text-heading">
                   Create Sponsorship Package
                 </h3>
-                <p className="text-[11px] text-[#86868b]">Venue: {conference}</p>
+                <p className="text-[11px] text-muted">Venue: {conference}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="text-[#86868b] hover:text-white cursor-pointer"
+                className="text-muted hover:text-white cursor-pointer"
               >
                 ✕
               </button>
@@ -170,7 +170,7 @@ export const Sponsorships = ({
 
             <div className="space-y-3.5">
               <label className="block">
-                <span className="block text-[11px] uppercase tracking-widest text-[#86868b] mb-1">
+                <span className="block text-[11px] uppercase tracking-widest text-muted mb-1">
                   Package Tier Name
                 </span>
                 <input
@@ -178,12 +178,12 @@ export const Sponsorships = ({
                   placeholder="e.g. Platinum, Gold, Diamond, Tech Pioneer"
                   value={newTierName}
                   onChange={(e) => setNewTierName(e.target.value)}
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-sm outline-none focus:border-[#fcd386]"
+                  className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-sm outline-none focus:border-primary"
                 />
               </label>
 
               <label className="block">
-                <span className="block text-[11px] uppercase tracking-widest text-[#86868b] mb-1">
+                <span className="block text-[11px] uppercase tracking-widest text-muted mb-1">
                   Minimum Contribution ($ USD)
                 </span>
                 <input
@@ -194,12 +194,12 @@ export const Sponsorships = ({
                   placeholder="e.g. 25000"
                   value={newMinAmount}
                   onChange={(e) => setNewMinAmount(e.target.value)}
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-sm outline-none focus:border-[#fcd386] font-mono"
+                  className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-sm outline-none focus:border-primary font-mono"
                 />
               </label>
 
               <label className="block">
-                <span className="block text-[11px] uppercase tracking-widest text-[#86868b] mb-1">
+                <span className="block text-[11px] uppercase tracking-widest text-muted mb-1">
                   Package Benefits & Deliverables
                 </span>
                 <textarea
@@ -207,7 +207,7 @@ export const Sponsorships = ({
                   placeholder="e.g. Keynote acknowledgment, VIP booth space, complimentary attendee passes..."
                   value={newBenefits}
                   onChange={(e) => setNewBenefits(e.target.value)}
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-sm outline-none focus:border-[#fcd386]"
+                  className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-sm outline-none focus:border-primary"
                 />
               </label>
 
@@ -217,14 +217,14 @@ export const Sponsorships = ({
                   type="checkbox"
                   checked={newHasAwardNaming}
                   onChange={(e) => setNewHasAwardNaming(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded border-white/20 bg-black/40 text-[#fcd386] focus:ring-[#fcd386] cursor-pointer accent-[#fcd386]"
+                  className="mt-0.5 w-4 h-4 rounded border-white/20 bg-black/40 text-primary focus:ring-primary cursor-pointer accent-primary"
                 />
                 <div className="space-y-0.5 flex-1">
-                  <div className="text-sm font-medium text-[#f2e7d5] flex items-center gap-1.5">
+                  <div className="text-sm font-medium text-heading flex items-center gap-1.5">
                     <span>🏆</span>
                     <span>Includes the Right to Name the Best Paper Award</span>
                   </div>
-                  <div className="text-xs text-[#86868b] leading-relaxed">
+                  <div className="text-xs text-muted leading-relaxed">
                     When checked, this package grants the corporate sponsor the privilege of naming and funding the Best Paper Award for a session/track upon Chair approval.
                   </div>
                 </div>
@@ -235,7 +235,7 @@ export const Sponsorships = ({
               <Btn onClick={() => setShowAddModal(false)}>Cancel</Btn>
               <button
                 type="submit"
-                className="px-4 py-2 text-sm rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold cursor-pointer hover:opacity-90 transition shadow-sm"
+                className="px-4 py-2 text-sm rounded-xl bg-primary text-canvas font-semibold cursor-pointer hover:opacity-90 transition shadow-sm"
               >
                 + Save Package
               </button>
@@ -273,7 +273,7 @@ export const Sponsorships = ({
           </Btn>
         }
       >
-        <p className="text-xs text-[#86868b] mb-4">
+        <p className="text-xs text-muted mb-4">
           Corporate packages define the minimum donation amount, deliverables, and award naming privileges provided to sponsors.
         </p>
 
@@ -281,21 +281,21 @@ export const Sponsorships = ({
           head={["Tier", "Minimum Fee", "Benefits & Deliverables", "Award Naming Rights", "Spots Confirmed"]}
           rows={packages.map((pkg) => [
             <Tag dark={pkg.tier === "Platinum" || pkg.tier === "Gold"}>{pkg.tier}</Tag>,
-            <span className="font-semibold text-sm text-[#f2e7d5]">
+            <span className="font-semibold text-sm text-heading">
               ${pkg.minAmount.toLocaleString()}
             </span>,
-            <span className="text-xs text-[#a0a0a5] max-w-md block">{pkg.benefits}</span>,
+            <span className="text-xs text-muted max-w-md block">{pkg.benefits}</span>,
             pkg.hasAwardNamingRight ? (
-              <span className="text-[11px] px-2.5 py-1 rounded-md bg-[#fcd386]/10 text-[#fcd386] border border-[#fcd386]/30 font-semibold flex items-center gap-1.5 w-fit">
+              <span className="text-[11px] px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/30 font-semibold flex items-center gap-1.5 w-fit">
                 <span>🏆</span>
                 <span>Award Naming Rights</span>
               </span>
             ) : (
-              <span className="text-[11px] px-2 py-0.5 rounded bg-white/5 text-[#86868b]">
+              <span className="text-[11px] px-2 py-0.5 rounded bg-white/5 text-muted">
                 Standard Tier
               </span>
             ),
-            <span className="text-xs text-[#86868b]">
+            <span className="text-xs text-muted">
               {pkg.confirmed} / {pkg.spots} filled
             </span>,
           ])}
@@ -307,7 +307,7 @@ export const Sponsorships = ({
         title="Sponsorship Applications & Approvals"
         action={<Tag dark>{applications.length} Applications</Tag>}
       >
-        <p className="text-xs text-[#86868b] mb-4">
+        <p className="text-xs text-muted mb-4">
           Review corporate sponsor applications and target track preferences. Approving an award-naming sponsor dynamically links their corporate brand to that session's Best Paper Award.
         </p>
 
@@ -328,13 +328,13 @@ export const Sponsorships = ({
 
             return [
               <div>
-                <div className="font-medium text-sm text-[#f2e7d5]">{app.company}</div>
-                <div className="text-[11px] text-[#86868b]">{app.notes}</div>
+                <div className="font-medium text-sm text-heading">{app.company}</div>
+                <div className="text-[11px] text-muted">{app.notes}</div>
               </div>,
               <Tag dark={app.tier === "Gold" || app.tier === "Platinum"}>{app.tier}</Tag>,
               <div>
                 <span
-                  className={`font-semibold text-sm ${isBelowMin ? "text-[#e35d5b]" : "text-[#fcd386]"}`}
+                  className={`font-semibold text-sm ${isBelowMin ? "text-[#e35d5b]" : "text-primary"}`}
                 >
                   ${app.amountPaid.toLocaleString()}
                 </span>
@@ -352,7 +352,7 @@ export const Sponsorships = ({
                     </Tag>
                   ))
                 ) : (
-                  <span className="text-xs text-[#86868b]">General / All</span>
+                  <span className="text-xs text-muted">General / All</span>
                 )}
               </div>,
               app.status === "Approved" && app.assignedTrack ? (
@@ -363,17 +363,17 @@ export const Sponsorships = ({
                   </span>
                 </div>
               ) : (
-                <span className="text-xs text-[#86868b] italic">Pending assignment</span>
+                <span className="text-xs text-muted italic">Pending assignment</span>
               ),
               app.hasAwardNamingRight ? (
-                <div className="text-xs text-[#fcd386] font-medium flex items-center gap-1.5">
+                <div className="text-xs text-primary font-medium flex items-center gap-1.5">
                   <span>🏆</span>
                   <span className="truncate max-w-[200px]" title={`${app.company} Best Paper Award in ${app.assignedTrack || "Pending"}`}>
                     {app.company} Best Paper Award {app.assignedTrack ? `in ${app.assignedTrack}` : "(Pending Track)"}
                   </span>
                 </div>
               ) : (
-                <span className="text-xs text-[#86868b]">Track Co-Sponsor (No Naming Rights)</span>
+                <span className="text-xs text-muted">Track Co-Sponsor (No Naming Rights)</span>
               ),
               <Tag dark={app.status === "Approved"}>{app.status}</Tag>,
               <div className="flex items-center gap-2">
@@ -383,7 +383,7 @@ export const Sponsorships = ({
                     <button
                       type="button"
                       onClick={() => handleOpenAssignModal(app)}
-                      className="text-[11px] text-[#86868b] hover:text-[#fcd386] underline cursor-pointer transition"
+                      className="text-[11px] text-muted hover:text-primary underline cursor-pointer transition"
                     >
                       Reassign
                     </button>
@@ -415,17 +415,17 @@ export const Sponsorships = ({
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <div className="relative w-full max-w-[580px] rounded-2xl border border-white/15 bg-[#1e1e1f] p-6 text-[#86868b] shadow-2xl space-y-5">
+            <div className="relative w-full max-w-[580px] rounded-2xl border border-white/15 bg-panel p-6 text-muted shadow-2xl space-y-5">
               {/* Header */}
               <div className="flex items-start justify-between border-b border-white/10 pb-4">
                 <div>
-                  <div className="text-[10px] tracking-widest uppercase text-[#fcd386] font-semibold mb-1">
+                  <div className="text-[10px] tracking-widest uppercase text-primary font-semibold mb-1">
                     Chair Decision · Sponsor Track Allocation
                   </div>
-                  <h3 className="text-xl font-medium text-[#f2e7d5]">
+                  <h3 className="text-xl font-medium text-heading">
                     Accept Offer: {approvingApp.company}
                   </h3>
-                  <p className="text-xs text-[#86868b] mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {approvingApp.tier} Tier · ${approvingApp.amountPaid.toLocaleString()} USD ·{" "}
                     {isCandidateNaming ? "🏆 Package Includes Award Naming Rights" : "🤝 Standard Co-Sponsor"}
                   </p>
@@ -433,27 +433,27 @@ export const Sponsorships = ({
                 <button
                   type="button"
                   onClick={() => setApprovingApp(null)}
-                  className="text-sm text-[#86868b] hover:text-[#f2e7d5] cursor-pointer p-1 rounded-lg hover:bg-white/5"
+                  className="text-sm text-muted hover:text-heading cursor-pointer p-1 rounded-lg hover:bg-white/5"
                 >
                   ✕
                 </button>
               </div>
 
               {/* Policy Rule Reminder */}
-              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 text-xs text-[#86868b] flex items-center gap-2">
-                <span className="text-[#fcd386] text-sm">ℹ</span>
+              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 text-xs text-muted flex items-center gap-2">
+                <span className="text-primary text-sm">ℹ</span>
                 <span>
-                  <strong>Policy:</strong> A track can have multiple sponsors, but <span className="text-[#fcd386] font-medium">only one sponsor can acquire naming rights</span> for that track's Best Paper Award.
+                  <strong>Policy:</strong> A track can have multiple sponsors, but <span className="text-primary font-medium">only one sponsor can acquire naming rights</span> for that track's Best Paper Award.
                 </span>
               </div>
 
               {/* Candidate Preferred Tracks Info */}
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-[#f2e7d5] font-semibold mb-1">
+                  <label className="block text-xs uppercase tracking-wider text-heading font-semibold mb-1">
                     Assign to Candidate's Preferred Track
                   </label>
-                  <p className="text-xs text-[#86868b] leading-relaxed">
+                  <p className="text-xs text-muted leading-relaxed">
                     Select one of the preferred tracks requested by {approvingApp.company}:
                   </p>
                 </div>
@@ -497,8 +497,8 @@ export const Sponsorships = ({
                           isBlocked
                             ? "opacity-60 bg-red-500/[0.04] border-red-500/20 cursor-not-allowed"
                             : isSelected
-                            ? "bg-[#fcd386]/10 border-[#fcd386] text-[#f2e7d5] cursor-pointer"
-                            : "bg-white/[0.02] border-white/10 hover:border-white/20 text-[#86868b] hover:text-[#f2e7d5] cursor-pointer"
+                            ? "bg-primary/10 border-primary text-heading cursor-pointer"
+                            : "bg-white/[0.02] border-white/10 hover:border-white/20 text-muted hover:text-heading cursor-pointer"
                         } flex items-center justify-between gap-3`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
@@ -507,20 +507,20 @@ export const Sponsorships = ({
                               isBlocked
                                 ? "border-red-400/50 bg-red-500/10"
                                 : isSelected
-                                ? "border-[#fcd386] bg-[#fcd386]"
+                                ? "border-primary bg-primary"
                                 : "border-white/30 bg-transparent"
                             }`}
                           >
-                            {isSelected && !isBlocked && <span className="w-1.5 h-1.5 rounded-full bg-[#1d1d1f]" />}
+                            {isSelected && !isBlocked && <span className="w-1.5 h-1.5 rounded-full bg-canvas" />}
                             {isBlocked && <span className="text-[10px] text-red-400">✕</span>}
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className={`text-sm font-medium ${isSelected && !isBlocked ? "text-[#fcd386]" : ""}`}>
+                              <span className={`text-sm font-medium ${isSelected && !isBlocked ? "text-primary" : ""}`}>
                                 {trk}
                               </span>
                               {trackSponsors.length > 0 && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-[#86868b]">
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-muted">
                                   {trackSponsors.length} Active Sponsor{trackSponsors.length > 1 ? "s" : ""}
                                 </span>
                               )}
@@ -531,7 +531,7 @@ export const Sponsorships = ({
                               </div>
                             ) : isCandidateNaming ? (
                               <div className="text-[11px] text-emerald-400 mt-0.5">
-                                ✓ Naming rights available — Award will be named directly: <strong className="text-[#fcd386]">"{approvingApp.company} Best Paper Award in {trk}"</strong>
+                                ✓ Naming rights available — Award will be named directly: <strong className="text-primary">"{approvingApp.company} Best Paper Award in {trk}"</strong>
                               </div>
                             ) : (
                               <div className="text-[11px] text-emerald-400/90 mt-0.5">
@@ -539,7 +539,7 @@ export const Sponsorships = ({
                               </div>
                             )}
                             {existingCoSponsors.length > 0 && (
-                              <div className="text-[10px] text-[#86868b] mt-0.5">
+                              <div className="text-[10px] text-muted mt-0.5">
                                 Current co-sponsors: {existingCoSponsors.map((s) => s.company).join(", ")}
                               </div>
                             )}
@@ -551,7 +551,7 @@ export const Sponsorships = ({
                               Naming Taken
                             </span>
                           ) : isSelected ? (
-                            <span className="text-[11px] font-semibold text-[#fcd386] bg-[#fcd386]/10 px-2 py-0.5 rounded border border-[#fcd386]/30">
+                            <span className="text-[11px] font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/30">
                               Selected
                             </span>
                           ) : null}
@@ -564,23 +564,23 @@ export const Sponsorships = ({
 
               {/* Direct Award Naming Display (No manual naming text field) */}
               {isCandidateNaming && selectedAssignTrack && !isSelectedTrackBlocked && (
-                <div className="p-3.5 rounded-xl border border-[#fcd386]/30 bg-[#fcd386]/10 space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[#fcd386]">
+                <div className="p-3.5 rounded-xl border border-primary/30 bg-primary/10 space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
                     <span>🏆</span>
                     <span>Direct Award Name Integration</span>
                   </div>
-                  <div className="text-xs text-[#f2e7d5]/90 leading-relaxed">
+                  <div className="text-xs text-heading/90 leading-relaxed">
                     {approvingApp.company} will acquire the exclusive naming rights for <span className="font-semibold text-white">{selectedAssignTrack}</span>. The award name is directly set using the company's name:
                   </div>
-                  <div className="text-xs font-semibold text-[#fcd386] bg-black/40 px-3 py-2 rounded-lg border border-[#fcd386]/20 font-mono">
+                  <div className="text-xs font-semibold text-primary bg-black/40 px-3 py-2 rounded-lg border border-primary/20 font-mono">
                     "{approvingApp.company} Best Paper Award in {selectedAssignTrack}"
                   </div>
                 </div>
               )}
 
               {!isCandidateNaming && selectedAssignTrack && (
-                <div className="p-3 rounded-xl border border-white/10 bg-white/[0.02] text-xs text-[#86868b] leading-relaxed">
-                  {approvingApp.company} will be assigned as a co-sponsor for <span className="text-[#f2e7d5] font-medium">{selectedAssignTrack}</span>. (Tracks can have multiple co-sponsors).
+                <div className="p-3 rounded-xl border border-white/10 bg-white/[0.02] text-xs text-muted leading-relaxed">
+                  {approvingApp.company} will be assigned as a co-sponsor for <span className="text-heading font-medium">{selectedAssignTrack}</span>. (Tracks can have multiple co-sponsors).
                 </div>
               )}
 
@@ -589,7 +589,7 @@ export const Sponsorships = ({
                 <button
                   type="button"
                   onClick={() => setApprovingApp(null)}
-                  className="px-4 py-2 text-xs rounded-xl hover:bg-white/5 cursor-pointer text-[#86868b]"
+                  className="px-4 py-2 text-xs rounded-xl hover:bg-white/5 cursor-pointer text-muted"
                 >
                   Cancel
                 </button>
@@ -597,7 +597,7 @@ export const Sponsorships = ({
                   type="button"
                   disabled={!selectedAssignTrack || isSelectedTrackBlocked}
                   onClick={handleConfirmApproval}
-                  className="px-5 py-2.5 text-xs font-semibold rounded-xl bg-[#fcd386] text-[#1d1d1f] hover:opacity-90 cursor-pointer transition shadow disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="px-5 py-2.5 text-xs font-semibold rounded-xl bg-primary text-canvas hover:opacity-90 cursor-pointer transition shadow disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {isSelectedTrackBlocked
                     ? `Naming Taken on ${selectedAssignTrack}`

@@ -24,19 +24,16 @@ import {
 import { defaultChairPapers } from "@/pages/chair/AcceptanceDecisions";
 
 export interface ConferenceContextValue {
+  error: string;
   chairCatalog: ConferenceSummaryDTO[];
   addConference: (conference: ConferenceSummaryDTO) => void;
   activeChairId?: number;
   activeReviewerId?: number;
   chairConferences: string[];
-  chairMyConferencesExpanded: boolean;
-  setChairMyConferencesExpanded: (expanded: boolean) => void;
   activeChairConference: string;
   setActiveChairConference: (conf: string) => void;
 
   reviewerConferences: string[];
-  reviewerMyConferencesExpanded: boolean;
-  setReviewerMyConferencesExpanded: (expanded: boolean) => void;
   activeReviewerConference: string;
   setActiveReviewerConference: (conf: string) => void;
 
@@ -64,8 +61,6 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
   const { currentUser, isSponsor } = useAuth();
   const [chairCatalog, setChairCatalog] = useState<ConferenceSummaryDTO[]>([]);
   const [committee, setCommittee] = useState<ConferenceSummaryDTO[]>([]);
-  const [chairMyConferencesExpanded, setChairMyConferencesExpanded] = useState(true);
-  const [reviewerMyConferencesExpanded, setReviewerMyConferencesExpanded] = useState(true);
   const [chairChoice, setActiveChairConference] = useState("");
   const [reviewerChoice, setActiveReviewerConference] = useState("");
   const chairConferences = chairCatalog.map(conferenceLabel);
@@ -133,19 +128,15 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
   return (
     <ConferenceContext.Provider
       value={{
-        chairCatalog, activeChairId, activeReviewerId,
+        error, chairCatalog, activeChairId, activeReviewerId,
         addConference: conf => {
           setChairCatalog(previous => [conf, ...previous.filter(c => c.conferenceId !== conf.conferenceId)]);
           setActiveChairConference(conferenceLabel(conf));
         },
         chairConferences,
-        chairMyConferencesExpanded,
-        setChairMyConferencesExpanded,
         activeChairConference,
         setActiveChairConference,
         reviewerConferences,
-        reviewerMyConferencesExpanded,
-        setReviewerMyConferencesExpanded,
         activeReviewerConference,
         setActiveReviewerConference,
         activeAuthorConference,
@@ -162,7 +153,6 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
         addSponsorshipApplication,
       }}
     >
-      {error && <p role="alert">{error}</p>}
       {children}
     </ConferenceContext.Provider>
   );

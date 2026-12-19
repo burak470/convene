@@ -49,7 +49,6 @@ export const AppRoutes = () => {
   const {
     activeChairConference,
     setActiveChairConference,
-    setChairMyConferencesExpanded,
     activeReviewerConference,
     activeAuthorConference,
     activeAuthorTrack,
@@ -112,7 +111,6 @@ export const AppRoutes = () => {
                 <ChairGeneralDashboard
                   onGoToConference={(confName) => {
                     setActiveChairConference(confName);
-                    setChairMyConferencesExpanded(true);
                     navigate("/chair/overview");
                   }}
                 />

@@ -306,10 +306,10 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
     <div className="space-y-6">
       {/* Top Status Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-white/10">
-        <p className="text-xs text-[#86868b]">
+        <p className="text-xs text-muted">
           Select an open research track below to begin your manuscript submission.
         </p>
-        <span className="px-3 py-1 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#fcd386] font-mono whitespace-nowrap self-start sm:self-auto">
+        <span className="px-3 py-1 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-primary font-mono whitespace-nowrap self-start sm:self-auto">
           {filteredConferences.length} Conferences Open
         </span>
       </div>
@@ -317,13 +317,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
       {/* Multi-Attribute Filters */}
       <div className="p-4 sm:p-5 rounded-2xl border border-white/10 bg-white/[0.02] space-y-4">
         <div className="flex items-center justify-between gap-2 border-b border-white/5 pb-2.5">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#fcd386] flex items-center gap-2">
+          <div className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-2">
             <span>🔍 Filter Open Venues</span>
           </div>
           {hasActiveFilters && (
             <button
               onClick={resetFilters}
-              className="text-xs text-[#86868b] hover:text-[#fcd386] cursor-pointer underline transition"
+              className="text-xs text-muted hover:text-primary cursor-pointer underline transition"
             >
               Reset all filters
             </button>
@@ -337,12 +337,12 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
             placeholder="Search conference name, acronym, city, or track keywords..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386] placeholder:text-[#666]"
+            className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-xs outline-none focus:border-primary placeholder:text-[#666]"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#86868b] hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted hover:text-white"
             >
               ✕
             </button>
@@ -353,13 +353,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           {/* Research Area Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block">
+            <label className="text-[11px] uppercase tracking-wider text-muted font-medium block">
               Research Area
             </label>
             <select
               value={selectedArea}
               onChange={(e) => setSelectedArea(e.target.value)}
-              className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+              className="w-full rounded-xl border border-outline bg-raised text-white px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
               {areas.map((area) => (
                 <option key={area} value={area}>
@@ -371,13 +371,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
           {/* Submission Deadline Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block">
+            <label className="text-[11px] uppercase tracking-wider text-muted font-medium block">
               Submission Deadline
             </label>
             <select
               value={selectedDeadline}
               onChange={(e) => setSelectedDeadline(e.target.value)}
-              className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+              className="w-full rounded-xl border border-outline bg-raised text-white px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
               {DEADLINE_FILTERS.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -389,13 +389,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
           {/* Location Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block">
+            <label className="text-[11px] uppercase tracking-wider text-muted font-medium block">
               Country
             </label>
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}
-              className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+              className="w-full rounded-xl border border-outline bg-raised text-white px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
               {[{ id: "all", label: "All countries" }, ...countries.map(id => ({ id, label: id }))].map((r) => (
                 <option key={r.id} value={r.id}>
@@ -407,13 +407,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
           {/* Conference Dates Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block">
+            <label className="text-[11px] uppercase tracking-wider text-muted font-medium block">
               Conference Dates
             </label>
             <select
               value={selectedSeason}
               onChange={(e) => setSelectedSeason(e.target.value)}
-              className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+              className="w-full rounded-xl border border-outline bg-raised text-white px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
               {[{ id: "all", label: "All months" }, ...months.map(id => ({ id, label: id }))].map((s) => (
                 <option key={s.id} value={s.id}>
@@ -430,13 +430,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
         {loading ? <p>Loading conferences…</p> : failed ? <p role="alert">Unable to load open conferences.</p> : filteredConferences.length === 0 ? (
           <div className="p-10 rounded-2xl border border-white/10 bg-white/[0.01] text-center space-y-3">
             <div className="text-2xl">🔍</div>
-            <div className="text-sm text-[#f2e7d5] font-medium">No conferences match your filters</div>
-            <p className="text-xs text-[#86868b]">
+            <div className="text-sm text-heading font-medium">No conferences match your filters</div>
+            <p className="text-xs text-muted">
               Try resetting one or more criteria to browse other open academic venues.
             </p>
             <button
               onClick={resetFilters}
-              className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90 transition"
+              className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition"
             >
               Reset Filters
             </button>
@@ -453,10 +453,10 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-md bg-[#fcd386]/15 text-[#fcd386] text-xs font-semibold border border-[#fcd386]/30">
+                      <span className="px-2.5 py-0.5 rounded-md bg-primary/15 text-primary text-xs font-semibold border border-primary/30">
                         Conference #{conf.id}
                       </span>
-                      <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-[#f2e7d5] text-xs border border-white/10">
+                      <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-heading text-xs border border-white/10">
                         {conf.researchArea}
                       </span>
                       <span className="text-xs px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
@@ -464,12 +464,12 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                       </span>
                     </div>
 
-                    <h2 className="text-lg font-medium text-[#f2e7d5] tracking-tight">
+                    <h2 className="text-lg font-medium text-heading tracking-tight">
                       {conf.name}
                     </h2>
 
                     {/* Metadata Row: Location, Dates, Deadline, Limits */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-xs text-[#86868b]">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-xs text-muted">
                       <div className="flex items-center gap-1.5">
                         <span className="text-white/60">📍</span>
                         <span>
@@ -481,9 +481,9 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                         <span>{conf.conferenceDates}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[#fcd386]">⏳</span>
+                        <span className="text-primary">⏳</span>
                         <span>
-                          Deadline: <strong className="text-[#f2e7d5]">{conf.deadlineNotice}</strong>
+                          Deadline: <strong className="text-heading">{conf.deadlineNotice}</strong>
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -513,8 +513,8 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                       }
                       className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-2 ${
                         isExpanded
-                          ? "bg-[#fcd386] text-[#1d1d1f]"
-                          : "border border-white/15 bg-white/5 text-[#f2e7d5] hover:bg-white/10"
+                          ? "bg-primary text-canvas"
+                          : "border border-white/15 bg-white/5 text-heading hover:bg-white/10"
                       }`}
                     >
                       <span>{isExpanded ? "Hide Tracks" : `Explore Tracks (${conf.tracks.length})`}</span>
@@ -526,8 +526,8 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 {/* Tracks Expandable List: Yazarın track seçip submit'e geçmesi (PDF 1.a) */}
                 {isExpanded && (
                   <div className="border-t border-white/5 pt-4 space-y-3">
-                    <div className="flex items-center justify-between text-xs text-[#86868b]">
-                      <span className="font-semibold uppercase tracking-wider text-[#fcd386]">
+                    <div className="flex items-center justify-between text-xs text-muted">
+                      <span className="font-semibold uppercase tracking-wider text-primary">
                         Available Submission Tracks · Select a Track to Submit
                       </span>
                       <span>Pick a track to pre-fill your manuscript workspace</span>
@@ -541,17 +541,17 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                         >
                           <div className="space-y-0.5 flex-1 min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="font-medium text-sm text-[#f2e7d5]">
+                              <span className="font-medium text-sm text-heading">
                                 {track.name}
                               </span>
                               <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">
                                 Submissions Open
                               </span>
                             </div>
-                            <p className="text-xs text-[#86868b] leading-relaxed">
+                            <p className="text-xs text-muted leading-relaxed">
                               {track.description}
                             </p>
-                            <div className="text-[11px] text-[#86868b] font-mono pt-0.5">
+                            <div className="text-[11px] text-muted font-mono pt-0.5">
                               Track Deadline: {track.deadlineNotice}
                             </div>
                           </div>
@@ -568,7 +568,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                                 conf.daysLeft
                               );
                             }}
-                            className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm flex items-center gap-1.5 self-start sm:self-auto shrink-0"
+                            className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm flex items-center gap-1.5 self-start sm:self-auto shrink-0"
                           >
                             <span>Submit to Track</span>
                             <span className="font-bold">→</span>
@@ -587,30 +587,30 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
       {/* IN-PLACE SUBMISSION OVERLAY MODAL */}
       {submittingTrack && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto">
-          <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#1c1c1e] text-[#86868b] shadow-2xl p-5 sm:p-7 space-y-5 my-auto">
+          <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-panel text-muted shadow-2xl p-5 sm:p-7 space-y-5 my-auto">
             {/* Header */}
             <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
               <div className="space-y-1 flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs px-2.5 py-0.5 rounded-md bg-[#fcd386]/20 text-[#fcd386] border border-[#fcd386]/30 font-bold">
+                  <span className="font-mono text-xs px-2.5 py-0.5 rounded-md bg-primary/20 text-primary border border-primary/30 font-bold">
                     {submittingTrack.confAcronym}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-[#f2e7d5] text-xs border border-white/10 font-medium">
+                  <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-heading text-xs border border-white/10 font-medium">
                     {submittingTrack.trackName}
                   </span>
                   <span className="text-[11px] text-emerald-400 font-medium">● Submissions Open</span>
                 </div>
-                <h2 className="text-xl sm:text-2xl font-medium text-[#f2e7d5] tracking-tight pt-1">
+                <h2 className="text-xl sm:text-2xl font-medium text-heading tracking-tight pt-1">
                   Submit Paper to {submittingTrack.trackName}
                 </h2>
-                <p className="text-xs text-[#86868b]">
-                  Target venue: <strong className="text-[#f2e7d5]">{submittingTrack.confName}</strong>
+                <p className="text-xs text-muted">
+                  Target venue: <strong className="text-heading">{submittingTrack.confName}</strong>
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSubmittingTrack(null)}
-                className="text-[#86868b] hover:text-white p-1 text-lg leading-none cursor-pointer"
+                className="text-muted hover:text-white p-1 text-lg leading-none cursor-pointer"
               >
                 ✕
               </button>
@@ -624,7 +624,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 </span>
                 <span>
                   Author Submission Quota:{" "}
-                  <strong className={isQuotaExceeded ? "text-rose-400" : "text-[#fcd386]"}>
+                  <strong className={isQuotaExceeded ? "text-rose-400" : "text-primary"}>
                     {conferenceSubmissionsCount === 0
                       ? `0 of ${submittingTrack.maxSubmissions} used (${submittingTrack.maxSubmissions} slots available · Empty Quota)`
                       : isQuotaExceeded
@@ -633,7 +633,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   </strong>
                 </span>
               </div>
-              <div className="text-[11px] text-[#86868b] font-mono">
+              <div className="text-[11px] text-muted font-mono">
                 Cutoff: {submittingTrack.deadlineNotice}
               </div>
             </div>
@@ -654,7 +654,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
             <form onSubmit={handleSubmitPaper} className="space-y-4 text-xs">
               {/* Title */}
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block mb-1.5">
+                <label className="text-[11px] uppercase tracking-wider text-muted font-medium block mb-1.5">
                   Paper Title *
                 </label>
                 <input
@@ -662,13 +662,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g. Adaptive Indexing for High-Throughput Streaming Data"
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386]"
+                  className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-xs outline-none focus:border-primary"
                 />
               </div>
 
               {/* Keywords */}
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block mb-1.5">
+                <label className="text-[11px] uppercase tracking-wider text-muted font-medium block mb-1.5">
                   Keywords / Research Topics (Comma separated) *
                 </label>
                 <input
@@ -676,17 +676,17 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   value={newKeywords}
                   onChange={(e) => setNewKeywords(e.target.value)}
                   placeholder="e.g. storage engines, index tuning, query performance, cloud databases"
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386]"
+                  className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-xs outline-none focus:border-primary"
                 />
               </div>
 
               {/* Abstract */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium">
+                  <label className="text-[11px] uppercase tracking-wider text-muted font-medium">
                     Abstract *
                   </label>
-                  <span className="text-[10px] text-[#86868b]">
+                  <span className="text-[10px] text-muted">
                     {newAbstract.trim() ? newAbstract.trim().split(/\s+/).length : 0} words
                   </span>
                 </div>
@@ -695,7 +695,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   value={newAbstract}
                   onChange={(e) => setNewAbstract(e.target.value)}
                   placeholder="Provide a comprehensive summary of problem statement, methodology, experimental results, and main contributions..."
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white p-3 text-xs outline-none focus:border-[#fcd386] resize-none"
+                  className="w-full rounded-xl border border-outline bg-raised text-white p-3 text-xs outline-none focus:border-primary resize-none"
                 />
               </div>
 
@@ -703,17 +703,17 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
               <div className="p-3.5 rounded-xl border border-white/10 bg-white/[0.02] space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-[11px] uppercase tracking-wider text-[#fcd386] font-semibold block">
+                    <span className="text-[11px] uppercase tracking-wider text-primary font-semibold block">
                       Author List & Order
                     </span>
-                    <span className="text-[10px] text-[#86868b]">
+                    <span className="text-[10px] text-muted">
                       Must be registered Convene users. First author is lead author.
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowAddCoAuthor(!showAddCoAuthor)}
-                    className="px-2.5 py-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-xs text-[#f2e7d5] cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-xs text-heading cursor-pointer"
                   >
                     {showAddCoAuthor ? "Cancel" : "+ Add Registered Co-Author"}
                   </button>
@@ -722,15 +722,15 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 {/* Quick Registered User Picker */}
                 {showAddCoAuthor && (
                   <div className="p-3 rounded-lg border border-white/10 bg-black/40 space-y-2">
-                    <span className="text-[10px] text-[#86868b] block">Registered author email</span>
+                    <span className="text-[10px] text-muted block">Registered author email</span>
                     <div className="flex gap-2">
                       <input type="email" value={selectedUserEmail} aria-label="Registered author email"
                         onChange={e => setSelectedUserEmail(e.target.value)}
-                        className="flex-1 rounded-lg border border-[#4d4d4d] bg-[#2d2d2d] text-white px-2.5 py-1.5 text-xs" />
+                        className="flex-1 rounded-lg border border-outline bg-raised text-white px-2.5 py-1.5 text-xs" />
                       <button
                         type="button"
                         disabled={lookingUp} onClick={handleAddCoAuthor}
-                        className="px-3 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90"
+                        className="px-3 py-1.5 rounded-lg bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90"
                       >
                         Add
                       </button>
@@ -746,11 +746,11 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                       className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5 text-xs"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-[#fcd386]">
+                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-primary">
                           #{index + 1}
                         </span>
-                        <span className="font-medium text-[#f2e7d5]">{author.name}</span>
-                        <span className="text-[10px] text-[#86868b]">({author.affiliation})</span>
+                        <span className="font-medium text-heading">{author.name}</span>
+                        <span className="text-[10px] text-muted">({author.affiliation})</span>
                         {author.isCorresponding && (
                           <span className="text-[10px] text-emerald-400 font-mono">Lead / Submitter</span>
                         )}
@@ -760,7 +760,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                           <button
                             type="button"
                             onClick={() => moveAuthor(index, -1)}
-                            className="px-1.5 py-0.5 rounded text-[10px] hover:bg-white/10 text-[#86868b] hover:text-white cursor-pointer"
+                            className="px-1.5 py-0.5 rounded text-[10px] hover:bg-white/10 text-muted hover:text-white cursor-pointer"
                             title="Move Up"
                           >
                             ▲
@@ -770,7 +770,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                           <button
                             type="button"
                             onClick={() => moveAuthor(index, 1)}
-                            className="px-1.5 py-0.5 rounded text-[10px] hover:bg-white/10 text-[#86868b] hover:text-white cursor-pointer"
+                            className="px-1.5 py-0.5 rounded text-[10px] hover:bg-white/10 text-muted hover:text-white cursor-pointer"
                             title="Move Down"
                           >
                             ▼
@@ -794,7 +794,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
               {/* PDF File Upload */}
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block mb-1.5">
+                <label className="text-[11px] uppercase tracking-wider text-muted font-medium block mb-1.5">
                   Manuscript PDF File *
                 </label>
                 <input required type="file" accept=".pdf,application/pdf" aria-label="Manuscript PDF"
@@ -807,7 +807,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 <button
                   type="button"
                   onClick={() => setSubmittingTrack(null)}
-                  className="px-4 py-2 rounded-xl border border-white/15 hover:bg-white/5 text-xs text-[#86868b] hover:text-white cursor-pointer transition"
+                  className="px-4 py-2 rounded-xl border border-white/15 hover:bg-white/5 text-xs text-muted hover:text-white cursor-pointer transition"
                 >
                   Cancel
                 </button>
@@ -816,8 +816,8 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   disabled={isQuotaExceeded || saving || lookingUp}
                   className={`px-5 py-2.5 rounded-xl font-semibold text-xs transition shadow-sm flex items-center gap-1.5 ${
                     isQuotaExceeded
-                      ? "bg-white/10 text-[#86868b] cursor-not-allowed opacity-50"
-                      : "bg-[#fcd386] text-[#1d1d1f] hover:opacity-90 cursor-pointer"
+                      ? "bg-white/10 text-muted cursor-not-allowed opacity-50"
+                      : "bg-primary text-canvas hover:opacity-90 cursor-pointer"
                   }`}
                 >
                   <span>Submit Paper to Track</span>

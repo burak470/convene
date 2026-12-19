@@ -102,7 +102,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   if (!value.ready) return <p>Checking session…</p>;
   return (
     <AuthContext.Provider value={value}>
-      {value.error && <p role="alert">{value.error}</p>}
       {children}
     </AuthContext.Provider>
   );

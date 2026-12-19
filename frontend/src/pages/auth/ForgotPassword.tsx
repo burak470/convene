@@ -27,7 +27,7 @@ export function ForgotPassword({ onBackToLogin }: { onBackToLogin: () => void })
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5 max-w-md text-[#f2e7d5]">
+    <form onSubmit={submit} className="flex flex-col gap-5 max-w-md text-heading">
       <h1 className="text-3xl">Reset your password</h1>
       {done ? <p role="status">{token ? "Password updated. Sign in again."
         : "If the academic account exists, check your inbox for a link valid for 15 minutes."}</p> : <>
@@ -36,10 +36,10 @@ export function ForgotPassword({ onBackToLogin }: { onBackToLogin: () => void })
             minLength={token ? 8 : undefined} maxLength={token ? 128 : 254}
             autoComplete={token ? "new-password" : "email"}
             onChange={event => setValue(event.target.value)}
-            className="block mt-2 w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] px-5 py-3" />
+            className="block mt-2 w-full rounded-xl border border-outline bg-raised px-5 py-3" />
         </label>
         {error && <p role="alert" className="text-rose-300">{error}</p>}
-        <button disabled={busy} className="rounded-xl bg-[#f2e7d5] text-black py-3">
+        <button disabled={busy} className="rounded-xl bg-heading text-black py-3">
           {token ? "Update password" : "Email reset link"}
         </button>
       </>}

@@ -297,14 +297,14 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     <div className="space-y-6">
       {/* Toast Alert */}
       {toastMsg && (
-        <div className="flex items-center justify-between p-4 rounded-xl border border-[#fcd386] bg-[#fcd386]/10 text-[#fcd386] text-sm">
+        <div className="flex items-center justify-between p-4 rounded-xl border border-primary bg-primary/10 text-primary text-sm">
           <div className="flex items-center gap-2">
             <span className="font-bold">✓</span>
             <span>{toastMsg}</span>
           </div>
           <button
             onClick={() => setToastMsg(null)}
-            className="text-xs text-[#86868b] hover:text-white cursor-pointer ml-4 font-mono"
+            className="text-xs text-muted hover:text-white cursor-pointer ml-4 font-mono"
           >
             ✕
           </button>
@@ -315,10 +315,10 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
       <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="text-xs uppercase tracking-widest text-[#86868b] mb-1">
+            <div className="text-xs uppercase tracking-widest text-muted mb-1">
               Venue: {conference}
             </div>
-            <div className="text-sm font-medium text-[#f2e7d5]">
+            <div className="text-sm font-medium text-heading">
               Evaluation rubrics, qualitative comments & recommendations
             </div>
           </div>
@@ -330,8 +330,8 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
         </div>
         <div className="grid grid-cols-3 gap-2 text-xs pt-2 border-t border-white/5">
           <span className="text-emerald-400 font-mono">● {completedCount} Completed</span>
-          <span className="text-[#fcd386] font-mono">● {draftCount} Drafts Saved</span>
-          <span className="text-[#86868b] font-mono">● {pendingCount} Pending</span>
+          <span className="text-primary font-mono">● {draftCount} Drafts Saved</span>
+          <span className="text-muted font-mono">● {pendingCount} Pending</span>
         </div>
       </div>
 
@@ -343,7 +343,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
             title={`Assigned Papers (${papersList.length})`}
             action={<Tag dark>{conference}</Tag>}
           >
-            <p className="text-xs text-[#86868b] mb-3">
+            <p className="text-xs text-muted mb-3">
               Select an assigned paper to evaluate its score, write qualitative feedback comments,
               and attach an annotated PDF review report.
             </p>
@@ -356,7 +356,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                     key={p.id}
                     onClick={() => handleSelectPaper(p)}
                     className={`p-3.5 rounded-xl border text-left transition cursor-pointer flex flex-col justify-between ${isSelected
-                        ? "bg-white/[0.08] border-[#fcd386] ring-1 ring-[#fcd386]/40 shadow-sm"
+                        ? "bg-white/[0.08] border-primary ring-1 ring-primary/40 shadow-sm"
                         : "bg-white/[0.02] border-white/10 hover:border-white/20 hover:bg-white/[0.04]"
                       }`}
                   >
@@ -365,20 +365,20 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                         <Tag>{p.track}</Tag>
                         <Tag dark={p.status === "Completed"}>{p.status}</Tag>
                       </div>
-                      <h5 className="text-xs font-medium text-[#f2e7d5] line-clamp-2 mb-1">
+                      <h5 className="text-xs font-medium text-heading line-clamp-2 mb-1">
                         {p.title}
                       </h5>
-                      <div className="text-[11px] text-[#86868b]">{p.authors}</div>
+                      <div className="text-[11px] text-muted">{p.authors}</div>
                     </div>
 
                     <div className="pt-2.5 mt-2 border-t border-white/5 flex items-center justify-between text-[11px]">
-                      <span className="text-[#86868b]">
+                      <span className="text-muted">
                         Score:{" "}
-                        <strong className="text-[#fcd386]">
+                        <strong className="text-primary">
                           {p.score ? `${p.score}/10` : "Not scored"}
                         </strong>
                       </span>
-                      <span className="text-[#fcd386] font-medium">
+                      <span className="text-primary font-medium">
                         {isSelected ? "Active Review" : "Open →"}
                       </span>
                     </div>
@@ -402,10 +402,10 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
           >
             {/* Paper Header & Metadata */}
             <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2 mb-6">
-              <h3 className="text-base font-medium text-[#f2e7d5]">{activePaper.title}</h3>
-              <div className="text-xs text-[#86868b] flex flex-wrap items-center gap-3">
+              <h3 className="text-base font-medium text-heading">{activePaper.title}</h3>
+              <div className="text-xs text-muted flex flex-wrap items-center gap-3">
                 <span>
-                  Authors: <strong className="text-[#f2e7d5]/90">{activePaper.authors}</strong>
+                  Authors: <strong className="text-heading/90">{activePaper.authors}</strong>
                 </span>
                 <span>·</span>
                 <span>Affiliation: {activePaper.institutions}</span>
@@ -413,15 +413,15 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                 <button
                   type="button"
                   onClick={() => setShowAbstract(!showAbstract)}
-                  className="text-[#fcd386] underline hover:opacity-80 cursor-pointer"
+                  className="text-primary underline hover:opacity-80 cursor-pointer"
                 >
                   {showAbstract ? "Hide Abstract" : "Read Manuscript Abstract"}
                 </button>
               </div>
 
               {showAbstract && (
-                <div className="p-3 mt-2 rounded-lg bg-black/40 border border-white/5 text-xs text-[#86868b] leading-relaxed">
-                  <strong className="text-[#f2e7d5] block mb-1">Abstract:</strong>
+                <div className="p-3 mt-2 rounded-lg bg-black/40 border border-white/5 text-xs text-muted leading-relaxed">
+                  <strong className="text-heading block mb-1">Abstract:</strong>
                   {activePaper.abstract}
                 </div>
               )}
@@ -431,7 +431,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
               {/* 1. MULTI-CRITERIA SCORING (CS 353 PDF: 1.e) */}
               <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-4">
                 <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                  <span className="text-[11px] uppercase tracking-widest text-[#fcd386] font-semibold">
+                  <span className="text-[11px] uppercase tracking-widest text-primary font-semibold">
                     1. Conference Review Criteria Evaluation (1 - 5 Scale) *
                   </span>
                 </div>
@@ -440,8 +440,8 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   {/* Criterion 1: Originality */}
                   <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-medium text-[#f2e7d5]">Originality & Novelty:</span>
-                      <span className="text-sm font-bold text-[#fcd386] font-mono">{originalityScore} / 5</span>
+                      <span className="font-medium text-heading">Originality & Novelty:</span>
+                      <span className="text-sm font-bold text-primary font-mono">{originalityScore} / 5</span>
                     </div>
                     <div className="grid grid-cols-5 gap-1">
                       {[1, 2, 3, 4, 5].map((n) => (
@@ -451,8 +451,8 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                           onClick={() => setOriginalityScore(n)}
                           className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
                             originalityScore === n
-                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
-                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
+                              ? "bg-primary text-canvas border-primary"
+                              : "border-outline bg-raised text-muted hover:text-white"
                           }`}
                         >
                           {n}
@@ -464,8 +464,8 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   {/* Criterion 2: Technical Rigor */}
                   <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-medium text-[#f2e7d5]">Technical Quality & Rigor:</span>
-                      <span className="text-sm font-bold text-[#fcd386] font-mono">{rigorScore} / 5</span>
+                      <span className="font-medium text-heading">Technical Quality & Rigor:</span>
+                      <span className="text-sm font-bold text-primary font-mono">{rigorScore} / 5</span>
                     </div>
                     <div className="grid grid-cols-5 gap-1">
                       {[1, 2, 3, 4, 5].map((n) => (
@@ -475,8 +475,8 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                           onClick={() => setRigorScore(n)}
                           className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
                             rigorScore === n
-                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
-                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
+                              ? "bg-primary text-canvas border-primary"
+                              : "border-outline bg-raised text-muted hover:text-white"
                           }`}
                         >
                           {n}
@@ -488,8 +488,8 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   {/* Criterion 3: Empirical Evaluation */}
                   <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-medium text-[#f2e7d5]">Empirical Evaluation & Experiments:</span>
-                      <span className="text-sm font-bold text-[#fcd386] font-mono">{evaluationScore} / 5</span>
+                      <span className="font-medium text-heading">Empirical Evaluation & Experiments:</span>
+                      <span className="text-sm font-bold text-primary font-mono">{evaluationScore} / 5</span>
                     </div>
                     <div className="grid grid-cols-5 gap-1">
                       {[1, 2, 3, 4, 5].map((n) => (
@@ -499,8 +499,8 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                           onClick={() => setEvaluationScore(n)}
                           className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
                             evaluationScore === n
-                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
-                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
+                              ? "bg-primary text-canvas border-primary"
+                              : "border-outline bg-raised text-muted hover:text-white"
                           }`}
                         >
                           {n}
@@ -512,8 +512,8 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   {/* Criterion 4: Clarity */}
                   <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-medium text-[#f2e7d5]">Clarity & Style:</span>
-                      <span className="text-sm font-bold text-[#fcd386] font-mono">{clarityScore} / 5</span>
+                      <span className="font-medium text-heading">Clarity & Style:</span>
+                      <span className="text-sm font-bold text-primary font-mono">{clarityScore} / 5</span>
                     </div>
                     <div className="grid grid-cols-5 gap-1">
                       {[1, 2, 3, 4, 5].map((n) => (
@@ -523,8 +523,8 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                           onClick={() => setClarityScore(n)}
                           className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
                             clarityScore === n
-                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
-                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
+                              ? "bg-primary text-canvas border-primary"
+                              : "border-outline bg-raised text-muted hover:text-white"
                           }`}
                         >
                           {n}
@@ -539,13 +539,13 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
               <div className="grid sm:grid-cols-2 gap-4">
                 {/* Confidence Level */}
                 <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2 text-xs">
-                  <span className="text-[11px] uppercase tracking-widest text-[#86868b] font-medium block">
+                  <span className="text-[11px] uppercase tracking-widest text-muted font-medium block">
                     Reviewer Confidence Level * (1.e)
                   </span>
                   <select
                     value={confidenceLevel}
                     onChange={(e) => setConfidenceLevel(e.target.value)}
-                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+                    className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-xs outline-none focus:border-primary cursor-pointer"
                   >
                     <option value="5 — Expert (I work in this exact sub-field)">5 — Expert (I work in this exact sub-field)</option>
                     <option value="4 — High (Very familiar with literature and baselines)">4 — High (Very familiar with literature and baselines)</option>
@@ -553,7 +553,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                     <option value="2 — Low (Basic understanding only)">2 — Low (Basic understanding only)</option>
                     <option value="1 — None (Outside my core area)">1 — None (Outside my core area)</option>
                   </select>
-                  <p className="text-[11px] text-[#86868b]">
+                  <p className="text-[11px] text-muted">
                     Confidence weights are evaluated during chair program decisions.
                   </p>
                 </div>
@@ -561,10 +561,10 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                 {/* Overall Score */}
                 <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] uppercase tracking-widest text-[#86868b] font-medium">
+                    <span className="text-[11px] uppercase tracking-widest text-muted font-medium">
                       Overall Composite Score (1 - 10) *
                     </span>
-                    <span className="text-xs font-semibold text-[#fcd386]">{recommendation}</span>
+                    <span className="text-xs font-semibold text-primary">{recommendation}</span>
                   </div>
                   <div className="grid grid-cols-5 sm:grid-cols-10 gap-1">
                     {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
@@ -574,16 +574,16 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                         onClick={() => handleScoreChange(n)}
                         className={`h-9 rounded-lg border font-semibold text-xs cursor-pointer transition ${
                           score === n
-                            ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386] font-bold"
-                            : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
+                            ? "bg-primary text-canvas border-primary font-bold"
+                            : "border-outline bg-raised text-muted hover:text-white"
                         }`}
                       >
                         {n}
                       </button>
                     ))}
                   </div>
-                  <p className="text-[11px] text-[#86868b]">
-                    Rubric recommendation: <strong className="text-[#f2e7d5]">{scoreLabels[score]}</strong>
+                  <p className="text-[11px] text-muted">
+                    Rubric recommendation: <strong className="text-heading">{scoreLabels[score]}</strong>
                   </p>
                 </div>
               </div>
@@ -591,7 +591,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
               {/* 3. COMMENTS SUBMISSION (Authors vs Chair) */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                  <span className="text-[11px] uppercase tracking-widest text-[#86868b] font-medium">
+                  <span className="text-[11px] uppercase tracking-widest text-muted font-medium">
                     3. Qualitative Written Comments *
                   </span>
                   <span className="text-[11px] text-emerald-400">Comments to Authors (Double-Blind)</span>
@@ -599,7 +599,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
 
                 {/* Summary */}
                 <div>
-                  <span className="block text-xs font-medium text-[#f2e7d5] mb-1">
+                  <span className="block text-xs font-medium text-heading mb-1">
                     Summary of Paper & Technical Contribution (Public to Authors)
                   </span>
                   <textarea
@@ -607,13 +607,13 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                     value={summary}
                     onChange={(e) => setSummary(e.target.value)}
                     placeholder="Summarize the core research claim, theoretical methodology, and empirical setup..."
-                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#f2e7d5] leading-relaxed"
+                    className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-xs outline-none focus:border-heading leading-relaxed"
                   />
                 </div>
 
                 {/* Strengths */}
                 <div>
-                  <span className="block text-xs font-medium text-[#f2e7d5] mb-1">
+                  <span className="block text-xs font-medium text-heading mb-1">
                     Strengths & Novelty (Public to Authors)
                   </span>
                   <textarea
@@ -621,13 +621,13 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                     value={strengths}
                     onChange={(e) => setStrengths(e.target.value)}
                     placeholder="Detail the technical strengths, rigorous proofs, and benchmark improvements..."
-                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#f2e7d5] leading-relaxed"
+                    className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-xs outline-none focus:border-heading leading-relaxed"
                   />
                 </div>
 
                 {/* Weaknesses & Questions */}
                 <div>
-                  <span className="block text-xs font-medium text-[#f2e7d5] mb-1">
+                  <span className="block text-xs font-medium text-heading mb-1">
                     Weaknesses & Rebuttal Questions (Public to Authors)
                   </span>
                   <textarea
@@ -635,7 +635,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                     value={weaknesses}
                     onChange={(e) => setWeaknesses(e.target.value)}
                     placeholder="Point out missing baselines, theoretical gaps, or questions the authors should answer in rebuttal..."
-                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#f2e7d5] leading-relaxed"
+                    className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-xs outline-none focus:border-heading leading-relaxed"
                   />
                 </div>
 
@@ -650,26 +650,26 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                     value={chairComments}
                     onChange={(e) => setChairComments(e.target.value)}
                     placeholder="Private notes for program committee chairs (ethical doubts, borderline decisions)..."
-                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2 text-xs outline-none focus:border-[#fcd386]"
+                    className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2 text-xs outline-none focus:border-primary"
                   />
                 </div>
               </div>
 
               {/* 3. PDF SUBMISSION & ATTACHMENT */}
               <div className="space-y-2">
-                <span className="block text-[11px] uppercase tracking-widest text-[#86868b] font-medium">
+                <span className="block text-[11px] uppercase tracking-widest text-muted font-medium">
                   3. Attach Review PDF / Annotated Manuscript (Optional / Required by Chair)
                 </span>
 
                 {pdfFileName ? (
                   <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03] flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-[#fcd386]/10 border border-[#fcd386]/30 flex items-center justify-center text-sm font-mono text-[#fcd386]">
+                      <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/30 flex items-center justify-center text-sm font-mono text-primary">
                         PDF
                       </div>
                       <div>
-                        <div className="text-xs font-medium text-[#f2e7d5]">{pdfFileName}</div>
-                        <div className="text-[11px] text-[#86868b]">
+                        <div className="text-xs font-medium text-heading">{pdfFileName}</div>
+                        <div className="text-[11px] text-muted">
                           {pdfFileSize || "1.8 MB"} · Attached Review Document
                         </div>
                       </div>
@@ -710,14 +710,14 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                       setPdfFileSize("1.7 MB");
                       showNotification("Attached review PDF document.");
                     }}
-                    className="rounded-xl border border-dashed border-[#4d4d4d] p-6 text-center text-xs text-[#86868b] hover:border-[#fcd386] transition cursor-pointer"
+                    className="rounded-xl border border-dashed border-outline p-6 text-center text-xs text-muted hover:border-primary transition cursor-pointer"
                   >
                     <div className="text-xl mb-1">📑</div>
-                    <div className="text-[#f2e7d5] font-medium">
+                    <div className="text-heading font-medium">
                       Drop annotated manuscript PDF or review report here, or{" "}
-                      <span className="text-[#fcd386] underline">browse files</span>
+                      <span className="text-primary underline">browse files</span>
                     </div>
-                    <div className="text-[10px] text-[#86868b] mt-1">
+                    <div className="text-[10px] text-muted mt-1">
                       PDF only · Max 20MB · Reviewer annotations & formal reports
                     </div>
                   </div>
@@ -726,7 +726,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
 
               {/* ACTION BUTTONS (SUBMIT REVIEW & SAVE DRAFT) */}
               <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-[11px] text-[#86868b] font-mono">
+                <div className="text-[11px] text-muted font-mono">
                   RELATIONAL INTEGRITY: CHECK (score &gt;= 1 AND score &lt;= 10) PASSED
                 </div>
                 <div className="flex items-center gap-2.5">

@@ -451,7 +451,7 @@ export const Decide = ({
     <div className="space-y-6">
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="p-4 rounded-xl border border-[#fcd386]/40 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between shadow-lg backdrop-blur-sm animate-fade-in">
+        <div className="p-4 rounded-xl border border-primary/40 bg-primary/10 text-xs text-primary flex items-center justify-between shadow-lg backdrop-blur-sm animate-fade-in">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-sm">ℹ</span>
             <span>{toastMsg}</span>
@@ -468,19 +468,19 @@ export const Decide = ({
       {/* Tie-Breaker Assignment Modal (CS 353 PDF: 2.b) */}
       {tieBreakerModalPaper && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-[620px] rounded-2xl border border-white/10 bg-[#1e1e1f] p-6 text-[#86868b] shadow-2xl space-y-4">
+          <div className="relative w-full max-w-[620px] rounded-2xl border border-white/10 bg-panel p-6 text-muted shadow-2xl space-y-4">
             <div className="flex items-start justify-between border-b border-white/10 pb-4">
               <div>
-                <div className="text-xs uppercase tracking-widest text-[#fcd386] font-semibold flex items-center gap-2">
+                <div className="text-xs uppercase tracking-widest text-primary font-semibold flex items-center gap-2">
                   <span>Assign Additional Reviewer (Tie-Breaker)</span>
                 </div>
-                <div className="text-base font-medium text-[#f2e7d5] mt-1">
+                <div className="text-base font-medium text-heading mt-1">
                   Paper #{tieBreakerModalPaper.id}: {tieBreakerModalPaper.title}
                 </div>
               </div>
               <button
                 onClick={() => setTieBreakerModalPaper(null)}
-                className="text-[#86868b] hover:text-white cursor-pointer text-lg p-1"
+                className="text-muted hover:text-white cursor-pointer text-lg p-1"
               >
                 ✕
               </button>
@@ -505,20 +505,20 @@ export const Decide = ({
             </div>
 
             <div className="space-y-2">
-              <span className="block text-xs font-medium text-[#f2e7d5]">
+              <span className="block text-xs font-medium text-heading">
                 Select Additional Expert Reviewer from Program Committee:
               </span>
               <select
                 value={selectedTieBreakerReviewer}
                 onChange={(e) => setSelectedTieBreakerReviewer(e.target.value)}
-                className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+                className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-xs outline-none focus:border-primary cursor-pointer"
               >
                 <option value="Dr. Elif Kaya (METU)">Dr. Elif Kaya (METU) · Bidding: Willing · Workload: 3/5</option>
                 <option value="Prof. David DeWitt (MIT)">Prof. David DeWitt (MIT) · Bidding: Willing · Workload: 2/5</option>
                 <option value="Dr. Elena Rostova (Stanford University)">Dr. Elena Rostova (Stanford University) · Bidding: Eager · Workload: 2/5</option>
                 <option value="Dr. Kemal Lindholm (KTH)">Dr. Kemal Lindholm (KTH) · Bidding: Willing · Workload: 1/5</option>
               </select>
-              <p className="text-[11px] text-[#86868b]">
+              <p className="text-[11px] text-muted">
                 Reviewer must have no institutional or co-authorship conflict of interest with the authors.
               </p>
             </div>
@@ -527,7 +527,7 @@ export const Decide = ({
               <button
                 type="button"
                 onClick={() => setTieBreakerModalPaper(null)}
-                className="px-4 py-2 text-xs rounded-xl border border-white/10 text-[#86868b] hover:text-white hover:bg-white/5 transition cursor-pointer"
+                className="px-4 py-2 text-xs rounded-xl border border-white/10 text-muted hover:text-white hover:bg-white/5 transition cursor-pointer"
               >
                 Cancel
               </button>
@@ -542,25 +542,25 @@ export const Decide = ({
       {/* Detailed Review Report Modal */}
       {activeReviewDetail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="relative w-full max-w-[680px] rounded-2xl border border-white/10 bg-[#1e1e1f] p-6 text-[#86868b] shadow-2xl space-y-4">
+          <div className="relative w-full max-w-[680px] rounded-2xl border border-white/10 bg-panel p-6 text-muted shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
               <div>
-                <div className="text-xs uppercase tracking-widest text-[#fcd386] font-semibold flex items-center gap-2">
+                <div className="text-xs uppercase tracking-widest text-primary font-semibold flex items-center gap-2">
                   <span>Detailed Committee Review Report</span>
                   <Tag dark>Chair Assessment</Tag>
                 </div>
-                <div className="text-lg font-medium text-[#f2e7d5] mt-1">
+                <div className="text-lg font-medium text-heading mt-1">
                   {activeReviewDetail.paperTitle}
                 </div>
-                <div className="text-xs text-[#86868b] mt-0.5">
+                <div className="text-xs text-muted mt-0.5">
                   Evaluated by:{" "}
-                  <span className="text-[#f2e7d5] font-medium">{activeReviewDetail.reviewer}</span> (
+                  <span className="text-heading font-medium">{activeReviewDetail.reviewer}</span> (
                   {activeReviewDetail.inst})
                 </div>
               </div>
               <button
                 onClick={() => setActiveReviewDetail(null)}
-                className="text-[#86868b] hover:text-white cursor-pointer text-lg p-1.5 rounded-lg hover:bg-white/5 transition"
+                className="text-muted hover:text-white cursor-pointer text-lg p-1.5 rounded-lg hover:bg-white/5 transition"
               >
                 ✕
               </button>
@@ -568,8 +568,8 @@ export const Decide = ({
 
             <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
               <div className="text-sm">
-                <span className="text-[#86868b]">Reviewer Score:</span>{" "}
-                <span className="text-2xl font-light text-[#fcd386] ml-1">
+                <span className="text-muted">Reviewer Score:</span>{" "}
+                <span className="text-2xl font-light text-primary ml-1">
                   {activeReviewDetail.score}/10
                 </span>
               </div>
@@ -578,26 +578,26 @@ export const Decide = ({
 
             <div className="grid grid-cols-4 gap-2 text-center text-xs">
               <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Novelty</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
+                <div className="text-[10px] text-muted uppercase font-medium">Novelty</div>
+                <div className="text-base font-semibold text-heading mt-1">
                   {activeReviewDetail.rubric.novelty}/10
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Rigor</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
+                <div className="text-[10px] text-muted uppercase font-medium">Rigor</div>
+                <div className="text-base font-semibold text-heading mt-1">
                   {activeReviewDetail.rubric.rigor}/10
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Evaluation</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
+                <div className="text-[10px] text-muted uppercase font-medium">Evaluation</div>
+                <div className="text-base font-semibold text-heading mt-1">
                   {activeReviewDetail.rubric.evaluation}/10
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Clarity</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
+                <div className="text-[10px] text-muted uppercase font-medium">Clarity</div>
+                <div className="text-base font-semibold text-heading mt-1">
                   {activeReviewDetail.rubric.clarity}/10
                 </div>
               </div>
@@ -605,19 +605,19 @@ export const Decide = ({
 
             <div className="space-y-3 text-xs leading-relaxed max-h-[220px] overflow-y-auto pr-1">
               <div>
-                <span className="font-semibold text-[#f2e7d5] block mb-1">Qualitative Summary:</span>
-                <p className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 text-[#d0d0d5]">
+                <span className="font-semibold text-heading block mb-1">Qualitative Summary:</span>
+                <p className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 text-copy">
                   {activeReviewDetail.summary}
                 </p>
               </div>
               <div>
-                <span className="font-semibold text-[#f2e7d5] block mb-1">Key Strengths:</span>
+                <span className="font-semibold text-heading block mb-1">Key Strengths:</span>
                 <p className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 text-[#a0d2b0]">
                   {activeReviewDetail.strengths}
                 </p>
               </div>
               <div>
-                <span className="font-semibold text-[#f2e7d5] block mb-1">Areas for Improvement:</span>
+                <span className="font-semibold text-heading block mb-1">Areas for Improvement:</span>
                 <p className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 text-[#e5a09b]">
                   {activeReviewDetail.weaknesses}
                 </p>
@@ -665,7 +665,7 @@ export const Decide = ({
             title="Papers Under Review"
             action={<Tag dark>{papers.length} Papers</Tag>}
           >
-            <p className="text-xs text-[#86868b] mb-3">
+            <p className="text-xs text-muted mb-3">
               Lists papers with average review scores, completed reviews count, and reviewer disagreement (Δ = max - min score).
             </p>
 
@@ -686,8 +686,8 @@ export const Decide = ({
                     onClick={() => setFilterStatus(label)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer shrink-0 ${
                       isActive
-                        ? "bg-[#fcd386] text-[#1d1d1f] font-semibold"
-                        : "bg-white/[0.04] text-[#86868b] hover:text-white hover:bg-white/[0.08]"
+                        ? "bg-primary text-canvas font-semibold"
+                        : "bg-white/[0.04] text-muted hover:text-white hover:bg-white/[0.08]"
                     }`}
                   >
                     {label === "Accept" ? "Accepted" : label === "Reject" ? "Rejected" : label} ({count})
@@ -706,29 +706,29 @@ export const Decide = ({
                     onClick={() => setSelectedPaperId(p.id)}
                     className={`py-3.5 px-3 rounded-xl transition cursor-pointer ${
                       isSelected
-                        ? "bg-white/[0.07] border border-[#fcd386]/50 shadow-md"
+                        ? "bg-white/[0.07] border border-primary/50 shadow-md"
                         : "hover:bg-white/[0.03] border border-transparent"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono text-[#86868b]">#{p.id}</span>
-                          <span className="font-medium text-sm text-[#f2e7d5] truncate">{p.title}</span>
+                          <span className="text-[11px] font-mono text-muted">#{p.id}</span>
+                          <span className="font-medium text-sm text-heading truncate">{p.title}</span>
                         </div>
-                        <div className="text-xs text-[#86868b] mt-0.5 truncate">
+                        <div className="text-xs text-muted mt-0.5 truncate">
                           {p.track} · {p.authors}
                         </div>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="text-sm font-semibold text-[#fcd386]">{p.avgScore}</span>
-                        <div className="text-[10px] text-[#86868b]">avg score</div>
+                        <span className="text-sm font-semibold text-primary">{p.avgScore}</span>
+                        <div className="text-[10px] text-muted">avg score</div>
                       </div>
                     </div>
 
                     <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[11px] text-[#86868b]">
+                        <span className="text-[11px] text-muted">
                           {p.reviews.length}/{stats.required} reviews
                         </span>
                         {stats.isHighDisagreement && (
@@ -737,7 +737,7 @@ export const Decide = ({
                           </span>
                         )}
                         {!stats.isHighDisagreement && stats.disagreement > 0 && (
-                          <span className="text-[10px] text-[#86868b]">
+                          <span className="text-[10px] text-muted">
                             Δ {stats.disagreement.toFixed(1)}
                           </span>
                         )}
@@ -757,7 +757,7 @@ export const Decide = ({
                             ✕ Rejected
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-[#fcd386] border border-amber-500/30">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-primary border border-amber-500/30">
                             ⏳ Pending Decision
                           </span>
                         )}
@@ -767,7 +767,7 @@ export const Decide = ({
                 );
               })}
               {filteredPapers.length === 0 && (
-                <div className="py-8 text-center text-xs text-[#86868b]">
+                <div className="py-8 text-center text-xs text-muted">
                   No papers found in the "{filterStatus}" list.
                 </div>
               )}
@@ -781,7 +781,7 @@ export const Decide = ({
             title={`Paper Evaluation & Decision · ID #${selectedPaper.id}`}
             action={
               <div className="flex items-center gap-2">
-                <span className="text-xs text-[#86868b]">Decision:</span>
+                <span className="text-xs text-muted">Decision:</span>
                 {selectedPaper.decision === "Accept" ? (
                   <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                     ✓ Accepted
@@ -791,7 +791,7 @@ export const Decide = ({
                     ✕ Rejected
                   </span>
                 ) : (
-                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-[#fcd386] border border-amber-500/40">
+                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-primary border border-amber-500/40">
                     ⏳ Pending Decision
                   </span>
                 )}
@@ -800,14 +800,14 @@ export const Decide = ({
           >
             {/* Header: Paper Information Banner */}
             <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] mb-6">
-              <div className="text-base font-semibold text-[#f2e7d5]">{selectedPaper.title}</div>
-              <div className="text-xs text-[#86868b] mt-1.5 flex flex-wrap items-center gap-2">
+              <div className="text-base font-semibold text-heading">{selectedPaper.title}</div>
+              <div className="text-xs text-muted mt-1.5 flex flex-wrap items-center gap-2">
                 <Tag>{selectedPaper.track}</Tag>
                 <span>
-                  Authors: <strong className="text-[#f2e7d5]">{selectedPaper.authors}</strong>
+                  Authors: <strong className="text-heading">{selectedPaper.authors}</strong>
                 </span>
                 <span>·</span>
-                <span className="text-[#fcd386] font-semibold">
+                <span className="text-primary font-semibold">
                   Composite Review Score: {selectedPaper.avgScore} / 10
                 </span>
               </div>
@@ -816,10 +816,10 @@ export const Decide = ({
             {/* RELATIONAL INTEGRITY CHECKS */}
             <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-3 mb-6">
               <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                <span className="text-[11px] uppercase tracking-widest text-[#fcd386] font-semibold flex items-center gap-1.5">
+                <span className="text-[11px] uppercase tracking-widest text-primary font-semibold flex items-center gap-1.5">
                   <span>🛡 Relational & Policy Checks</span>
                 </span>
-                <span className="text-[10px] text-[#86868b] font-mono">ENFORCED</span>
+                <span className="text-[10px] text-muted font-mono">ENFORCED</span>
               </div>
 
               <div className="grid sm:grid-cols-3 gap-3 text-xs">
@@ -831,7 +831,7 @@ export const Decide = ({
                       : "border-amber-500/30 bg-amber-500/10 text-amber-200"
                   }`}
                 >
-                  <div className="text-[10px] text-[#86868b] uppercase font-medium">Assigned Reviews</div>
+                  <div className="text-[10px] text-muted uppercase font-medium">Assigned Reviews</div>
                   <div className="font-semibold mt-1">
                     {selectedStats.isCompleted
                       ? `✓ ${selectedPaper.reviews.length}/${selectedStats.required} Completed`
@@ -844,10 +844,10 @@ export const Decide = ({
                   className={`p-3 rounded-lg border ${
                     selectedStats.isHighDisagreement
                       ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
-                      : "border-white/10 bg-white/[0.02] text-[#f2e7d5]"
+                      : "border-white/10 bg-white/[0.02] text-heading"
                   }`}
                 >
-                  <div className="text-[10px] text-[#86868b] uppercase font-medium">Score Disagreement</div>
+                  <div className="text-[10px] text-muted uppercase font-medium">Score Disagreement</div>
                   <div className="font-semibold mt-1">
                     Δ = {selectedStats.disagreement.toFixed(1)} ({selectedStats.minScore} - {selectedStats.maxScore})
                   </div>
@@ -861,7 +861,7 @@ export const Decide = ({
                       : "border-emerald-500/20 bg-emerald-500/5 text-emerald-300"
                   }`}
                 >
-                  <div className="text-[10px] text-[#86868b] uppercase font-medium">Chair Authorship</div>
+                  <div className="text-[10px] text-muted uppercase font-medium">Chair Authorship</div>
                   <div className="font-semibold mt-1">
                     {selectedStats.isChairAuthor ? "🔒 Author (COI Lock)" : "✓ Independent (No COI)"}
                   </div>
@@ -879,12 +879,12 @@ export const Decide = ({
                   </div>
                   <button
                     onClick={() => setTieBreakerModalPaper(selectedPaper)}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] hover:opacity-90 font-semibold transition cursor-pointer text-xs whitespace-nowrap shadow-sm"
+                    className="px-3.5 py-1.5 rounded-lg bg-primary text-canvas hover:opacity-90 font-semibold transition cursor-pointer text-xs whitespace-nowrap shadow-sm"
                   >
                     + Assign Additional Reviewer (Tie-Breaker)
                   </button>
                 </div>
-                <p className="text-[#d0d0d5] leading-relaxed">
+                <p className="text-copy leading-relaxed">
                   The difference between maximum ({selectedStats.maxScore}/10) and minimum ({selectedStats.minScore}/10) review scores is high. The Program Committee Chair may assign an additional tie-breaker reviewer to resolve conflicting recommendations.
                 </p>
               </div>
@@ -920,17 +920,17 @@ export const Decide = ({
             <div className="p-5 rounded-2xl border border-white/15 bg-white/[0.03] space-y-4 mb-6 shadow-sm">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div>
-                  <h4 className="text-sm font-semibold text-[#f2e7d5] flex items-center gap-2">
+                  <h4 className="text-sm font-semibold text-heading flex items-center gap-2">
                     <span>Chair Acceptance Decision</span>
                   </h4>
-                  <p className="text-xs text-[#86868b] mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     Record formal conference acceptance or rejection. Decisions require completed reviews and zero chair authorship conflict.
                   </p>
                 </div>
                 {selectedPaper.decision !== "Pending" && !selectedStats.isChairAuthor && (
                   <button
                     onClick={() => handleResetDecision(selectedPaper.id)}
-                    className="text-xs text-[#86868b] hover:text-white cursor-pointer px-2 py-1 rounded hover:bg-white/5 transition"
+                    className="text-xs text-muted hover:text-white cursor-pointer px-2 py-1 rounded hover:bg-white/5 transition"
                     title="Reset to Pending"
                   >
                     ↺ Reset Decision
@@ -941,12 +941,12 @@ export const Decide = ({
               {selectedPaper.decision === "Pending" ? (
                 /* PENDING DECISION */
                 <div className="space-y-3 pt-1">
-                  <p className="text-xs text-[#d0d0d5]">
+                  <p className="text-xs text-copy">
                     Review the {selectedPaper.reviews.length} committee evaluations below. Once satisfied, submit the final acceptance or rejection decision for this paper:
                   </p>
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/10">
-                    <span className="text-xs text-[#86868b]">
-                      Average reviewer score: <strong className="text-[#fcd386]">{selectedPaper.avgScore} / 10</strong>
+                    <span className="text-xs text-muted">
+                      Average reviewer score: <strong className="text-primary">{selectedPaper.avgScore} / 10</strong>
                     </span>
                     <div className="flex items-center gap-2.5">
                       <button
@@ -954,7 +954,7 @@ export const Decide = ({
                         disabled={selectedStats.isChairAuthor || !selectedStats.isCompleted}
                         className={`px-4 py-2 text-xs rounded-xl border font-medium transition ${
                           selectedStats.isChairAuthor || !selectedStats.isCompleted
-                            ? "border-white/10 text-[#86868b] opacity-40 cursor-not-allowed"
+                            ? "border-white/10 text-muted opacity-40 cursor-not-allowed"
                             : "border-rose-500/40 text-rose-300 hover:bg-rose-500/10 cursor-pointer"
                         }`}
                         title={
@@ -972,8 +972,8 @@ export const Decide = ({
                         disabled={selectedStats.isChairAuthor || !selectedStats.isCompleted}
                         className={`px-5 py-2 text-xs rounded-xl font-semibold transition shadow-sm ${
                           selectedStats.isChairAuthor || !selectedStats.isCompleted
-                            ? "bg-white/10 text-[#86868b] opacity-40 cursor-not-allowed"
-                            : "bg-[#fcd386] text-[#1d1d1f] hover:opacity-90 cursor-pointer"
+                            ? "bg-white/10 text-muted opacity-40 cursor-not-allowed"
+                            : "bg-primary text-canvas hover:opacity-90 cursor-pointer"
                         }`}
                         title={
                           selectedStats.isChairAuthor
@@ -997,21 +997,21 @@ export const Decide = ({
                         <span>✓ Paper Accepted for Conference Publication</span>
                         <Tag dark>Approved</Tag>
                       </div>
-                      <p className="text-xs text-[#d0d0d5] mt-1">
+                      <p className="text-xs text-copy mt-1">
                         This paper is accepted into <strong>{selectedPaper.track}</strong>. It is now placed in the <strong>Session Schedule</strong> tab for time slot allocation.
                       </p>
                     </div>
                     {onNavigateToSchedule && (
                       <button
                         onClick={onNavigateToSchedule}
-                        className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] text-xs font-semibold hover:opacity-90 transition cursor-pointer whitespace-nowrap shrink-0 shadow-sm"
+                        className="px-4 py-2 rounded-xl bg-primary text-canvas text-xs font-semibold hover:opacity-90 transition cursor-pointer whitespace-nowrap shrink-0 shadow-sm"
                       >
                         Go to Session Schedule (03) →
                       </button>
                     )}
                   </div>
                   <div className="pt-2 border-t border-emerald-500/20 flex items-center justify-between text-xs">
-                    <span className="text-[#86868b]">Authors will receive camera-ready instructions upon publication.</span>
+                    <span className="text-muted">Authors will receive camera-ready instructions upon publication.</span>
                     {!selectedStats.isChairAuthor && (
                       <button
                         onClick={() => handleRejectPaper(selectedPaper.id)}
@@ -1029,16 +1029,16 @@ export const Decide = ({
                     <div>
                       <div className="text-rose-300 font-semibold text-xs flex items-center gap-1.5">
                         <span>✕ Paper Rejected</span>
-                        <span className="text-[#86868b]">· Will not be published</span>
+                        <span className="text-muted">· Will not be published</span>
                       </div>
-                      <p className="text-xs text-[#86868b] mt-1">
+                      <p className="text-xs text-muted mt-1">
                         Authors will receive constructive reviewer comments and rubric scores upon notification dispatch.
                       </p>
                     </div>
                     {!selectedStats.isChairAuthor && (
                       <button
                         onClick={() => handleAcceptPaper(selectedPaper.id)}
-                        className="px-3.5 py-1.5 rounded-lg border border-white/20 text-[#f2e7d5] hover:bg-white/10 transition cursor-pointer text-xs shrink-0"
+                        className="px-3.5 py-1.5 rounded-lg border border-white/20 text-heading hover:bg-white/10 transition cursor-pointer text-xs shrink-0"
                       >
                         Reconsider & Accept Paper
                       </button>
@@ -1051,10 +1051,10 @@ export const Decide = ({
             {/* List of Reviewers & Scores with "Go to Review" Button */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <div className="text-xs uppercase tracking-wider text-[#86868b] font-semibold">
+                <div className="text-xs uppercase tracking-wider text-muted font-semibold">
                   Assigned Committee Evaluations ({selectedPaper.reviews.length} Completed)
                 </div>
-                <div className="text-xs text-[#86868b]">
+                <div className="text-xs text-muted">
                   Read reviewer evaluations before making decision
                 </div>
               </div>
@@ -1066,34 +1066,34 @@ export const Decide = ({
                 >
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm text-[#f2e7d5]">{rev.reviewer}</span>
-                      <span className="text-xs text-[#86868b]">({rev.inst})</span>
+                      <span className="font-semibold text-sm text-heading">{rev.reviewer}</span>
+                      <span className="text-xs text-muted">({rev.inst})</span>
                       <Tag dark={rev.score >= 8}>{rev.recommendation}</Tag>
                     </div>
 
-                    <p className="text-xs text-[#86868b] line-clamp-2 italic">"{rev.summary}"</p>
+                    <p className="text-xs text-muted line-clamp-2 italic">"{rev.summary}"</p>
 
                     <div className="flex items-center gap-4 text-xs pt-1">
-                      <span className="text-[#86868b]">
-                        Novelty: <strong className="text-[#f2e7d5]">{rev.rubric.novelty}/10</strong>
+                      <span className="text-muted">
+                        Novelty: <strong className="text-heading">{rev.rubric.novelty}/10</strong>
                       </span>
-                      <span className="text-[#86868b]">
-                        Rigor: <strong className="text-[#f2e7d5]">{rev.rubric.rigor}/10</strong>
+                      <span className="text-muted">
+                        Rigor: <strong className="text-heading">{rev.rubric.rigor}/10</strong>
                       </span>
-                      <span className="text-[#86868b]">
+                      <span className="text-muted">
                         Evaluation:{" "}
-                        <strong className="text-[#f2e7d5]">{rev.rubric.evaluation}/10</strong>
+                        <strong className="text-heading">{rev.rubric.evaluation}/10</strong>
                       </span>
                     </div>
                   </div>
 
                   <div className="flex sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
                     <div className="text-right">
-                      <div className="text-3xl font-light text-[#fcd386] tracking-tight">
+                      <div className="text-3xl font-light text-primary tracking-tight">
                         {rev.score}
-                        <span className="text-xs text-[#86868b]">/10</span>
+                        <span className="text-xs text-muted">/10</span>
                       </div>
-                      <div className="text-[10px] text-[#86868b]">Reviewer Score</div>
+                      <div className="text-[10px] text-muted">Reviewer Score</div>
                     </div>
 
                     {/* "Go to Review" Button to view full reviewer report */}
@@ -1113,7 +1113,7 @@ export const Decide = ({
               ))}
             </div>
 
-            <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-[#86868b]">
+            <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-muted">
               <span>
                 Formal acceptance & rejection letters will be dispatched to authors upon batch publishing.
               </span>

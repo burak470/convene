@@ -339,7 +339,7 @@ export const SponsorPortal = ({
         return "bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 border-cyan-300 font-semibold";
       case "Gold":
       case "Gold Executive":
-        return "bg-[#fcd386] text-[#1d1d1f] font-semibold border-[#fcd386]/50";
+        return "bg-primary text-canvas font-semibold border-primary/50";
       case "Silver":
         return "bg-slate-300 text-slate-900 font-semibold border-slate-200";
       case "Bronze":
@@ -357,7 +357,7 @@ export const SponsorPortal = ({
     <div className="space-y-6">
       {/* Toast Alert */}
       {toastMsg && (
-        <div className="p-4 rounded-xl border border-[#fcd386]/40 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between shadow-lg">
+        <div className="p-4 rounded-xl border border-primary/40 bg-primary/10 text-xs text-primary flex items-center justify-between shadow-lg">
           <div className="flex items-center gap-2">
             <span>✨</span>
             <span className="font-medium">{toastMsg}</span>
@@ -377,20 +377,10 @@ export const SponsorPortal = ({
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
             <div>
-              <div className="text-xs tracking-widest uppercase mb-1.5 text-[#fcd386]">
-                Chair-Created Packages · Awaiting Requests
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-[#f2e7d5]">
-                Apply for Sponsorship Packages
-              </h1>
-              <p className="text-xs text-[#86868b] mt-1 max-w-2xl leading-relaxed">
-                Explore sponsorship packages created by conference general chairs. Click any package
-                below to inspect full benefits, booth specifications, passes, and submit your
-                sponsorship application.
-              </p>
+              <h1 className="page-title">Apply for sponsorship</h1>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs text-[#86868b]">Conference:</span>
+              <span className="text-xs text-muted">Conference:</span>
               <div className="flex items-center gap-1 p-1 rounded-xl bg-white/[0.04] border border-white/10 text-xs">
                 {(["All", "SIGMOD 2026", "VLDB 2026", "ICDE 2026"] as const).map((conf) => (
                   <button
@@ -398,8 +388,8 @@ export const SponsorPortal = ({
                     type="button"
                     onClick={() => setSelectedConference(conf)}
                     className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${selectedConference === conf
-                        ? "bg-[#fcd386] text-[#1d1d1f] font-semibold shadow-sm"
-                        : "text-[#86868b] hover:text-[#f2e7d5] hover:bg-white/5"
+                        ? "bg-primary text-canvas font-semibold shadow-sm"
+                        : "text-muted hover:text-heading hover:bg-white/5"
                       }`}
                   >
                     {conf}
@@ -420,7 +410,7 @@ export const SponsorPortal = ({
                 <div className="space-y-3">
                   {/* Top line: Conference & Awaiting Status */}
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[#f2e7d5] font-medium">
+                    <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-heading font-medium">
                       {pkg.conference}
                     </span>
                     <span className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
@@ -441,41 +431,41 @@ export const SponsorPortal = ({
                           {pkg.tier} Tier
                         </span>
                         {pkg.hasAwardNamingRight && (
-                          <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-[#fcd386]/10 text-[#fcd386] border border-[#fcd386]/30 font-medium">
+                          <span className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/30 font-medium">
                             🏆 Award Naming Rights
                           </span>
                         )}
                       </div>
-                      <h3 className="text-xl font-medium text-[#f2e7d5] group-hover:text-[#fcd386] transition">
+                      <h3 className="text-xl font-medium text-heading group-hover:text-primary transition">
                         {pkg.tier} Sponsorship
                       </h3>
-                      <p className="text-[11px] text-[#86868b] mt-0.5">{pkg.location}</p>
+                      <p className="text-[11px] text-muted mt-0.5">{pkg.location}</p>
                     </div>
                     <div className="text-right">
-                      <div className="text-2xl font-bold text-[#fcd386]">
+                      <div className="text-2xl font-bold text-primary">
                         ${pkg.minAmount.toLocaleString()}
                       </div>
-                      <div className="text-[10px] text-[#86868b] uppercase tracking-wider">
+                      <div className="text-[10px] text-muted uppercase tracking-wider">
                         Min. Pledge
                       </div>
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#86868b] leading-relaxed pt-1 line-clamp-2">
+                  <p className="text-xs text-muted leading-relaxed pt-1 line-clamp-2">
                     {pkg.summary}
                   </p>
 
                   {/* Highlights Pill Badges */}
                   <div className="space-y-1.5 pt-2 text-[11px]">
-                    <div className="flex items-center gap-2 text-[#f2e7d5]/90">
+                    <div className="flex items-center gap-2 text-heading/90">
                       <span>🎪</span>
                       <span className="truncate">{pkg.boothSpec}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-[#f2e7d5]/90">
+                    <div className="flex items-center gap-2 text-heading/90">
                       <span>🎟️</span>
                       <span className="truncate">{pkg.passes}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-[#fcd386]">
+                    <div className="flex items-center gap-2 text-primary">
                       <span>🏆</span>
                       <span className="truncate">{pkg.awardNaming}</span>
                     </div>
@@ -484,10 +474,10 @@ export const SponsorPortal = ({
 
                 {/* Footer with Chair Info & Action */}
                 <div className="mt-5 pt-3 border-t border-white/5 flex items-center justify-between text-xs">
-                  <span className="text-[11px] text-[#86868b] truncate max-w-[200px]">
+                  <span className="text-[11px] text-muted truncate max-w-[200px]">
                     {pkg.chair}
                   </span>
-                  <span className="font-semibold text-[#fcd386] group-hover:translate-x-0.5 transition flex items-center gap-1">
+                  <span className="font-semibold text-primary group-hover:translate-x-0.5 transition flex items-center gap-1">
                     Inspect Details & Apply <span>→</span>
                   </span>
                 </div>
@@ -501,49 +491,40 @@ export const SponsorPortal = ({
       {tab === "my_sponsorships" && (
         <div className="space-y-6">
           <div className="border-b border-white/10 pb-5">
-            <div className="text-xs tracking-widest uppercase mb-1.5 text-[#fcd386]">
-              Corporate Portfolio · {companyName}
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-medium tracking-tight text-[#f2e7d5]">
-              My Sponsorships
-            </h1>
-            <p className="text-xs text-[#86868b] mt-1 max-w-2xl leading-relaxed">
-              Active conference sponsorships, chair decisions, assigned exhibition booths, and
-              formal sponsorship agreements.
-            </p>
+            <h1 className="page-title">My sponsorships</h1>
           </div>
 
           {/* Metrics summary cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02]">
-              <div className="text-[11px] text-[#86868b] uppercase tracking-wider">
+              <div className="text-[11px] text-muted uppercase tracking-wider">
                 Total Pledged
               </div>
-              <div className="text-xl font-bold text-[#fcd386] mt-1">
+              <div className="text-xl font-bold text-primary mt-1">
                 ${totalCommitted.toLocaleString()}
               </div>
-              <div className="text-[10px] text-[#86868b] mt-0.5">Across all conferences</div>
+              <div className="text-[10px] text-muted mt-0.5">Across all conferences</div>
             </div>
             <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02]">
-              <div className="text-[11px] text-[#86868b] uppercase tracking-wider">
+              <div className="text-[11px] text-muted uppercase tracking-wider">
                 Approved Packages
               </div>
               <div className="text-xl font-bold text-emerald-400 mt-1">{approvedCount} Active</div>
-              <div className="text-[10px] text-[#86868b] mt-0.5">Treasury confirmed</div>
+              <div className="text-[10px] text-muted mt-0.5">Treasury confirmed</div>
             </div>
             <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02]">
-              <div className="text-[11px] text-[#86868b] uppercase tracking-wider">
+              <div className="text-[11px] text-muted uppercase tracking-wider">
                 Pending Decisions
               </div>
               <div className="text-xl font-bold text-amber-400 mt-1">{pendingCount} Awaiting</div>
-              <div className="text-[10px] text-[#86868b] mt-0.5">Under chair evaluation</div>
+              <div className="text-[10px] text-muted mt-0.5">Under chair evaluation</div>
             </div>
             <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02]">
-              <div className="text-[11px] text-[#86868b] uppercase tracking-wider">
+              <div className="text-[11px] text-muted uppercase tracking-wider">
                 Exhibition Booths
               </div>
-              <div className="text-xl font-bold text-[#f2e7d5] mt-1">1 Confirmed</div>
-              <div className="text-[10px] text-[#86868b] mt-0.5">Booth #B-104 (Hall 2)</div>
+              <div className="text-xl font-bold text-heading mt-1">1 Confirmed</div>
+              <div className="text-[10px] text-muted mt-0.5">Booth #B-104 (Hall 2)</div>
             </div>
           </div>
 
@@ -557,7 +538,7 @@ export const SponsorPortal = ({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-base font-semibold text-[#f2e7d5]">
+                      <span className="text-base font-semibold text-heading">
                         {app.conference} · {app.tier} Sponsorship
                       </span>
                       <span
@@ -571,12 +552,12 @@ export const SponsorPortal = ({
                         {app.status === "Approved" ? "✓ Approved by Chair" : "⏳ " + app.status}
                       </span>
                     </div>
-                    <div className="text-xs text-[#86868b]">
+                    <div className="text-xs text-muted">
                       Submitted on {app.submittedDate} · Contact: {app.contact}
                     </div>
                     {app.assignedTrack && app.status === "Approved" && (
                       <div className="flex items-center gap-1.5 pt-1">
-                        <span className="text-[11px] text-[#86868b]">Chair Assigned Track:</span>
+                        <span className="text-[11px] text-muted">Chair Assigned Track:</span>
                         <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-semibold flex items-center gap-1">
                           <span>🎯</span>
                           <span>{app.assignedTrack}</span>
@@ -585,14 +566,14 @@ export const SponsorPortal = ({
                     )}
                     {app.preferredTracks && app.preferredTracks.length > 0 && (
                       <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                        <span className="text-[11px] text-[#86868b]">Requested Tracks:</span>
+                        <span className="text-[11px] text-muted">Requested Tracks:</span>
                         {app.preferredTracks.map((tr) => (
                           <span
                             key={tr}
                             className={`px-2 py-0.5 rounded-md text-[11px] font-medium border ${
                               app.assignedTrack === tr
-                                ? "bg-[#fcd386]/15 text-[#fcd386] border-[#fcd386]/40 font-semibold"
-                                : "bg-white/5 text-[#86868b] border-white/10"
+                                ? "bg-primary/15 text-primary border-primary/40 font-semibold"
+                                : "bg-white/5 text-muted border-white/10"
                             }`}
                           >
                             {tr} {app.assignedTrack === tr && "★ (Assigned)"}
@@ -602,10 +583,10 @@ export const SponsorPortal = ({
                     )}
                   </div>
                   <div className="text-right">
-                    <div className="text-2xl font-bold text-[#fcd386]">
+                    <div className="text-2xl font-bold text-primary">
                       ${app.amountPledged.toLocaleString()}
                     </div>
-                    <div className="text-[10px] text-[#86868b] uppercase tracking-wider">
+                    <div className="text-[10px] text-muted uppercase tracking-wider">
                       {app.amountPaid > 0 ? "Paid & Confirmed" : "Pledge Submitted"}
                     </div>
                   </div>
@@ -613,37 +594,37 @@ export const SponsorPortal = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-white/[0.01] border border-white/5 space-y-1">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#86868b]">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                       🎪 Assigned Booth
                     </div>
-                    <div className="text-[#f2e7d5] font-medium">{app.boothAllocated}</div>
+                    <div className="text-heading font-medium">{app.boothAllocated}</div>
                     {app.status === "Approved" && (
                       <button
                         type="button"
                         onClick={() => setShowFloorplanModal(true)}
-                        className="text-[11px] text-[#fcd386] hover:underline cursor-pointer pt-0.5"
+                        className="text-[11px] text-primary hover:underline cursor-pointer pt-0.5"
                       >
                         View Booth Floorplan →
                       </button>
                     )}
                   </div>
                   <div className="p-3 rounded-xl bg-white/[0.01] border border-white/5 space-y-1">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#86868b]">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                       🏆 Award Naming Rights
                     </div>
-                    <div className="text-[#f2e7d5] font-medium">{app.awardNaming}</div>
-                    <div className="text-[11px] text-[#86868b]">Official citation in program</div>
+                    <div className="text-heading font-medium">{app.awardNaming}</div>
+                    <div className="text-[11px] text-muted">Official citation in program</div>
                   </div>
                   <div className="p-3 rounded-xl bg-white/[0.01] border border-white/5 space-y-1">
-                    <div className="text-[11px] font-semibold uppercase tracking-wider text-[#86868b]">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                       🎟️ Delegate Passes
                     </div>
-                    <div className="text-[#f2e7d5] font-medium">
+                    <div className="text-heading font-medium">
                       {app.passesList
                         ? `${app.passesList.length} Allocated Passes`
                         : "Pending Chair confirmation"}
                     </div>
-                    <div className="text-[11px] text-[#86868b]">
+                    <div className="text-[11px] text-muted">
                       {app.passesList?.join(", ") || "Will be issued upon approval"}
                     </div>
                   </div>
@@ -651,15 +632,15 @@ export const SponsorPortal = ({
 
                 {/* Actions Row */}
                 <div className="pt-2 flex flex-wrap items-center justify-between gap-3 text-xs">
-                  <div className="text-[11px] text-[#86868b]">
-                    Special logistics request: <span className="text-[#f2e7d5]">{app.notes}</span>
+                  <div className="text-[11px] text-muted">
+                    Special logistics request: <span className="text-heading">{app.notes}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     {app.agreementFile && (
                       <button
                         type="button"
                         onClick={() => showToast(`Downloading ${app.agreementFile}...`)}
-                        className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#f2e7d5] font-medium cursor-pointer transition flex items-center gap-1.5"
+                        className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-heading font-medium cursor-pointer transition flex items-center gap-1.5"
                       >
                         <span>📄</span>
                         <span>Download Agreement (PDF)</span>
@@ -669,7 +650,7 @@ export const SponsorPortal = ({
                       <button
                         type="button"
                         onClick={() => setShowFloorplanModal(true)}
-                        className="px-3.5 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90 cursor-pointer transition"
+                        className="px-3.5 py-1.5 rounded-lg bg-primary text-canvas font-semibold hover:opacity-90 cursor-pointer transition"
                       >
                         Inspect Booth Specs
                       </button>
@@ -677,7 +658,7 @@ export const SponsorPortal = ({
                       <button
                         type="button"
                         onClick={() => showToast("Request update forwarded to conference chair.")}
-                        className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#86868b] hover:text-[#f2e7d5] cursor-pointer transition"
+                        className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-muted hover:text-heading cursor-pointer transition"
                       >
                         Message Chair Desk
                       </button>
@@ -693,7 +674,7 @@ export const SponsorPortal = ({
       {/* PACKAGE DETAILS & APPLICATION MODAL */}
       {selectedPackage && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-          <div className="relative w-full max-w-[760px] max-h-[92vh] overflow-y-auto rounded-2xl border border-white/15 bg-[#1e1e1f] p-6 sm:p-8 text-[#86868b] shadow-2xl space-y-6">
+          <div className="relative w-full max-w-[760px] max-h-[92vh] overflow-y-auto rounded-2xl border border-white/15 bg-panel p-6 sm:p-8 text-muted shadow-2xl space-y-6">
             {/* Modal Header */}
             <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
               <div>
@@ -705,20 +686,20 @@ export const SponsorPortal = ({
                   >
                     {selectedPackage.tier} Tier
                   </span>
-                  <span className="text-xs text-[#86868b]">{selectedPackage.conference}</span>
+                  <span className="text-xs text-muted">{selectedPackage.conference}</span>
                   <span className="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
                     Awaiting Requests ({selectedPackage.spotsRemaining} spots available)
                   </span>
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-medium text-[#f2e7d5]">
+                <h2 className="text-2xl sm:text-3xl font-medium text-heading">
                   {selectedPackage.tier} Sponsorship Details
                 </h2>
-                <p className="text-xs text-[#86868b] mt-0.5">{selectedPackage.location}</p>
+                <p className="text-xs text-muted mt-0.5">{selectedPackage.location}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedPackage(null)}
-                className="text-sm text-[#86868b] hover:text-[#f2e7d5] cursor-pointer p-1 rounded-lg hover:bg-white/5"
+                className="text-sm text-muted hover:text-heading cursor-pointer p-1 rounded-lg hover:bg-white/5"
               >
                 ✕ Close
               </button>
@@ -727,15 +708,15 @@ export const SponsorPortal = ({
             {/* Financial & Capacity Summary Bar */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-white/[0.02] border border-white/5">
               <div>
-                <div className="text-[10px] text-[#86868b] uppercase tracking-wider">
+                <div className="text-[10px] text-muted uppercase tracking-wider">
                   Required Minimum Pledge
                 </div>
-                <div className="text-xl font-bold text-[#fcd386] mt-0.5">
+                <div className="text-xl font-bold text-primary mt-0.5">
                   ${selectedPackage.minAmount.toLocaleString()} USD
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-[#86868b] uppercase tracking-wider">
+                <div className="text-[10px] text-muted uppercase tracking-wider">
                   Open Spots
                 </div>
                 <div className="text-xl font-bold text-emerald-400 mt-0.5">
@@ -743,10 +724,10 @@ export const SponsorPortal = ({
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-[#86868b] uppercase tracking-wider">
+                <div className="text-[10px] text-muted uppercase tracking-wider">
                   Conference Chair
                 </div>
-                <div className="text-xs font-medium text-[#f2e7d5] mt-1 truncate">
+                <div className="text-xs font-medium text-heading mt-1 truncate">
                   {selectedPackage.chair}
                 </div>
               </div>
@@ -754,45 +735,45 @@ export const SponsorPortal = ({
 
             {/* Comprehensive Specifications & Benefits Breakdown */}
             <div className="space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-primary">
                 Package Specifications & Exclusive Benefits
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                  <div className="font-semibold text-[#f2e7d5] flex items-center gap-1.5">
+                  <div className="font-semibold text-heading flex items-center gap-1.5">
                     <span>🎪</span> Exhibition Booth Space
                   </div>
-                  <p className="text-[#86868b] leading-relaxed">{selectedPackage.boothSpec}</p>
+                  <p className="text-muted leading-relaxed">{selectedPackage.boothSpec}</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                  <div className="font-semibold text-[#f2e7d5] flex items-center gap-1.5">
+                  <div className="font-semibold text-heading flex items-center gap-1.5">
                     <span>🎟️</span> Delegate Passes & Hospitality
                   </div>
-                  <p className="text-[#86868b] leading-relaxed">{selectedPackage.passes}</p>
+                  <p className="text-muted leading-relaxed">{selectedPackage.passes}</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                  <div className="font-semibold text-[#f2e7d5] flex items-center gap-1.5">
+                  <div className="font-semibold text-heading flex items-center gap-1.5">
                     <span>🏆</span> Award Naming Rights
                   </div>
-                  <p className="text-[#86868b] leading-relaxed">{selectedPackage.awardNaming}</p>
+                  <p className="text-muted leading-relaxed">{selectedPackage.awardNaming}</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                  <div className="font-semibold text-[#f2e7d5] flex items-center gap-1.5">
+                  <div className="font-semibold text-heading flex items-center gap-1.5">
                     <span>📢</span> Branding & Print Collateral
                   </div>
-                  <p className="text-[#86868b] leading-relaxed">{selectedPackage.branding}</p>
+                  <p className="text-muted leading-relaxed">{selectedPackage.branding}</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                  <div className="font-semibold text-[#f2e7d5] flex items-center gap-1.5">
+                  <div className="font-semibold text-heading flex items-center gap-1.5">
                     <span>🎤</span> Keynote & Speaking Privileges
                   </div>
-                  <p className="text-[#86868b] leading-relaxed">{selectedPackage.speaking}</p>
+                  <p className="text-muted leading-relaxed">{selectedPackage.speaking}</p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
-                  <div className="font-semibold text-[#f2e7d5] flex items-center gap-1.5">
+                  <div className="font-semibold text-heading flex items-center gap-1.5">
                     <span>👥</span> Talent Recruiting & Student CVs
                   </div>
-                  <p className="text-[#86868b] leading-relaxed">{selectedPackage.talent}</p>
+                  <p className="text-muted leading-relaxed">{selectedPackage.talent}</p>
                 </div>
               </div>
             </div>
@@ -801,10 +782,10 @@ export const SponsorPortal = ({
             <div className="border-t border-white/10 pt-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h4 className="text-sm font-semibold uppercase tracking-wider text-[#f2e7d5]">
+                  <h4 className="text-sm font-semibold uppercase tracking-wider text-heading">
                     Apply for this Sponsorship Package
                   </h4>
-                  <p className="text-xs text-[#86868b]">
+                  <p className="text-xs text-muted">
                     Submitting this form dispatches your pledge directly to the Conference Chair for
                     review and booth allocation.
                   </p>
@@ -828,14 +809,14 @@ export const SponsorPortal = ({
                         setSelectedPackage(null);
                         onTabChange("my_sponsorships");
                       }}
-                      className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90"
+                      className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90"
                     >
                       View in "My Sponsorships" →
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedPackage(null)}
-                      className="px-4 py-2 rounded-xl border border-white/10 text-xs text-[#86868b] hover:text-[#f2e7d5] cursor-pointer"
+                      className="px-4 py-2 rounded-xl border border-white/10 text-xs text-muted hover:text-heading cursor-pointer"
                     >
                       Browse More Packages
                     </button>
@@ -845,18 +826,18 @@ export const SponsorPortal = ({
                 <form onSubmit={handleApplySubmit} className="space-y-4 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] uppercase tracking-wider mb-1 text-[#86868b]">
+                      <label className="block text-[11px] uppercase tracking-wider mb-1 text-muted">
                         Organization / Company Name
                       </label>
                       <input
                         type="text"
                         disabled
                         value={companyName}
-                        className="w-full rounded-xl border border-white/10 bg-white/5 text-[#f2e7d5] px-3.5 py-2.5 outline-none font-medium"
+                        className="w-full rounded-xl border border-white/10 bg-white/5 text-heading px-3.5 py-2.5 outline-none font-medium"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] uppercase tracking-wider mb-1 text-[#86868b]">
+                      <label className="block text-[11px] uppercase tracking-wider mb-1 text-muted">
                         Corporate Contact Email
                       </label>
                       <input
@@ -864,14 +845,14 @@ export const SponsorPortal = ({
                         required
                         value={applicantEmail}
                         onChange={(e) => setApplicantEmail(e.target.value)}
-                        className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 outline-none focus:border-[#fcd386]"
+                        className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 outline-none focus:border-primary"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] uppercase tracking-wider mb-1 text-[#86868b]">
+                      <label className="block text-[11px] uppercase tracking-wider mb-1 text-muted">
                         Partnership Lead / Representative Name
                       </label>
                       <input
@@ -879,15 +860,15 @@ export const SponsorPortal = ({
                         required
                         value={applicantRep}
                         onChange={(e) => setApplicantRep(e.target.value)}
-                        className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 outline-none focus:border-[#fcd386]"
+                        className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 outline-none focus:border-primary"
                       />
                     </div>
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="block text-[11px] uppercase tracking-wider text-[#86868b]">
+                        <label className="block text-[11px] uppercase tracking-wider text-muted">
                           Pledged Contribution Amount ($ USD)
                         </label>
-                        <span className="text-[10px] text-[#fcd386]">
+                        <span className="text-[10px] text-primary">
                           Min: ${selectedPackage.minAmount.toLocaleString()}
                         </span>
                       </div>
@@ -898,7 +879,7 @@ export const SponsorPortal = ({
                         required
                         value={pledgedAmount}
                         onChange={(e) => setPledgedAmount(parseInt(e.target.value, 10) || 0)}
-                        className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 outline-none focus:border-[#fcd386] font-mono text-sm"
+                        className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 outline-none focus:border-primary font-mono text-sm"
                       />
                     </div>
                   </div>
@@ -907,14 +888,14 @@ export const SponsorPortal = ({
                   <div className="p-3.5 rounded-xl border border-white/10 bg-white/[0.02] space-y-2.5">
                     <div className="flex items-center justify-between">
                       <div>
-                        <label className="block text-[11px] uppercase tracking-wider text-[#f2e7d5] font-semibold">
+                        <label className="block text-[11px] uppercase tracking-wider text-heading font-semibold">
                           Preferred Tracks (Target Sessions)
                         </label>
-                        <p className="text-[11px] text-[#86868b] mt-0.5">
+                        <p className="text-[11px] text-muted mt-0.5">
                           Select the specific conference sessions you wish to align your corporate sponsorship with.
                         </p>
                       </div>
-                      <span className="text-[10px] font-mono text-[#fcd386] bg-[#fcd386]/10 px-2 py-0.5 rounded border border-[#fcd386]/20 font-semibold">
+                      <span className="text-[10px] font-mono text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20 font-semibold">
                         {selectedTracks.length} Selected
                       </span>
                     </div>
@@ -929,8 +910,8 @@ export const SponsorPortal = ({
                             onClick={() => toggleTrack(trk)}
                             className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition cursor-pointer flex items-center gap-1.5 ${
                               isSelected
-                                ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386] font-semibold shadow-sm"
-                                : "bg-white/[0.03] text-[#86868b] border-white/10 hover:border-white/20 hover:text-[#f2e7d5]"
+                                ? "bg-primary text-canvas border-primary font-semibold shadow-sm"
+                                : "bg-white/[0.03] text-muted border-white/10 hover:border-white/20 hover:text-heading"
                             }`}
                           >
                             <span>{isSelected ? "✓" : "+"}</span>
@@ -941,16 +922,16 @@ export const SponsorPortal = ({
                     </div>
 
                     {selectedPackage.hasAwardNamingRight && (
-                      <div className="p-3 rounded-lg border border-[#fcd386]/30 bg-[#fcd386]/10 flex items-start gap-2.5 text-xs">
+                      <div className="p-3 rounded-lg border border-primary/30 bg-primary/10 flex items-start gap-2.5 text-xs">
                         <span className="text-base">🏆</span>
                         <div className="space-y-1">
-                          <div className="font-semibold text-[#fcd386]">
+                          <div className="font-semibold text-primary">
                             Includes the Right to Name the Best Paper Award
                           </div>
-                          <p className="text-[#f2e7d5]/90 text-[11px] leading-relaxed">
-                            This package grants {companyName} the privilege of acquiring the naming rights for the Best Paper Award in the assigned session track. The award will be named directly after your company: <span className="font-semibold text-[#fcd386]">"{companyName} Best Paper Award in [Track]"</span>.
+                          <p className="text-heading/90 text-[11px] leading-relaxed">
+                            This package grants {companyName} the privilege of acquiring the naming rights for the Best Paper Award in the assigned session track. The award will be named directly after your company: <span className="font-semibold text-primary">"{companyName} Best Paper Award in [Track]"</span>.
                           </p>
-                          <p className="text-[10px] text-[#86868b] leading-relaxed">
+                          <p className="text-[10px] text-muted leading-relaxed">
                             Note: A track can have multiple sponsors, but only one sponsor can acquire the naming rights. The Conference Chair confirms track assignment upon accepting the offer.
                           </p>
                         </div>
@@ -972,7 +953,7 @@ export const SponsorPortal = ({
                   )}
 
                   <div>
-                    <label className="block text-[11px] uppercase tracking-wider mb-1 text-[#86868b]">
+                    <label className="block text-[11px] uppercase tracking-wider mb-1 text-muted">
                       Booth Specifications & Logistics Notes
                     </label>
                     <textarea
@@ -980,7 +961,7 @@ export const SponsorPortal = ({
                       value={boothNotes}
                       onChange={(e) => setBoothNotes(e.target.value)}
                       placeholder="Specify display preferences, power requirements, demo network..."
-                      className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2 outline-none focus:border-[#fcd386]"
+                      className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2 outline-none focus:border-primary"
                     />
                   </div>
 
@@ -988,13 +969,13 @@ export const SponsorPortal = ({
                     <button
                       type="button"
                       onClick={() => setSelectedPackage(null)}
-                      className="px-4 py-2.5 text-xs rounded-xl hover:bg-white/5 cursor-pointer text-[#86868b]"
+                      className="px-4 py-2.5 text-xs rounded-xl hover:bg-white/5 cursor-pointer text-muted"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-6 py-2.5 text-xs font-semibold rounded-xl bg-[#fcd386] text-[#1d1d1f] hover:opacity-90 cursor-pointer transition shadow"
+                      className="px-6 py-2.5 text-xs font-semibold rounded-xl bg-primary text-canvas hover:opacity-90 cursor-pointer transition shadow"
                     >
                       Submit Sponsorship Application
                     </button>
@@ -1009,21 +990,21 @@ export const SponsorPortal = ({
       {/* BOOTH FLOORPLAN BLUEPRINT MODAL */}
       {showFloorplanModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-[680px] rounded-2xl border border-white/10 bg-[#1e1e1f] p-6 text-[#86868b] shadow-2xl space-y-4">
+          <div className="relative w-full max-w-[680px] rounded-2xl border border-white/10 bg-panel p-6 text-muted shadow-2xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <h3 className="text-base font-semibold text-[#f2e7d5]">
+                <h3 className="text-base font-semibold text-heading">
                   Exhibition Floorplan · SIGMOD 2026 Hall 2
                 </h3>
-                <p className="text-xs text-[#86868b]">
+                <p className="text-xs text-muted">
                   Assigned Space:{" "}
-                  <span className="text-[#fcd386] font-semibold">Booth #B-104 ({companyName})</span>
+                  <span className="text-primary font-semibold">Booth #B-104 ({companyName})</span>
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowFloorplanModal(false)}
-                className="text-xs text-[#86868b] hover:text-[#f2e7d5] cursor-pointer"
+                className="text-xs text-muted hover:text-heading cursor-pointer"
               >
                 ✕ Close
               </button>
@@ -1031,25 +1012,25 @@ export const SponsorPortal = ({
 
             {/* Visual Floorplan Grid */}
             <div className="p-4 rounded-xl border border-white/10 bg-black/30 space-y-3">
-              <div className="text-center text-[11px] font-mono text-[#86868b] border-b border-dashed border-white/10 pb-2">
+              <div className="text-center text-[11px] font-mono text-muted border-b border-dashed border-white/10 pb-2">
                 ▲ MAIN GRAND BALLROOM & KEYNOTE AUDITORIUM ENTRANCE ▲
               </div>
               <div className="grid grid-cols-4 gap-3 py-4 text-center text-xs">
-                <div className="p-4 rounded-lg border border-white/10 bg-white/[0.02] text-[#86868b]">
+                <div className="p-4 rounded-lg border border-white/10 bg-white/[0.02] text-muted">
                   <div className="font-mono text-[10px]">#B-101</div>
                   <div className="text-[11px] font-medium text-white/70">ByteWave Cloud</div>
                 </div>
-                <div className="p-4 rounded-lg border border-white/10 bg-white/[0.02] text-[#86868b]">
+                <div className="p-4 rounded-lg border border-white/10 bg-white/[0.02] text-muted">
                   <div className="font-mono text-[10px]">#B-102</div>
                   <div className="text-[11px] font-medium text-white/70">Nordlight IO</div>
                 </div>
-                <div className="p-4 rounded-lg border border-white/10 bg-white/[0.02] text-[#86868b]">
+                <div className="p-4 rounded-lg border border-white/10 bg-white/[0.02] text-muted">
                   <div className="font-mono text-[10px]">#B-103</div>
                   <div className="text-[11px] font-medium text-white/70">Orbit Labs</div>
                 </div>
                 {/* YOUR ASSIGNED BOOTH HIGHLIGHTED */}
-                <div className="p-4 rounded-lg border-2 border-[#fcd386] bg-[#fcd386]/10 text-[#fcd386] shadow-lg relative">
-                  <div className="absolute -top-2 right-2 px-1.5 py-0.2 rounded bg-[#fcd386] text-[#1d1d1f] text-[9px] font-bold">
+                <div className="p-4 rounded-lg border-2 border-primary bg-primary/10 text-primary shadow-lg relative">
+                  <div className="absolute -top-2 right-2 px-1.5 py-0.2 rounded bg-primary text-canvas text-[9px] font-bold">
                     YOUR BOOTH
                   </div>
                   <div className="font-mono text-[10px] font-bold">#B-104</div>
@@ -1063,12 +1044,12 @@ export const SponsorPortal = ({
                 <div className="p-3 rounded-lg border border-white/5 bg-white/[0.01]">#B-107</div>
                 <div className="p-3 rounded-lg border border-white/5 bg-white/[0.01]">#B-108</div>
               </div>
-              <div className="text-center text-[10px] font-mono text-[#86868b] border-t border-dashed border-white/10 pt-2">
+              <div className="text-center text-[10px] font-mono text-muted border-t border-dashed border-white/10 pt-2">
                 ▼ POSTER SESSIONS & NETWORKING LOUNGE ▼
               </div>
             </div>
 
-            <div className="text-xs text-[#86868b] flex justify-between items-center pt-2">
+            <div className="text-xs text-muted flex justify-between items-center pt-2">
               <span>Standard move-in starts June 19, 2026 at 08:00 EST.</span>
               <button
                 type="button"

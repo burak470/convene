@@ -210,7 +210,7 @@ export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     <div className="space-y-6">
       {/* Toast Alert */}
       {toastMsg && (
-        <div className="p-4 rounded-xl border border-[#fcd386]/30 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between">
+        <div className="p-4 rounded-xl border border-primary/30 bg-primary/10 text-xs text-primary flex items-center justify-between">
           <span>{toastMsg}</span>
           <button
             onClick={() => setToastMsg(null)}
@@ -246,8 +246,8 @@ export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   key={t}
                   onClick={() => setFilterTrack(t)}
                   className={`px-2.5 py-1 text-xs rounded-lg border transition cursor-pointer ${filterTrack === t
-                      ? "bg-[#fcd386] text-[#1d1d1f] font-medium border-[#fcd386]"
-                      : "border-[#4d4d4d] text-[#86868b] hover:border-[#fcd386]"
+                      ? "bg-primary text-canvas font-medium border-primary"
+                      : "border-outline text-muted hover:border-primary"
                     }`}
                 >
                   {t}
@@ -269,12 +269,12 @@ export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   >
                     <div className="space-y-1.5 flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs text-[#86868b]">#{p.id}</span>
-                        <span className="font-medium text-[#f2e7d5] truncate text-sm">
+                        <span className="font-mono text-xs text-muted">#{p.id}</span>
+                        <span className="font-medium text-heading truncate text-sm">
                           {p.title}
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#86868b]">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                         <Tag>{p.track}</Tag>
                         <span>Authors: {p.authors}</span>
                       </div>
@@ -312,15 +312,15 @@ export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
             action={<Tag dark>{selectedPaper.assignedReviewers.length}/3 Assigned</Tag>}
           >
             <div className="mb-4 pb-3 border-b border-white/10">
-              <div className="text-sm font-semibold text-[#f2e7d5]">{selectedPaper.title}</div>
-              <div className="text-xs text-[#86868b] mt-1">
-                Track: <span className="text-[#f2e7d5]">{selectedPaper.track}</span> · Authors:{" "}
+              <div className="text-sm font-semibold text-heading">{selectedPaper.title}</div>
+              <div className="text-xs text-muted mt-1">
+                Track: <span className="text-heading">{selectedPaper.track}</span> · Authors:{" "}
                 {selectedPaper.authors}
               </div>
             </div>
 
             {/* System Suggestion Notice (CS 353 PDF: 1.d.ii) */}
-            <div className="p-3 rounded-xl bg-[#fcd386]/10 border border-[#fcd386]/25 text-xs text-[#fcd386] mb-4 flex items-center gap-2">
+            <div className="p-3 rounded-xl bg-primary/10 border border-primary/25 text-xs text-primary mb-4 flex items-center gap-2">
               <span>💡</span>
               <span>
                 System Recommendation: Prioritizing reviewers who submitted <strong>Eager</strong> and <strong>Willing</strong> bids first.
@@ -365,31 +365,31 @@ export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   <div
                     key={rev.name}
                     className={`p-3 rounded-xl border transition ${isAssigned
-                        ? "border-[#fcd386]/40 bg-[#fcd386]/5"
+                        ? "border-primary/40 bg-primary/5"
                         : isBlocked
                           ? "border-white/5 bg-white/[0.01] opacity-75"
                           : isEager
-                          ? "border-[#fcd386]/30 bg-[#fcd386]/[0.03]"
+                          ? "border-primary/30 bg-primary/[0.03]"
                           : "border-white/10 bg-white/[0.02]"
                       }`}
                   >
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div>
-                        <div className="text-sm font-medium text-[#f2e7d5] flex items-center gap-1.5 flex-wrap">
+                        <div className="text-sm font-medium text-heading flex items-center gap-1.5 flex-wrap">
                           {rev.name}
                           {isAssigned && <Tag dark>Assigned</Tag>}
                           {isEager && (
-                            <span className="text-[10px] px-2 py-0.5 rounded bg-[#fcd386]/20 text-[#fcd386] font-semibold border border-[#fcd386]/30">
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-primary/20 text-primary font-semibold border border-primary/30">
                               ★ Suggested: Eager
                             </span>
                           )}
                           {isWilling && (
-                            <span className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-[#f2e7d5] font-semibold border border-white/20">
+                            <span className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-heading font-semibold border border-white/20">
                               ✓ Suggested: Willing
                             </span>
                           )}
                         </div>
-                        <div className="text-xs text-[#86868b]">{rev.inst}</div>
+                        <div className="text-xs text-muted">{rev.inst}</div>
                       </div>
 
                       {/* Action Button */}
@@ -398,7 +398,7 @@ export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                       ) : isBlocked ? (
                         <button
                           disabled
-                          className="px-3 py-1.5 text-xs rounded-xl border border-white/10 text-[#86868b] opacity-50 cursor-not-allowed"
+                          className="px-3 py-1.5 text-xs rounded-xl border border-white/10 text-muted opacity-50 cursor-not-allowed"
                         >
                           Blocked
                         </button>
@@ -412,13 +412,13 @@ export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                     {/* Metadata: Bid, Workload & COI */}
                     <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-white/5">
                       <div>
-                        <span className="text-[#86868b]">Bid: </span>
+                        <span className="text-muted">Bid: </span>
                         <Tag dark={bid === "Eager"}>{bid}</Tag>
                       </div>
                       <div className="text-right">
-                        <span className="text-[#86868b]">Load: </span>
+                        <span className="text-muted">Load: </span>
                         <span
-                          className={`font-mono font-medium ${isAtCap ? "text-[#fcd386]" : "text-[#f2e7d5]"}`}
+                          className={`font-mono font-medium ${isAtCap ? "text-primary" : "text-heading"}`}
                         >
                           {rev.workload}/{rev.max}
                         </span>
@@ -436,7 +436,7 @@ export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                         <span>{coiReason}</span>
                       </div>
                     ) : isAtCap && !isAssigned ? (
-                      <div className="mt-2 text-[11px] text-[#86868b] bg-white/5 p-1.5 rounded-lg">
+                      <div className="mt-2 text-[11px] text-muted bg-white/5 p-1.5 rounded-lg">
                         Reviewer workload capacity limit reached (6/6).
                       </div>
                     ) : null}
