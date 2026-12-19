@@ -6,3 +6,4 @@ export { paperApi } from "@/api/paperApi";
 export { chairApi } from "@/api/chairApi";
 export { reviewerApi } from "@/api/reviewerApi";
 export { sponsorshipApi } from "@/api/sponsorshipApi";
+export { assignmentApi, resolveConference } from "@/api/assignmentApi";

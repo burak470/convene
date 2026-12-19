@@ -1,221 +1,210 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Btn, Tag, Card, Stat, Bar } from "@/components/ui";
+import { assignmentApi, resolveConference } from "@/api/assignmentApi";
+import type {
+  AssignmentBoardDto,
+  CommitteeMemberDto,
+  ReviewerCandidateDto,
+} from "@/types/assignment";
 
-export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) => {
-  const [papers, setPapers] = useState([
-    {
-      id: 1,
-      title: "Adaptive Indexing for Streaming Data",
-      track: "Storage Systems",
-      authors: "E. Ceran, A. Gül",
-      assignedReviewers: ["Dr. Ahmet Yılmaz", "Prof. Wei Chen"],
-      bids: {
-        "Dr. Ahmet Yılmaz": "Eager",
-        "Prof. Wei Chen": "Eager",
-        "Dr. Marco Rossi": "Willing",
-        "Dr. Deniz Demir": "Eager",
-        "Dr. Elif Kaya": "No",
-        "Dr. Ayşe Aksoy": "Willing",
-      } as Record<string, string>,
-      cois: {
-        "Dr. Elif Kaya": "Co-Author on 2024 Paper",
-      } as Record<string, string>,
-    },
-    {
-      id: 2,
-      title: "Learned Cardinality Estimation at Scale",
-      track: "Query Processing",
-      authors: "D. Sönmez, B. Oral",
-      assignedReviewers: ["Dr. Marco Rossi"],
-      bids: {
-        "Dr. Marco Rossi": "Eager",
-        "Dr. Deniz Demir": "Eager",
-        "Dr. Ahmet Yılmaz": "Willing",
-        "Prof. Wei Chen": "No",
-        "Dr. Elif Kaya": "Willing",
-        "Dr. Ayşe Aksoy": "No",
-      } as Record<string, string>,
-      cois: {
-        "Dr. Ahmet Yılmaz": "Same Institution (Bilkent University)",
-      } as Record<string, string>,
-    },
-    {
-      id: 3,
-      title: "Graph Pattern Mining on Distributed Stores",
-      track: "Data Mining",
-      authors: "S. Öz, M. Tan",
-      assignedReviewers: [] as string[],
-      bids: {
-        "Dr. Elif Kaya": "Eager",
-        "Dr. Deniz Demir": "Willing",
-        "Prof. Wei Chen": "Willing",
-        "Dr. Marco Rossi": "No",
-        "Dr. Ahmet Yılmaz": "No Bid",
-        "Dr. Ayşe Aksoy": "No",
-      } as Record<string, string>,
-      cois: {
-        "Dr. Deniz Demir": "Institutional Collaboration",
-      } as Record<string, string>,
-    },
-    {
-      id: 4,
-      title: "Transactional Memory in Column Stores",
-      track: "Storage Systems",
-      authors: "K. Lindholm, J. Doe",
-      assignedReviewers: ["Dr. Marco Rossi", "Dr. Deniz Demir", "Prof. Wei Chen"],
-      bids: {
-        "Dr. Marco Rossi": "Willing",
-        "Dr. Deniz Demir": "Willing",
-        "Prof. Wei Chen": "Willing",
-        "Dr. Ahmet Yılmaz": "No",
-        "Dr. Elif Kaya": "No Bid",
-        "Dr. Ayşe Aksoy": "No",
-      } as Record<string, string>,
-      cois: {} as Record<string, string>,
-    },
-    {
-      id: 5,
-      title: "Vector Search with Graph Indexes in High Dimensions",
-      track: "Data Mining",
-      authors: "R. Martinez, P. Kumar",
-      assignedReviewers: ["Dr. Elif Kaya"],
-      bids: {
-        "Dr. Elif Kaya": "Eager",
-        "Dr. Marco Rossi": "Eager",
-        "Dr. Ahmet Yılmaz": "Willing",
-        "Prof. Wei Chen": "Willing",
-        "Dr. Deniz Demir": "No",
-        "Dr. Ayşe Aksoy": "No",
-      } as Record<string, string>,
-      cois: {} as Record<string, string>,
-    },
-  ]);
+const BID_LABELS: Record<string, string> = {
+  EAGER: "Eager",
+  WILLING: "Willing",
+  NOT_WILLING: "Not Willing",
+};
 
-  const [reviewers, setReviewers] = useState([
-    {
-      name: "Dr. Ahmet Yılmaz",
-      inst: "Bilkent University",
-      expertise: "Storage Systems, Indexes",
-      workload: 4,
-      max: 6,
-    },
-    {
-      name: "Prof. Wei Chen",
-      inst: "Tsinghua University",
-      expertise: "Distributed DBs, Cloud",
-      workload: 4,
-      max: 6,
-    },
-    {
-      name: "Dr. Marco Rossi",
-      inst: "ETH Zurich",
-      expertise: "Query Optimization, HTM",
-      workload: 3,
-      max: 6,
-    },
-    {
-      name: "Dr. Elif Kaya",
-      inst: "METU",
-      expertise: "Graph Mining, Big Data",
-      workload: 5,
-      max: 6,
-    },
-    {
-      name: "Dr. Deniz Demir",
-      inst: "Stanford University",
-      expertise: "Vector Search, ML Systems",
-      workload: 2,
-      max: 6,
-    },
-    {
-      name: "Dr. Ayşe Aksoy",
-      inst: "Boğaziçi University",
-      expertise: "Security, Privacy",
-      workload: 6,
-      max: 6,
-    },
-  ]);
+const CONFLICT_LABELS: Record<string, string> = {
+  OWN_PAPER: "Own Paper",
+  DECLARED: "Declared COI",
+  COAUTHOR: "Co-Author COI",
+};
 
-  const [selectedPaperId, setSelectedPaperId] = useState<number>(1);
-  const [filterTrack, setFilterTrack] = useState<string>("All");
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
+const displayName = (r: { title: string | null; firstName: string; lastName: string }) =>
+  `${r.title ? `${r.title} ` : ""}${r.firstName} ${r.lastName}`;
 
-  const showToast = (msg: string) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3500);
+type Toast = { kind: "ok" | "error"; text: string } | null;
+
+// Keyed by conference so switching conferences starts from a fresh state.
+export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) => (
+  <AssignPage key={conference} conference={conference} />
+);
+
+const AssignPage = ({ conference }: { conference: string }) => {
+  const [conferenceId, setConferenceId] = useState<number | null>(null);
+  const [board, setBoard] = useState<AssignmentBoardDto | null>(null);
+  // Candidates are stored with the paper they belong to, so a stale list is never shown
+  const [candidateState, setCandidateState] = useState<{ paperId: number; list: ReviewerCandidateDto[] } | null>(null);
+  const [committee, setCommittee] = useState<CommitteeMemberDto[]>([]);
+  const [selectedPaperId, setSelectedPaperId] = useState<number | null>(null);
+  const [filterTrackId, setFilterTrackId] = useState<number | null>(null);
+  const [showCommittee, setShowCommittee] = useState(false);
+  const [newMemberEmail, setNewMemberEmail] = useState("");
+  const [busyReviewer, setBusyReviewer] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [toast, setToast] = useState<Toast>(null);
+
+  const showToast = (kind: "ok" | "error", text: string) => {
+    setToast({ kind, text });
+    setTimeout(() => setToast(null), 4500);
   };
 
-  const selectedPaper = papers.find((p) => p.id === selectedPaperId) || papers[0];
+  const reloadBoard = useCallback(async (cid: number) => {
+    const data = await assignmentApi.getAssignmentBoard(cid);
+    setBoard(data);
+    return data;
+  }, []);
 
-  const handleAssign = (reviewerName: string) => {
-    if (selectedPaper.assignedReviewers.includes(reviewerName)) return;
+  // Load the chair's conference, then the assignment board and committee
+  useEffect(() => {
+    let cancelled = false;
 
-    if (selectedPaper.assignedReviewers.length >= 3) {
-      showToast(`Notice: "${selectedPaper.title}" already has all 3 required reviewers.`);
-      return;
-    }
+    assignmentApi
+      .listChairConferences()
+      .then(async (list) => {
+        const conf = resolveConference(conference, list);
+        if (!conf) throw new Error(`You are not the chair of ${conference}.`);
+        const [data, members] = await Promise.all([
+          assignmentApi.getAssignmentBoard(conf.conferenceId),
+          assignmentApi.listCommittee(conf.conferenceId),
+        ]);
+        if (cancelled) return;
+        setConferenceId(conf.conferenceId);
+        setBoard(data);
+        setCommittee(members);
+        setSelectedPaperId(data.papers[0]?.paperId ?? null);
+      })
+      .catch((err: Error) => {
+        if (!cancelled) setLoadError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
-    const coi = selectedPaper.cois[reviewerName];
-    if (coi) {
-      showToast(`Cannot Assign: ${reviewerName} has a Conflict of Interest (${coi}).`);
-      return;
-    }
+    return () => {
+      cancelled = true;
+    };
+  }, [conference]);
 
-    const rev = reviewers.find((r) => r.name === reviewerName);
-    if (rev && rev.workload >= rev.max) {
-      showToast(`Cannot Assign: ${reviewerName} is at capacity (${rev.max}/${rev.max} papers).`);
-      return;
-    }
+  // Load the reviewer candidates of the selected paper
+  useEffect(() => {
+    if (selectedPaperId === null) return;
+    let cancelled = false;
+    assignmentApi
+      .listCandidates(selectedPaperId)
+      .then((list) => {
+        if (!cancelled) setCandidateState({ paperId: selectedPaperId, list });
+      })
+      .catch((err: Error) => {
+        if (!cancelled) showToast("error", err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedPaperId]);
 
-    setPapers((prev) =>
-      prev.map((p) =>
-        p.id === selectedPaper.id
-          ? { ...p, assignedReviewers: [...p.assignedReviewers, reviewerName] }
-          : p,
-      ),
-    );
+  const selectedPaper = board?.papers.find((p) => p.paperId === selectedPaperId) ?? null;
+  const candidates =
+    candidateState && candidateState.paperId === selectedPaperId ? candidateState.list : [];
 
-    setReviewers((prev) =>
-      prev.map((r) => (r.name === reviewerName ? { ...r, workload: r.workload + 1 } : r)),
-    );
-
-    showToast(`Assigned ${reviewerName} to "${selectedPaper.title}".`);
+  const setCandidates = (list: ReviewerCandidateDto[]) => {
+    if (selectedPaperId !== null) setCandidateState({ paperId: selectedPaperId, list });
   };
 
-  const handleUnassign = (reviewerName: string) => {
-    setPapers((prev) =>
-      prev.map((p) =>
-        p.id === selectedPaper.id
-          ? {
-            ...p,
-            assignedReviewers: p.assignedReviewers.filter((name) => name !== reviewerName),
-          }
-          : p,
-      ),
-    );
-
-    setReviewers((prev) =>
-      prev.map((r) =>
-        r.name === reviewerName && r.workload > 0 ? { ...r, workload: r.workload - 1 } : r,
-      ),
-    );
-
-    showToast(`Removed ${reviewerName} from "${selectedPaper.title}".`);
+  const refreshAfterChange = async (list: ReviewerCandidateDto[]) => {
+    setCandidates(list);
+    if (conferenceId !== null) {
+      await reloadBoard(conferenceId);
+      setCommittee(await assignmentApi.listCommittee(conferenceId));
+    }
   };
+
+  const handleAssign = async (rev: ReviewerCandidateDto) => {
+    if (!selectedPaper) return;
+    if (selectedPaper.assignedReviewers >= selectedPaper.requiredReviewers) {
+      showToast(
+        "error",
+        `"${selectedPaper.title}" already has all ${selectedPaper.requiredReviewers} required reviewers.`,
+      );
+      return;
+    }
+    setBusyReviewer(rev.reviewerId);
+    try {
+      const list = await assignmentApi.assignReviewer(selectedPaper.paperId, rev.reviewerId);
+      await refreshAfterChange(list);
+      showToast("ok", `Assigned ${displayName(rev)} to "${selectedPaper.title}".`);
+    } catch (err) {
+      showToast("error", (err as Error).message);
+    } finally {
+      setBusyReviewer(null);
+    }
+  };
+
+  const handleUnassign = async (rev: ReviewerCandidateDto) => {
+    if (!selectedPaper) return;
+    setBusyReviewer(rev.reviewerId);
+    try {
+      const list = await assignmentApi.unassignReviewer(selectedPaper.paperId, rev.reviewerId);
+      await refreshAfterChange(list);
+      showToast("ok", `Removed ${displayName(rev)} from "${selectedPaper.title}".`);
+    } catch (err) {
+      showToast("error", (err as Error).message);
+    } finally {
+      setBusyReviewer(null);
+    }
+  };
+
+  const handleAddMember = async () => {
+    if (conferenceId === null || !newMemberEmail.trim()) return;
+    try {
+      setCommittee(await assignmentApi.addCommitteeMember(conferenceId, newMemberEmail.trim()));
+      setNewMemberEmail("");
+      showToast("ok", `${newMemberEmail.trim()} joined the program committee.`);
+      if (selectedPaperId !== null) setCandidates(await assignmentApi.listCandidates(selectedPaperId));
+    } catch (err) {
+      showToast("error", (err as Error).message);
+    }
+  };
+
+  const handleRemoveMember = async (member: CommitteeMemberDto) => {
+    if (conferenceId === null) return;
+    try {
+      setCommittee(await assignmentApi.removeCommitteeMember(conferenceId, member.reviewerId));
+      showToast("ok", `${displayName(member)} left the program committee.`);
+      if (selectedPaperId !== null) setCandidates(await assignmentApi.listCandidates(selectedPaperId));
+    } catch (err) {
+      showToast("error", (err as Error).message);
+    }
+  };
+
+  if (loading) {
+    return <div className="text-sm text-[#86868b] p-6">Loading paper assignments for {conference}…</div>;
+  }
+
+  if (loadError || !board) {
+    return (
+      <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-sm text-[#86868b]">
+        <div className="text-[#f2e7d5] font-medium mb-1">Paper assignment is not available</div>
+        {loadError ?? "No data."}
+      </div>
+    );
+  }
 
   const filteredPapers =
-    filterTrack === "All" ? papers : papers.filter((p) => p.track === filterTrack);
+    filterTrackId === null ? board.papers : board.papers.filter((p) => p.trackId === filterTrackId);
 
   return (
     <div className="space-y-6">
       {/* Toast Alert */}
-      {toastMsg && (
-        <div className="p-4 rounded-xl border border-[#fcd386]/30 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between">
-          <span>{toastMsg}</span>
-          <button
-            onClick={() => setToastMsg(null)}
-            className="cursor-pointer font-bold ml-4 hover:opacity-80"
-          >
+      {toast && (
+        <div
+          className={`p-4 rounded-xl border text-xs flex items-center justify-between ${toast.kind === "ok"
+              ? "border-[#fcd386]/30 bg-[#fcd386]/10 text-[#fcd386]"
+              : "border-rose-500/40 bg-rose-500/10 text-rose-200"
+            }`}
+        >
+          <span>{toast.text}</span>
+          <button onClick={() => setToast(null)} className="cursor-pointer font-bold ml-4 hover:opacity-80">
             ✕
           </button>
         </div>
@@ -223,78 +212,148 @@ export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
 
       {/* Top Stats */}
       <div className="grid sm:grid-cols-3 gap-4">
-        <Stat k="Submissions" v={`${papers.length}`} s={conference} />
+        <Stat k="Submissions" v={`${board.stats.totalSubmissions}`} s={board.conferenceName} />
         <Stat
-          k="Fully Assigned (3/3)"
-          v={`${papers.filter((p) => p.assignedReviewers.length >= 3).length}`}
+          k={`Fully Assigned (${board.stats.requiredReviewers}/${board.stats.requiredReviewers})`}
+          v={`${board.stats.fullyAssigned}`}
           s="Ready for evaluation"
         />
-        <Stat
-          k="Pending Reviewers"
-          v={`${papers.filter((p) => p.assignedReviewers.length < 3).length}`}
-          s="Needs assignment"
-        />
+        <Stat k="Pending Reviewers" v={`${board.stats.pendingReviewers}`} s="Needs assignment" />
       </div>
+
+      {/* Program Committee (Serves_On) */}
+      <Card
+        title={`Program Committee · ${committee.length} Members`}
+        action={
+          <Btn onClick={() => setShowCommittee((v) => !v)}>{showCommittee ? "Hide" : "Manage"}</Btn>
+        }
+      >
+        {!showCommittee ? (
+          <div className="flex flex-wrap gap-1.5">
+            {committee.map((m) => (
+              <Tag key={m.reviewerId}>
+                {displayName(m)} · {m.assignedCount}/{m.workloadCap}
+              </Tag>
+            ))}
+            {committee.length === 0 && (
+              <span className="text-xs text-[#e35d5b] italic">
+                No reviewers on the committee yet. Add members to open bidding.
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <form
+              className="flex flex-col sm:flex-row gap-2"
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                void handleAddMember();
+              }}
+            >
+              <input
+                type="email"
+                value={newMemberEmail}
+                onChange={(ev) => setNewMemberEmail(ev.target.value)}
+                placeholder="Registered user's e-mail, e.g. elif.kaya@demo.convene.org"
+                className="flex-1 rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-sm outline-none focus:border-[#f2e7d5]"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 text-sm rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90 cursor-pointer"
+              >
+                + Add to Committee
+              </button>
+            </form>
+            <div className="divide-y divide-white/10">
+              {committee.map((m) => (
+                <div key={m.reviewerId} className="py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+                  <div className="min-w-0">
+                    <div className="text-sm text-[#f2e7d5]">
+                      {displayName(m)} <span className="text-xs text-[#86868b]">· {m.affiliation ?? "—"}</span>
+                    </div>
+                    <div className="text-xs text-[#86868b] truncate">
+                      {m.email} · Expertise: {m.expertise ?? "—"}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 text-xs shrink-0">
+                    <span className="text-[#86868b]">{m.bidCount} bids</span>
+                    <span className="font-mono text-[#f2e7d5]">
+                      Load {m.assignedCount}/{m.workloadCap}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveMember(m)}
+                      className="px-2.5 py-1 rounded-lg border border-white/10 text-[#86868b] hover:border-rose-500/50 hover:text-rose-200 cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </Card>
 
       <div className="grid lg:grid-cols-12 gap-6">
         {/* Left: Paper Submissions Table */}
         <div className="lg:col-span-7 space-y-4">
           <Card title="Papers Requiring Reviewer Assignment">
             <div className="flex gap-1.5 mb-4 overflow-x-auto pb-1">
-              {["All", "Storage Systems", "Query Processing", "Data Mining"].map((t) => (
+              {[{ trackId: null as number | null, name: "All" }, ...board.tracks].map((t) => (
                 <button
-                  key={t}
-                  onClick={() => setFilterTrack(t)}
-                  className={`px-2.5 py-1 text-xs rounded-lg border transition cursor-pointer ${filterTrack === t
+                  key={t.trackId ?? "all"}
+                  onClick={() => setFilterTrackId(t.trackId)}
+                  className={`px-2.5 py-1 text-xs rounded-lg border transition cursor-pointer whitespace-nowrap ${filterTrackId === t.trackId
                       ? "bg-[#fcd386] text-[#1d1d1f] font-medium border-[#fcd386]"
                       : "border-[#4d4d4d] text-[#86868b] hover:border-[#fcd386]"
                     }`}
                 >
-                  {t}
+                  {t.name}
                 </button>
               ))}
             </div>
 
+            {filteredPapers.length === 0 && (
+              <div className="text-sm text-[#86868b] py-6 text-center">No papers in this track.</div>
+            )}
+
             <div className="divide-y divide-white/10">
               {filteredPapers.map((p) => {
-                const isSelected = p.id === selectedPaper.id;
-                const complete = p.assignedReviewers.length >= 3;
+                const isSelected = p.paperId === selectedPaperId;
+                const complete = p.assignedReviewers >= p.requiredReviewers;
                 return (
                   <div
-                    key={p.id}
-                    className={`py-3.5 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isSelected
-                        ? "bg-white/[0.04] -mx-5 px-5 rounded-xl border border-white/10"
-                        : ""
+                    key={p.paperId}
+                    className={`py-3.5 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isSelected ? "bg-white/[0.04] -mx-5 px-5 rounded-xl border border-white/10" : ""
                       }`}
                   >
                     <div className="space-y-1.5 flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs text-[#86868b]">#{p.id}</span>
-                        <span className="font-medium text-[#f2e7d5] truncate text-sm">
-                          {p.title}
-                        </span>
+                        <span className="font-mono text-xs text-[#86868b]">#{p.paperId}</span>
+                        <span className="font-medium text-[#f2e7d5] truncate text-sm">{p.title}</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-[#86868b]">
-                        <Tag>{p.track}</Tag>
-                        <span>Authors: {p.authors}</span>
+                        <Tag>{p.trackName}</Tag>
+                        <span>Authors: {p.authors ?? "—"}</span>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        {p.assignedReviewers.map((rev) => (
+                        {p.assignedReviewerNames.map((rev) => (
                           <Tag key={rev} dark>
                             {rev.split(" ").slice(-1)[0]}
                           </Tag>
                         ))}
-                        {p.assignedReviewers.length === 0 && (
-                          <span className="text-xs text-[#e35d5b] italic">
-                            No reviewers assigned
-                          </span>
+                        {p.assignedReviewerNames.length === 0 && (
+                          <span className="text-xs text-[#e35d5b] italic">No reviewers assigned</span>
                         )}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2.5 shrink-0">
-                      <Tag dark={complete}>{p.assignedReviewers.length}/3 Assigned</Tag>
-                      <Btn solid={isSelected} onClick={() => setSelectedPaperId(p.id)}>
+                      <Tag dark={complete}>
+                        {p.assignedReviewers}/{p.requiredReviewers} Assigned
+                      </Tag>
+                      <Btn solid={isSelected} onClick={() => setSelectedPaperId(p.paperId)}>
                         {isSelected ? "Assigning →" : "Assign"}
                       </Btn>
                     </div>
@@ -307,144 +366,146 @@ export const Assign = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
 
         {/* Right: Focused Reviewer Assignment Tool */}
         <div className="lg:col-span-5 space-y-6">
-          <Card
-            title={`Assign Reviewers · Paper #${selectedPaper.id}`}
-            action={<Tag dark>{selectedPaper.assignedReviewers.length}/3 Assigned</Tag>}
-          >
-            <div className="mb-4 pb-3 border-b border-white/10">
-              <div className="text-sm font-semibold text-[#f2e7d5]">{selectedPaper.title}</div>
-              <div className="text-xs text-[#86868b] mt-1">
-                Track: <span className="text-[#f2e7d5]">{selectedPaper.track}</span> · Authors:{" "}
-                {selectedPaper.authors}
+          {selectedPaper ? (
+            <Card
+              title={`Assign Reviewers · Paper #${selectedPaper.paperId}`}
+              action={
+                <Tag dark>
+                  {selectedPaper.assignedReviewers}/{selectedPaper.requiredReviewers} Assigned
+                </Tag>
+              }
+            >
+              <div className="mb-4 pb-3 border-b border-white/10">
+                <div className="text-sm font-semibold text-[#f2e7d5]">{selectedPaper.title}</div>
+                <div className="text-xs text-[#86868b] mt-1">
+                  Track: <span className="text-[#f2e7d5]">{selectedPaper.trackName}</span> · Authors:{" "}
+                  {selectedPaper.authors ?? "—"}
+                </div>
               </div>
-            </div>
 
-            {/* System Suggestion Notice (CS 353 PDF: 1.d.ii) */}
-            <div className="p-3 rounded-xl bg-[#fcd386]/10 border border-[#fcd386]/25 text-xs text-[#fcd386] mb-4 flex items-center gap-2">
-              <span>💡</span>
-              <span>
-                System Recommendation: Prioritizing reviewers who submitted <strong>Eager</strong> and <strong>Willing</strong> bids first.
-              </span>
-            </div>
+              <div className="p-3 rounded-xl bg-[#fcd386]/10 border border-[#fcd386]/25 text-xs text-[#fcd386] mb-4 flex items-center gap-2">
+                <span>💡</span>
+                <span>
+                  System Recommendation: reviewers who bid <strong>Eager</strong> or <strong>Willing</strong>,
+                  have no conflict and are under the workload limit are suggested first.
+                </span>
+              </div>
 
-            <div className="space-y-3">
-              {[...reviewers]
-                .sort((a, b) => {
-                  const isAssignedA = selectedPaper.assignedReviewers.includes(a.name);
-                  const isAssignedB = selectedPaper.assignedReviewers.includes(b.name);
-                  if (isAssignedA && !isAssignedB) return -1;
-                  if (!isAssignedA && isAssignedB) return 1;
+              {candidates.length === 0 && (
+                <div className="text-xs text-[#86868b] py-4 text-center">
+                  No program committee members yet.
+                </div>
+              )}
 
-                  const coiA = !!selectedPaper.cois[a.name];
-                  const coiB = !!selectedPaper.cois[b.name];
-                  if (!coiA && coiB) return -1;
-                  if (coiA && !coiB) return 1;
+              <div className="space-y-3">
+                {candidates.map((rev) => {
+                  const isAssigned = rev.assigned;
+                  const isAtCap = rev.assignedCount >= rev.workloadCap;
+                  const isBlocked = !isAssigned && (!!rev.conflictType || isAtCap);
+                  const bid = rev.bidLevel ? BID_LABELS[rev.bidLevel] : "No Bid";
+                  const isEager = rev.suggested && rev.bidLevel === "EAGER";
+                  const isWilling = rev.suggested && rev.bidLevel === "WILLING";
+                  const busy = busyReviewer === rev.reviewerId;
 
-                  const bidA = selectedPaper.bids[a.name] || "No Bid";
-                  const bidB = selectedPaper.bids[b.name] || "No Bid";
-
-                  const scoreMap: Record<string, number> = {
-                    Eager: 4,
-                    Willing: 3,
-                    "No Bid": 2,
-                    "Not Willing": 1,
-                    No: 1,
-                  };
-                  return (scoreMap[bidB] || 0) - (scoreMap[bidA] || 0);
-                })
-                .map((rev) => {
-                const isAssigned = selectedPaper.assignedReviewers.includes(rev.name);
-                const coiReason = selectedPaper.cois[rev.name];
-                const bid = selectedPaper.bids[rev.name] || "No Bid";
-                const isAtCap = rev.workload >= rev.max;
-                const isBlocked = !!coiReason || (isAtCap && !isAssigned);
-                const isEager = bid === "Eager" && !isBlocked && !isAssigned;
-                const isWilling = bid === "Willing" && !isBlocked && !isAssigned;
-
-                return (
-                  <div
-                    key={rev.name}
-                    className={`p-3 rounded-xl border transition ${isAssigned
-                        ? "border-[#fcd386]/40 bg-[#fcd386]/5"
-                        : isBlocked
-                          ? "border-white/5 bg-white/[0.01] opacity-75"
-                          : isEager
-                          ? "border-[#fcd386]/30 bg-[#fcd386]/[0.03]"
-                          : "border-white/10 bg-white/[0.02]"
-                      }`}
-                  >
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <div>
-                        <div className="text-sm font-medium text-[#f2e7d5] flex items-center gap-1.5 flex-wrap">
-                          {rev.name}
-                          {isAssigned && <Tag dark>Assigned</Tag>}
-                          {isEager && (
-                            <span className="text-[10px] px-2 py-0.5 rounded bg-[#fcd386]/20 text-[#fcd386] font-semibold border border-[#fcd386]/30">
-                              ★ Suggested: Eager
-                            </span>
-                          )}
-                          {isWilling && (
-                            <span className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-[#f2e7d5] font-semibold border border-white/20">
-                              ✓ Suggested: Willing
-                            </span>
+                  return (
+                    <div
+                      key={rev.reviewerId}
+                      className={`p-3 rounded-xl border transition ${isAssigned
+                          ? "border-[#fcd386]/40 bg-[#fcd386]/5"
+                          : isBlocked
+                            ? "border-white/5 bg-white/[0.01] opacity-75"
+                            : isEager
+                              ? "border-[#fcd386]/30 bg-[#fcd386]/[0.03]"
+                              : "border-white/10 bg-white/[0.02]"
+                        }`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div>
+                          <div className="text-sm font-medium text-[#f2e7d5] flex items-center gap-1.5 flex-wrap">
+                            {displayName(rev)}
+                            {isAssigned && <Tag dark>Assigned</Tag>}
+                            {isEager && (
+                              <span className="text-[10px] px-2 py-0.5 rounded bg-[#fcd386]/20 text-[#fcd386] font-semibold border border-[#fcd386]/30">
+                                ★ Suggested: Eager
+                              </span>
+                            )}
+                            {isWilling && (
+                              <span className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-[#f2e7d5] font-semibold border border-white/20">
+                                ✓ Suggested: Willing
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-[#86868b]">{rev.affiliation ?? "—"}</div>
+                          {rev.expertise && (
+                            <div className="text-[11px] text-[#86868b]/80 mt-0.5">Expertise: {rev.expertise}</div>
                           )}
                         </div>
-                        <div className="text-xs text-[#86868b]">{rev.inst}</div>
+
+                        {/* Action Button */}
+                        {isAssigned ? (
+                          rev.reviewSubmitted ? (
+                            <button
+                              disabled
+                              className="px-3 py-1.5 text-xs rounded-xl border border-white/10 text-[#86868b] opacity-60 cursor-not-allowed"
+                            >
+                              Reviewed
+                            </button>
+                          ) : (
+                            <Btn onClick={() => handleUnassign(rev)}>{busy ? "…" : "Remove"}</Btn>
+                          )
+                        ) : isBlocked ? (
+                          <button
+                            disabled
+                            className="px-3 py-1.5 text-xs rounded-xl border border-white/10 text-[#86868b] opacity-50 cursor-not-allowed"
+                          >
+                            Blocked
+                          </button>
+                        ) : (
+                          <Btn solid onClick={() => handleAssign(rev)}>
+                            {busy ? "…" : "+ Assign"}
+                          </Btn>
+                        )}
                       </div>
 
-                      {/* Action Button */}
-                      {isAssigned ? (
-                        <Btn onClick={() => handleUnassign(rev.name)}>Remove</Btn>
-                      ) : isBlocked ? (
-                        <button
-                          disabled
-                          className="px-3 py-1.5 text-xs rounded-xl border border-white/10 text-[#86868b] opacity-50 cursor-not-allowed"
-                        >
-                          Blocked
-                        </button>
-                      ) : (
-                        <Btn solid onClick={() => handleAssign(rev.name)}>
-                          + Assign
-                        </Btn>
-                      )}
+                      {/* Metadata: Bid, Workload & COI */}
+                      <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-white/5">
+                        <div>
+                          <span className="text-[#86868b]">Bid: </span>
+                          <Tag dark={rev.bidLevel === "EAGER"}>{bid}</Tag>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[#86868b]">Load: </span>
+                          <span className={`font-mono font-medium ${isAtCap ? "text-[#fcd386]" : "text-[#f2e7d5]"}`}>
+                            {rev.assignedCount}/{rev.workloadCap}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="mt-2">
+                        <Bar pct={Math.min(100, (rev.assignedCount / rev.workloadCap) * 100)} />
+                      </div>
+
+                      {/* COI Warning */}
+                      {rev.conflictType ? (
+                        <div className="mt-2 text-[11px] text-[#e35d5b] bg-[#e35d5b]/10 p-1.5 rounded-lg flex items-center gap-1.5 font-medium">
+                          <span>⚠ {CONFLICT_LABELS[rev.conflictType]}:</span>
+                          <span>{rev.conflictReason}</span>
+                        </div>
+                      ) : isAtCap && !isAssigned ? (
+                        <div className="mt-2 text-[11px] text-[#86868b] bg-white/5 p-1.5 rounded-lg">
+                          Reviewer workload limit reached ({rev.workloadCap}/{rev.workloadCap}).
+                        </div>
+                      ) : null}
                     </div>
-
-                    {/* Metadata: Bid, Workload & COI */}
-                    <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-white/5">
-                      <div>
-                        <span className="text-[#86868b]">Bid: </span>
-                        <Tag dark={bid === "Eager"}>{bid}</Tag>
-                      </div>
-                      <div className="text-right">
-                        <span className="text-[#86868b]">Load: </span>
-                        <span
-                          className={`font-mono font-medium ${isAtCap ? "text-[#fcd386]" : "text-[#f2e7d5]"}`}
-                        >
-                          {rev.workload}/{rev.max}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-2">
-                      <Bar pct={(rev.workload / rev.max) * 100} />
-                    </div>
-
-                    {/* COI Warning */}
-                    {coiReason ? (
-                      <div className="mt-2 text-[11px] text-[#e35d5b] bg-[#e35d5b]/10 p-1.5 rounded-lg flex items-center gap-1.5 font-medium">
-                        <span>⚠ COI Block:</span>
-                        <span>{coiReason}</span>
-                      </div>
-                    ) : isAtCap && !isAssigned ? (
-                      <div className="mt-2 text-[11px] text-[#86868b] bg-white/5 p-1.5 rounded-lg">
-                        Reviewer workload capacity limit reached (6/6).
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          </Card>
+                  );
+                })}
+              </div>
+            </Card>
+          ) : (
+            <Card title="Assign Reviewers">
+              <div className="text-xs text-[#86868b]">Select a paper to assign reviewers.</div>
+            </Card>
+          )}
         </div>
       </div>
     </div>
