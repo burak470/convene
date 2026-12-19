@@ -3,8 +3,8 @@
 Bu doküman **Frontend (React + TypeScript)** ve **Backend (Java Spring Boot + MySQL)** ekiplerinin birbirini beklemeden paralel çalışabilmesi için ortak sözleşmedir.
 
 - **Base URL:** `http://localhost:8080/api`
-- **Frontend Mock Modu:** `frontend/.env` içinde `VITE_USE_MOCK=true` (varsayılan) iken tüm `frontend/src/api/*.ts` fonksiyonları mock veri döndürür. Backend endpoint'leri hazır oldukça `VITE_USE_MOCK=false` yapılarak canlı API'ye geçilir.
-- **Veritabanı Referansı:** `db/01_schema.sql`, `db/02_views.sql`, `db/03_triggers.sql`
+- **Frontend Mock Modu:** `frontend/.env` içinde `VITE_USE_MOCK=true` (varsayılan) iken kimlik doğrulama, konferans ve admin modülleri dışındaki API servisleri mock veri döndürür. Backend endpoint'leri hazır oldukça `VITE_USE_MOCK=false` yapılarak canlı API'ye geçilir.
+- **Veritabanı Referansı:** `db/01_schema.sql`, `db/02_views.sql`, `db/03_triggers.sql`, `db/04_password_reset.sql`, `db/05_conference_management.sql`
 
 ---
 
@@ -35,6 +35,52 @@ Bu doküman **Frontend (React + TypeScript)** ve **Backend (Java Spring Boot + M
 
 ---
 
+### Shared authentication contract
+
+Authentication always calls Spring Boot, even when feature mocks are enabled.
+Use the shared Axios client with credentials and `X-Requested-With: XMLHttpRequest` on writes.
+Sessions use an HttpOnly cookie with a 30-minute idle timeout. No bearer token is needed.
+`GET /api/auth/me` returns an empty body for a guest. Login and session responses include
+`accountType` and either `user` (with numeric `user_id` and `roles`) or `sponsor` (numeric `sponsor_id` and `name`).
+
+Academic registration returns HTTP 201 and a user with the Author role. Sign in separately.
+Use the following body with a password of 8–128 characters.
+
+```json
+{"name":{"first_name":"Ada","last_name":"Example"},"email":"ada@example.test",
+ "password":"example-only","phone_numbers":["+905550000000"],"affiliation":"Bilkent",
+ "title":"Dr.","address":{"country":"TR","city":"Ankara","zip_code":"06800"}}
+```
+
+Inject `AccessControl` in Spring services. Use `requireRole(Role.Author)`, `requireSponsor()`,
+`requireChair(conferenceId)` or `requireReviewer(conferenceId)` for the verified caller ID.
+Check paper ownership and assignment separately. Admin routes require both the Admin row and
+`User.is_admin`. Sponsor registration belongs to the sponsor module and should use the shared
+`PasswordEncoder`. Sponsor login rejects ambiguous emails.
+
+Academic recovery uses `POST /api/auth/forgot-password` with email, followed by
+`POST /api/auth/reset-password` with token and password. Configure Spring SMTP
+(`SPRING_MAIL_HOST`, port, credentials and TLS as needed), `CONVENE_MAIL_FROM`, and
+`CONVENE_FRONTEND_URL` (default http://localhost:5173). Unconfigured recovery returns 503.
+
+### Local verification (PowerShell from repo root)
+
+Run `docker compose up -d` and wait for MySQL. New volumes load the SQL scripts automatically.
+For an existing database apply each missing migration once, in order. Use MySQL 8.0.23+ (invisible columns).
+
+```powershell
+Get-Content db/04_password_reset.sql | docker compose exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+Get-Content db/05_conference_management.sql | docker compose exec -T mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
+```
+
+Optionally run the same command with `db/dev/seed.sql` on a fresh local database only.
+Use `chair@example.test` or `reviewer@example.test` in academic mode, or `admin@example.test`
+in admin mode. Local fixture password is `Convene-local-2026!`. The seed is never loaded automatically.
+
+Run `.\mvnw.cmd test` then `.\mvnw.cmd spring-boot:run` in backend with JDK 25.
+In frontend run `npm ci` then `npm run dev`. Verify `GET /api/health` returns 34 tables.
+The integration tests run against the configured MySQL database and roll back their writes.
+
 ## 2. Conferences (`/api/conferences`)
 
 | Method | Endpoint | Açıklama | İlgili Tablolar / View'lar |
@@ -46,6 +92,32 @@ Bu doküman **Frontend (React + TypeScript)** ve **Backend (Java Spring Boot + M
 | `GET` | `/api/conferences/{conferenceId}/papers` | Konferansa gönderilen makaleler ve skor özetleri | `Paper`, `Track`, `PaperScoreSummary` (View) |
 
 ---
+
+### Conference workflow
+
+Auth, conference management and admin always use the backend. Academic sessions carry academic
+roles only. Choose Admin at sign-in for administrator permissions. Switch roles in the navbar
+for the seeded chair and reviewer.
+
+1. An admin can create areas. A chair gets options via GET /api/conferences/areas and GET /api/conferences/reviewers.
+2. POST /api/conferences uses future UTC deadlines without an offset. The session identifies
+   the chair. Conference, tracks and committee are committed together. Optional areaId references
+   a research area and reviewerIds references existing reviewers.
+
+```json
+{"name":"Systems 2030","locationCity":"Ankara","locationCountry":"TR",
+ "startDate":"2030-06-01","endDate":"2030-06-03",
+ "submissionDeadline":"2030-02-01T12:00","reviewDeadline":"2030-04-01T12:00",
+ "registrationDeadline":"2030-05-01T12:00","tracks":[{"name":"Storage","description":"Storage engines"}],
+ "reviewerIds":[]}
+```
+
+3. Approve as admin. Only approved conferences before the cutoff appear in OpenConferences.
+   Existing rows remain approved. Check the open list as an author and the committee list as reviewer.
+4. Responses include numeric conferenceId, chairId and tracks[{trackId,name,description,submissions}].
+   Use activeChairId or activeReviewerId from ConferenceContext for API calls.
+5. GET /api/conferences/author?email=... looks up an author by exact registered email.
+   Submission passes conferenceId and trackId to the paper module, which handles PDF storage.
 
 ## 3. Papers — Author (`/api/papers`)
 
@@ -110,9 +182,26 @@ Bu doküman **Frontend (React + TypeScript)** ve **Backend (Java Spring Boot + M
 
 ---
 
+### Administration and statistics
+
+| Method | Endpoint | Behavior |
+|---|---|---|
+| PUT | `/api/admin/users/{id}/roles/{role}` | Grant Chair or Reviewer |
+| GET, POST | `/api/admin/areas` | List activity counts or add an area with name and description |
+| GET | `/api/admin/conferences` | List all conferences and approval status |
+| PATCH | `/api/admin/conferences/{id}` | Set pending status to Approved or Rejected using the status field |
+| GET | `/api/admin/reports/conferences` | Live statistics across all conferences |
+
+The per-conference GET returns live statistics with last-generation metadata. POST inserts or
+refreshes one Report row per conference. Generate twice to verify the same ID. The schema stores
+generation metadata only. Acceptance rate is accepted papers divided by all submissions.
+Workload includes committee members with zero assignments. Turnaround excludes assignments
+with no recorded start time. Author counts include coauthors. Foreign keys protect existing
+reports and conference ownership when deleting users or revoking admin access.
+
 ## Hata Yanıt Formatı
 
-[GlobalExceptionHandler.java](file:///Users/arda/Desktop/convene/backend/src/main/java/com/convene/core/GlobalExceptionHandler.java) üzerinden tüm hataların aşağıdaki JSON formatında dönmesi beklenir:
+[GlobalExceptionHandler.java](../backend/src/main/java/com/convene/core/GlobalExceptionHandler.java) üzerinden tüm hataların aşağıdaki JSON formatında dönmesi beklenir:
 
 ```json
 {

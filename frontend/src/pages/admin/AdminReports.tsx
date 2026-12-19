@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { adminApi } from "@/api/adminApi";
+import type { ConferenceSummaryDTO, ConferenceReport } from "@/types/models";
+import { useState, useEffect } from "react";
 import { Btn, Tag, Card, Stat } from "@/components/ui";
 
 /* =====================================================================
@@ -13,50 +15,67 @@ export const Reports = () => {
   const [selectedConf, setSelectedConf] = useState<string>("All");
   const [activeTab, setActiveTab] = useState<"tracks" | "reviewers" | "authors">("tracks");
 
-  // Track analytics (Submissions & Acceptance Rate per Track - CS 353 3.b.i & 3.b.ii)
-  const trackData = [
-    { track: "Storage Systems", submissions: 68, accepted: 15, rate: 22.1, color: "bg-blue-400" },
-    { track: "Query Processing", submissions: 52, accepted: 16, rate: 30.8, color: "bg-emerald-400" },
-    { track: "Data Mining", submissions: 38, accepted: 9, rate: 23.7, color: "bg-purple-400" },
-    { track: "Distributed Transactions", submissions: 34, accepted: 8, rate: 23.5, color: "bg-amber-400" },
-    { track: "Security & Privacy", submissions: 26, accepted: 9, rate: 34.6, color: "bg-rose-400" },
-  ];
+  const [conferences, setConferences] = useState<ConferenceSummaryDTO[]>([]);
+  const [report, setReport] = useState<ConferenceReport>();
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    adminApi.conferences().then(setConferences).catch(() => setError("Could not load conferences."));
+  }, []);
+  useEffect(() => {
+    let live = true;
+    adminApi.getConferenceReport(selectedConf === "All" ? undefined : Number(selectedConf))
+      .then(data => { if (live) setReport(data); })
+      .catch(() => { if (live) setError("Could not load statistics."); });
+    return () => { live = false; };
+  }, [selectedConf]);
 
-  const totalSubmissions = trackData.reduce((acc, t) => acc + t.submissions, 0); // 218
-  const totalAccepted = trackData.reduce((acc, t) => acc + t.accepted, 0); // 57
-  const overallRate = ((totalAccepted / totalSubmissions) * 100).toFixed(1); // 26.1%
+  async function generate() {
+    setSaving(true);
+    setError("");
+    try {
+      setReport(await adminApi.generateConferenceReport(Number(selectedConf)));
+    } catch {
+      setError("Could not generate the report.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
-  // Reviewer Workload & Average Review Completion Time (CS 353 3.b.iii)
-  const reviewerData = [
-    { name: "Dr. Ahmet Yılmaz", inst: "Bilkent University", assigned: 5, completed: 5, avgDays: "4.2d", status: "At Workload Cap (5/5)", badge: "border-amber-500/30 bg-amber-500/10 text-[#fcd386]" },
-    { name: "Prof. Wei Chen", inst: "Tsinghua University", assigned: 4, completed: 4, avgDays: "3.8d", status: "Balanced (4/5)", badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" },
-    { name: "Dr. Marco Rossi", inst: "ETH Zurich", assigned: 4, completed: 3, avgDays: "5.1d", status: "Balanced (4/5)", badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" },
-    { name: "Dr. Deniz Demir", inst: "Stanford University", assigned: 4, completed: 4, avgDays: "3.5d", status: "Balanced (4/5)", badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" },
-    { name: "Prof. Elif Kaya", inst: "METU", assigned: 3, completed: 3, avgDays: "4.9d", status: "Balanced (3/5)", badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" },
-    { name: "Prof. David DeWitt", inst: "MIT", assigned: 3, completed: 2, avgDays: "6.4d", status: "Pending (2/3)", badge: "border-white/10 bg-white/5 text-[#86868b]" },
-    { name: "Dr. Linda Vance", inst: "CMU", assigned: 2, completed: 1, avgDays: "7.2d", status: "Pending (1/2)", badge: "border-white/10 bg-white/5 text-[#86868b]" },
-  ];
-
-  // Most Active Authors Across Conferences (CS 353 3.b.iv)
-  const authorData = [
-    { rank: 1, name: "Dr. Elena Rostova", inst: "Stanford University", submissions: 8, accepted: 4, rate: "50.0%", venues: ["SIGMOD '26", "VLDB '26", "ICDE '26"] },
-    { rank: 2, name: "Prof. Wei Chen", inst: "Tsinghua University", submissions: 7, accepted: 3, rate: "42.8%", venues: ["SIGMOD '26", "VLDB '26"] },
-    { rank: 3, name: "Dr. Ahmet Yılmaz", inst: "Bilkent University", submissions: 6, accepted: 3, rate: "50.0%", venues: ["SIGMOD '26", "ICDE '26"] },
-    { rank: 4, name: "Dr. Marco Rossi", inst: "ETH Zurich", submissions: 5, accepted: 2, rate: "40.0%", venues: ["VLDB '26", "ICDE '26"] },
-    { rank: 5, name: "Dr. Deniz Demir", inst: "Stanford University", submissions: 5, accepted: 2, rate: "40.0%", venues: ["SIGMOD '26", "VLDB '26"] },
-    { rank: 6, name: "Prof. Elif Kaya", inst: "METU", submissions: 4, accepted: 2, rate: "50.0%", venues: ["SIGMOD '26"] },
-    { rank: 7, name: "Dr. Kemal Lindholm", inst: "KTH", submissions: 4, accepted: 1, rate: "25.0%", venues: ["VLDB '26"] },
-    { rank: 8, name: "Prof. Samuel Stone", inst: "Harvard University", submissions: 3, accepted: 2, rate: "66.7%", venues: ["SIGMOD '26", "ICDE '26"] },
-  ];
+  const rate = (accepted: number, count: number) => count ? +(100 * accepted / count).toFixed(1) : 0;
+  const trackData = (report?.tracks ?? []).map(t => ({
+    ...t, track: selectedConf === "All" ? t.conference + " / " + t.track : t.track,
+    rate: rate(t.accepted, t.submissions),
+  }));
+  const totalSubmissions = trackData.reduce((sum, t) => sum + t.submissions, 0);
+  const totalAccepted = trackData.reduce((sum, t) => sum + t.accepted, 0);
+  const overallRate = rate(totalAccepted, totalSubmissions);
+  const rows = report?.reviewers ?? [];
+  const assignments = rows.reduce((sum, r) => sum + r.assigned, 0);
+  const timed = rows.reduce((sum, r) => sum + r.timed, 0);
+  const days = rows.reduce((sum, r) => sum + (r.avgDays ?? 0) * r.timed, 0);
+  const reviewerData = rows.map(r => ({
+    ...r, avgDays: r.avgDays == null ? "—" : r.avgDays.toFixed(1),
+    status: r.assigned ? (r.assigned === r.completed ? "Complete" : (r.assigned - r.completed) + " pending") : "Unassigned",
+    badge: r.assigned > r.completed ? "text-[#fcd386]" : "text-emerald-300",
+  }));
+  const authorData = (report?.authors ?? []).map((a, index) => ({
+    ...a, rank: index + 1, rate: rate(a.accepted, a.submissions) + "%", venues: a.venues.split(" | "),
+  }));
 
   return (
     <div className="space-y-6">
-      {/* Top Banner Stats */}
+      {error && <p role="alert" className="text-rose-300">{error}</p>}
+      {!report && !error && <p>Loading statistics…</p>}
+      {selectedConf !== "All" && report && <div className="flex gap-4 items-center text-xs">
+        <Btn onClick={() => { if (!saving) void generate(); }}>{saving ? "Generating…" : "Generate report"}</Btn>
+        {report.generation?.reportId && <span role="status">Report #{report.generation.reportId} · Last generated {report.generation.generatedAt.replace("T", " ")} UTC</span>}
+      </div>}
       <div className="grid sm:grid-cols-4 gap-4">
         <Stat
           k="Total Submissions"
           v={`${totalSubmissions}`}
-          s="Across 5 active conference tracks"
+          s={trackData.length + " conference tracks"}
         />
         <Stat
           k="Acceptance Rate"
@@ -65,12 +84,12 @@ export const Reports = () => {
         />
         <Stat
           k="Avg Reviewer Workload"
-          v="3.6"
+          v={rows.length ? (assignments / rows.length).toFixed(1) : "—"}
           s="Papers assigned per committee member"
         />
         <Stat
           k="Avg Turnaround Time"
-          v="4.8d"
+          v={timed ? (days / timed).toFixed(1) + "d" : "—"}
           s="From assignment to review submit"
         />
       </div>
@@ -81,13 +100,12 @@ export const Reports = () => {
           <span className="text-xs text-[#86868b]">Conference Scope:</span>
           <select
             value={selectedConf}
-            onChange={(e) => setSelectedConf(e.target.value)}
+            disabled={saving}
+            onChange={(e) => { setError(""); setReport(undefined); setSelectedConf(e.target.value); }}
             className="rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-1.5 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
           >
             <option value="All">All Conferences (Aggregated)</option>
-            <option value="SIGMOD 2026">SIGMOD 2026</option>
-            <option value="VLDB 2026">VLDB 2026</option>
-            <option value="ICDE 2026">ICDE 2026</option>
+            {conferences.map(c => <option key={c.conferenceId} value={c.conferenceId}>{c.name} #{c.conferenceId}</option>)}
           </select>
         </div>
 
@@ -137,10 +155,11 @@ export const Reports = () => {
               Distribution of incoming paper submissions across research tracks.
             </p>
             <div className="space-y-4">
+              {report && !trackData.length && <p>No tracks in this scope.</p>}
               {trackData.map((t) => {
-                const pctOfTotal = ((t.submissions / totalSubmissions) * 100).toFixed(1);
+                const pctOfTotal = rate(t.submissions, totalSubmissions);
                 return (
-                  <div key={t.track} className="space-y-1.5">
+                  <div key={t.id} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-[#f2e7d5]">{t.track}</span>
                       <div className="flex items-center gap-2">
@@ -170,7 +189,7 @@ export const Reports = () => {
             </p>
             <div className="space-y-4">
               {trackData.map((t) => (
-                <div key={t.track} className="space-y-1.5">
+                <div key={t.id} className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-medium text-[#f2e7d5]">{t.track}</span>
                     <div className="flex items-center gap-2">
@@ -181,7 +200,7 @@ export const Reports = () => {
                   <div className="h-2 rounded-full bg-white/10 w-full overflow-hidden">
                     <div
                       className="h-full rounded-full bg-emerald-400"
-                      style={{ width: `${t.rate * 2.2}%` }}
+                      style={{ width: `${t.rate}%` }}
                     />
                   </div>
                 </div>
@@ -195,10 +214,9 @@ export const Reports = () => {
       {activeTab === "reviewers" && (
         <Card
           title="Reviewer Workload & Average Review Completion Time"
-          action={<Btn>Export CSV</Btn>}
         >
           <p className="text-xs text-[#86868b] mb-4">
-            Monitoring paper distribution balance (max workload limit: 5 papers) and turnaround days from assignment to completion.
+            Turnaround includes completed reviews with a recorded assignment time.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
@@ -213,6 +231,7 @@ export const Reports = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
+                {report && !reviewerData.length && <tr><td colSpan={6}>No committee members yet.</td></tr>}
                 {reviewerData.map((r, i) => (
                   <tr key={i} className="hover:bg-white/[0.02]">
                     <td className="py-3 pr-4 font-medium text-[#f2e7d5]">{r.name}</td>
@@ -236,11 +255,10 @@ export const Reports = () => {
       {/* TAB 3: MOST ACTIVE AUTHORS */}
       {activeTab === "authors" && (
         <Card
-          title="Most Active Authors Across Conferences"
-          action={<Btn>Export Scholar Rankings</Btn>}
+          title={selectedConf === "All" ? "Most Active Authors Across Conferences" : "Most Active Authors"}
         >
           <p className="text-xs text-[#86868b] mb-4">
-            Ranked list of scholars with the highest submission counts across all hosted conference cycles.
+            Ranked list of scholars with the highest submission counts in the selected scope.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
@@ -256,6 +274,7 @@ export const Reports = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
+                {report && !authorData.length && <tr><td colSpan={7}>No authors have submitted papers yet.</td></tr>}
                 {authorData.map((a) => (
                   <tr key={a.rank} className="hover:bg-white/[0.02]">
                     <td className="py-3 pr-4 text-center">

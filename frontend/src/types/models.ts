@@ -10,7 +10,32 @@ export type {
   ConfSponsorshipApplication,
 } from "@/types/app";
 
-export type { UserAccount } from "@/pages/auth/CreateAccount";
+import type { Role } from "@/types/app";
+
+export interface UserAccount {
+  user_id: number;
+  roles: Role[];
+  name: {
+    first_name: string;
+    last_name: string;
+  };
+  email: string;
+  is_admin: boolean;
+  phone_numbers: string[]; // Multivalued attribute: {phone_numbers}
+  affiliation: string;
+  title: string;
+  created_at: string;
+  address: {
+    country: string;
+    city: string;
+    zip_code: string;
+  };
+}
+
+export type Registration = Omit<UserAccount, "user_id" | "roles" | "is_admin" | "created_at"> & {
+  password: string;
+};
+
 export type { SponsorAccount } from "@/pages/auth/CreateSponsor";
 export type { AuthorManuscript } from "@/pages/author/BrowseConferences";
 export type { AuthorReviewData } from "@/pages/author/AuthorReviewModal";
@@ -25,10 +50,9 @@ export interface AuthLoginRequest {
 }
 
 export interface AuthSessionResponse {
-  token?: string;
   accountType: "academic" | "sponsor" | "admin";
-  user?: import("@/pages/auth/CreateAccount").UserAccount;
-  sponsor?: import("@/pages/auth/CreateSponsor").SponsorAccount;
+  user?: UserAccount | null;
+  sponsor?: { sponsor_id: number; name: string } | null;
 }
 
 export interface ConferenceSummaryDTO {
@@ -43,7 +67,13 @@ export interface ConferenceSummaryDTO {
   registrationDeadline?: string;
   attendeeCount: number;
   chairId: number;
-  topicTags?: string;
+  chairName: string;
+  affiliation?: string;
+  status: "Pending Approval" | "Approved" | "Rejected";
+  requestedAt: string;
+  researchArea?: string;
+  daysLeft: number;
+  tracks: { trackId: number; name: string; description?: string; submissions: number }[];
   submissionCount?: number;
 }
 
@@ -56,6 +86,8 @@ export interface CreateConferenceRequest {
   submissionDeadline: string;
   reviewDeadline?: string;
   registrationDeadline?: string;
+  areaId?: number;
+  reviewerIds?: number[];
   tracks: { name: string; description?: string }[];
 }
 
@@ -98,4 +130,11 @@ export interface CreateAwardRequest {
   description?: string;
   prizeAmount: number;
   funding?: { sponsorshipId: number; fundedAmount: number }[];
+}
+
+export interface ConferenceReport {
+  tracks: { id: number; track: string; conference: string; submissions: number; accepted: number }[];
+  reviewers: { id: number; name: string; inst: string; assigned: number; completed: number; timed: number; avgDays: number | null }[];
+  authors: { id: number; name: string; inst: string; submissions: number; accepted: number; venues: string }[];
+  generation?: { reportId: number; generatedAt: string; adminId: number };
 }

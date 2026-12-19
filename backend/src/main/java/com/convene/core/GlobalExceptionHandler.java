@@ -7,6 +7,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import java.util.Map;
 
 @RestControllerAdvice
@@ -14,9 +16,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Object> handleDataIntegrity(DataIntegrityViolationException ex) {
-        String rootMsg = ex.getMostSpecificCause().getMessage();
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of("error", "Database constraint or trigger violation", "detail", rootMsg));
+                .body(Map.of("error", "CONFLICT", "message", "Duplicate value or database constraint violation."));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -25,11 +26,23 @@ public class GlobalExceptionHandler {
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .findFirst()
                 .orElse("Validation failed");
-        return ResponseEntity.badRequest().body(Map.of("error", msg));
+        return ResponseEntity.badRequest().body(Map.of("error", "BAD_REQUEST", "message", msg));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Object> handleIllegalArgument(IllegalArgumentException ex) {
-        return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
+        return ResponseEntity.badRequest().body(Map.of("error", "BAD_REQUEST", "message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    ResponseEntity<?> handleStatus(ResponseStatusException ex) {
+        var status = HttpStatus.valueOf(ex.getStatusCode().value());
+        return ResponseEntity.status(status).body(Map.of("error", status.name(),
+                "message", ex.getReason() == null ? status.getReasonPhrase() : ex.getReason()));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<?> malformedInput() {
+        return ResponseEntity.badRequest().body(Map.of("error", "BAD_REQUEST", "message", "Invalid request body."));
     }
 }

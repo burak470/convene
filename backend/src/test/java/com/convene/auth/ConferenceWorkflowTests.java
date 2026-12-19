@@ -1,0 +1,111 @@
+package com.convene.auth;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.WebApplicationContext;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.*;
+import static com.convene.auth.AuthModels.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@Transactional
+class ConferenceWorkflowTests {
+    @Autowired WebApplicationContext context;
+    @Autowired AuthService auth;
+    @Autowired JdbcTemplate db;
+    private MockMvc mvc;
+    private static final String HEADER = "X-Requested-With";
+    private static final String AJAX = "XMLHttpRequest";
+    private final String email = UUID.randomUUID() + "@example.test";
+    private final String password = "Example-password-42";
+    private int id;
+
+    @BeforeEach
+    void setup() {
+        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        id = auth.register(new Registration(new Name("Test", "Chair"), email, password, List.of("123"),
+            "Bilkent", "Dr.", new Address("TR", "Ankara", "06800"))).user_id();
+        db.update("INSERT INTO Admin VALUES (?)", id);
+        db.update("UPDATE `User` SET is_admin = TRUE WHERE user_id = ?", id);
+        db.update("INSERT INTO Chair VALUES (?)", id);
+    }
+
+    private MockHttpSession login(String type) throws Exception {
+        return (MockHttpSession) mvc.perform(post("/api/auth/login").header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"email":"%s","password":"%s","accountType":"%s"}
+                    """.formatted(email, password, type)))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.user.password").doesNotExist())
+            .andReturn().getRequest().getSession(false);
+    }
+
+    private String payload(int reviewer) {
+        var today = LocalDate.now(ZoneOffset.UTC);
+        return """
+            {"name":"Systems","startDate":"%s","endDate":"%s","submissionDeadline":"%sT12:00:00",
+             "reviewDeadline":"%sT12:00:00","tracks":[{"name":"Storage"},{"name":"Graphics"}],"reviewerIds":[%d]}
+            """.formatted(today.plusDays(30), today.plusDays(31), today.plusDays(7), today.plusDays(14), reviewer);
+    }
+
+    @Test
+    void protectsAdminAndConferenceWrites() throws Exception {
+        mvc.perform(get("/api/admin/users")).andExpect(status().isUnauthorized());
+        var academic = login("academic");
+        mvc.perform(get("/api/admin/users").session(academic)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/conferences").session(academic)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/conferences").session(academic).header(HEADER, AJAX)
+            .contentType(MediaType.APPLICATION_JSON).content(payload(id).replace("Graphics", " storage ")))
+            .andExpect(status().isBadRequest());
+        var admin = login("admin");
+        mvc.perform(delete("/api/admin/users/" + id).header(HEADER, AJAX).session(admin))
+            .andExpect(status().isConflict());
+        db.update("DELETE FROM Admin WHERE user_id = ?", id);
+        mvc.perform(get("/api/admin/users").session(admin)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void publishesAfterApprovalAndRegeneratesOneReport() throws Exception {
+        db.update("INSERT INTO Reviewer VALUES (?)", id);
+        var academic = login("academic");
+        mvc.perform(post("/api/conferences").session(academic).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content(payload(id)))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.chairId").value(id))
+            .andExpect(jsonPath("$.tracks.length()").value(2));
+        int conf = db.queryForObject("SELECT conference_id FROM Conference WHERE chair_id = ?", Integer.class, id);
+        String count = "SELECT COUNT(*) FROM OpenConferences WHERE conference_id = ?";
+        assertEquals(0, db.queryForObject(count, Integer.class, conf));
+        mvc.perform(get("/api/conferences/reviewer").session(academic))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].conferenceId").value(conf));
+        var admin = login("admin");
+        mvc.perform(patch("/api/admin/conferences/" + conf).session(admin).header(HEADER, AJAX)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"Approved\"}"))
+            .andExpect(status().isNoContent());
+        assertEquals(1, db.queryForObject(count, Integer.class, conf));
+        db.update("""
+            INSERT INTO Paper (title, submission_date, status, track_id, decision_chair_id)
+            SELECT 'Test', NOW(), 'Accepted', track_id, ? FROM Track WHERE conference_id = ? AND name = 'Storage'
+            """, id, conf);
+        db.update("INSERT INTO Writes (author_id, paper_id) SELECT ?, paper_id FROM Paper WHERE decision_chair_id = ?", id, id);
+        for (int i = 0; i < 2; i++) {
+            mvc.perform(post("/api/admin/reports/conferences/" + conf).session(admin).header(HEADER, AJAX))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tracks[0].accepted").value(1))
+                .andExpect(jsonPath("$.tracks[1].submissions").value(0))
+                .andExpect(jsonPath("$.reviewers[0].assigned").value(0))
+                .andExpect(jsonPath("$.authors[0].submissions").value(1))
+                .andExpect(jsonPath("$.generation.adminId").value(id));
+        }
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM Report WHERE conference_id = ?", Integer.class, conf));
+    }
+}

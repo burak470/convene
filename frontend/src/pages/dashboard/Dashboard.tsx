@@ -1,3 +1,4 @@
+import { useConference } from "@/context/ConferenceContext";
 import { useState } from "react";
 import type { Role } from "@/types/app";
 import { MetricCard, HorizontalBar } from "@/components/ui";
@@ -21,7 +22,9 @@ export function Dash({
   onUpdateManuscript,
 }: DashProps) {
   const r = role || "Chair";
-  const confName = conference || (r === "Reviewer" ? "VLDB 2026" : "SIGMOD 2026");
+  const { chairCatalog, activeChairId } = useConference();
+  const chaired = chairCatalog.find(c => c.conferenceId === activeChairId);
+  const confName = conference || "";
   const [selectedFeedbackPaper, setSelectedFeedbackPaper] = useState<AuthorReviewData | null>(null);
 
   // Author in-place modals state
@@ -77,151 +80,30 @@ export function Dash({
       {/* ========================================================= */}
       {/* 1. CHAIR DASHBOARD VIEW                                   */}
       {/* ========================================================= */}
-      {r === "Chair" && (
+      {r === "Chair" && (chaired ? (
         <div className="space-y-6">
-          {/* Minimal Conference Context Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-white/10 text-xs">
-            <span className="text-[#86868b]">
-              Submissions, review pipeline, and operations for <strong className="text-[#f2e7d5]">{confName}</strong>.
-            </span>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[#fcd386] font-mono">
-                {confName}
-              </span>
-              <span className="text-[#86868b]">
-                {confName === "ICDE 2026"
-                  ? "May 18–22, 2026"
-                  : confName === "VLDB 2026"
-                  ? "Aug 31–Sept 04, 2026"
-                  : "June 21–26, 2026"}
-              </span>
-            </div>
+          <div className="flex flex-wrap justify-between gap-3 text-sm text-[#f2e7d5]">
+            <strong>{confName}</strong>
+            <span>{chaired.locationCity} · {chaired.startDate} – {chaired.endDate}</span>
           </div>
-
-          {/* 4 Key Metrics */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <MetricCard
-              label="Total Submissions"
-              value="184"
-              subtext="Across 3 research tracks"
-              badge="+12% vs last year"
-            />
-            <MetricCard
-              label="Review Progress"
-              value="78%"
-              subtext="143 of 184 papers evaluated"
-              badge="On Schedule"
-            />
-            <MetricCard
-              label="Unassigned Papers"
-              value="23"
-              subtext="Awaiting reviewer assignment"
-              badge="Action Required"
-            />
-            <MetricCard
-              label="Decisions Ready"
-              value="41"
-              subtext="3/3 evaluations completed"
-              badge="Ready to Finalize"
-            />
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <MetricCard label="Submissions" value={chaired.submissionCount ?? 0} badge={chaired.status}
+              subtext={chaired.tracks.length + " research tracks"} />
+            <MetricCard label="Submission deadline" value={chaired.submissionDeadline.slice(0, 10)}
+              subtext={chaired.submissionDeadline.slice(11, 16) + " UTC"} />
+            <MetricCard label="Review deadline" value={chaired.reviewDeadline?.slice(0, 10) ?? "Not set"}
+              subtext={chaired.reviewDeadline && chaired.reviewDeadline.slice(11, 16) + " UTC"} />
           </div>
-
-          {/* Horizontal Analytics Charts (Arranged horizontally in a 2-column grid) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Chart 1: Submissions by Track (Horizontal Bars) */}
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-white/5 pb-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">
-                  Submissions by Track
-                </span>
-                <span className="text-xs text-[#86868b]">184 total</span>
-              </div>
-              <div className="space-y-3 pt-1">
-                <HorizontalBar
-                  label="Storage Systems Track"
-                  value={82}
-                  max={184}
-                  subtext="82 papers (45%)"
-                  color="bg-[#fcd386]"
-                />
-                <HorizontalBar
-                  label="Query Processing Track"
-                  value={64}
-                  max={184}
-                  subtext="64 papers (35%)"
-                  color="bg-sky-400"
-                />
-                <HorizontalBar
-                  label="Data Mining Track"
-                  value={38}
-                  max={184}
-                  subtext="38 papers (20%)"
-                  color="bg-purple-400"
-                />
-              </div>
-            </div>
-
-            {/* Chart 2: Peer Review & Decision Pipeline (Horizontal Stacked Distribution) */}
-            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-white/5 pb-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">
-                  Peer Review & Decision Pipeline
-                </span>
-                <span className="text-xs text-[#86868b]">184 papers</span>
-              </div>
-              <div className="space-y-3 pt-1">
-                {/* Horizontal Segmented Bar */}
-                <div className="h-3 rounded-full bg-white/10 w-full overflow-hidden flex">
-                  <div
-                    style={{ width: "22%" }}
-                    className="bg-emerald-400 h-full"
-                    title="Decisions Ready: 41"
-                  />
-                  <div
-                    style={{ width: "65%" }}
-                    className="bg-indigo-400 h-full"
-                    title="Under Review: 120"
-                  />
-                  <div
-                    style={{ width: "13%" }}
-                    className="bg-amber-400 h-full"
-                    title="Unassigned: 23"
-                  />
-                </div>
-                {/* Legend items arranged horizontally */}
-                <div className="grid grid-cols-3 gap-2 text-xs pt-1">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-emerald-400 font-medium">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                      <span>Ready (41)</span>
-                    </div>
-                    <div className="text-[11px] text-[#86868b]">Complete reviews</div>
-                  </div>
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-indigo-400 font-medium">
-                      <span className="w-2 h-2 rounded-full bg-indigo-400" />
-                      <span>In Review (120)</span>
-                    </div>
-                    <div className="text-[11px] text-[#86868b]">Scoring in progress</div>
-                  </div>
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-amber-400 font-medium">
-                      <span className="w-2 h-2 rounded-full bg-amber-400" />
-                      <span>Unassigned (23)</span>
-                    </div>
-                    <div className="text-[11px] text-[#86868b]">Awaiting match</div>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">Submissions by track</h2>
+            {chaired.tracks.map(t => <HorizontalBar key={t.trackId} label={t.name}
+              value={t.submissions} max={chaired.submissionCount || 1} />)}
           </div>
         </div>
-      )}
+      ) : <p>Select a conference or create one to see its overview.</p>)}
 
-      {/* ========================================================= */}
-      {/* 2. REVIEWER DASHBOARD VIEW                                */}
-      {/* ========================================================= */}
-      {r === "Reviewer" && (
+      {r === "Reviewer" && !conference && <p>No reviewer conference selected.</p>}
+      {r === "Reviewer" && conference && (
         <div className="space-y-6">
           {/* Quick Context Bar */}
           <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-white/10 text-xs">

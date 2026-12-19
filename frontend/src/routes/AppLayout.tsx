@@ -1,9 +1,7 @@
-import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Navbar } from "@/components/Navbar";
 import { Sidebar } from "@/components/Sidebar";
-import { SupportModal } from "@/components/SupportModal";
 import { useAuth } from "@/context/AuthContext";
 import { useConference } from "@/context/ConferenceContext";
 import {
@@ -17,7 +15,6 @@ import {
 export const AppLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [showSupportModal, setShowSupportModal] = useState(false);
 
   const {
     authed,
@@ -25,7 +22,6 @@ export const AppLayout = () => {
     sponsorCompany,
     activeRole,
     currentUser,
-    loginMode,
     setActiveRole,
     setLoginMode,
     logout,
@@ -61,9 +57,8 @@ export const AppLayout = () => {
     navigate(getDefaultRouteForRole(role));
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
+  const handleLogout = async () => {
+    if (await logout()) navigate("/login", { replace: true });
   };
 
   const handleLogoClick = () => {
@@ -84,11 +79,8 @@ export const AppLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#a8aab0] flex justify-center items-center p-3 sm:p-8">
-      <div
-        className="relative w-full max-w-[1200px] min-h-[650px] rounded-[20px] border border-white/10 p-6 sm:p-10 flex flex-col overflow-hidden text-[#86868b] shadow-[0_35px_60px_-15px_rgba(0,0,0,0.6)]"
-        style={{ background: "linear-gradient(135deg, #2a2a2b 0%, #171718 100%)" }}
-      >
+    <div className="min-h-dvh bg-linear-to-br from-[#2a2a2b] to-[#171718] text-[#a5a5ac]">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[1440px] flex-col px-5 py-6 sm:p-10 lg:px-16">
         <ErrorBoundary>
           <Navbar
             authed={authed}
@@ -96,15 +88,9 @@ export const AppLayout = () => {
             sponsorCompany={sponsorCompany}
             activeRole={activeRole}
             currentUser={currentUser}
-            loginMode={loginMode}
             onLogoClick={handleLogoClick}
             onLogout={handleLogout}
             onRoleChange={handleRoleChange}
-            onLoginModeChange={(mode) => {
-              setLoginMode(mode);
-              navigate("/login");
-            }}
-            onOpenSupport={() => setShowSupportModal(true)}
           />
 
           {!authed ? (
@@ -175,8 +161,6 @@ export const AppLayout = () => {
             </div>
           )}
         </ErrorBoundary>
-
-        {showSupportModal && <SupportModal onClose={() => setShowSupportModal(false)} />}
       </div>
     </div>
   );

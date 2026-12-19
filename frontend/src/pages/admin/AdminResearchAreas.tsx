@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { adminApi } from "@/api/adminApi";
+import React, { useEffect, useState } from "react";
 
 export interface ResearchArea {
   id: string;
@@ -14,7 +15,6 @@ export interface ConferenceCreationRequest {
   title: string;
   requestedBy: {
     name: string;
-    email: string;
     affiliation: string;
   };
   city: string;
@@ -22,91 +22,17 @@ export interface ConferenceCreationRequest {
   dates: string;
   researchArea: string;
   tracks: string[];
-  maxSubmissionsPerAuthor: number;
-  maxReviewerWorkload: number;
   status: "Pending Approval" | "Approved" | "Rejected";
   submittedAt: string;
 }
-
-export const initialResearchAreas: ResearchArea[] = [
-  {
-    id: "ra-1",
-    name: "Database & Storage Systems",
-    description: "Transaction processing, indexing structures, disk and NVRAM storage engines, column stores",
-    activeConferencesCount: 2,
-    totalSubmissionsCount: 420,
-  },
-  {
-    id: "ra-2",
-    name: "Machine Learning & Databases",
-    description: "Learned database components, autonomous index tuning, ML model inference inside engines",
-    activeConferencesCount: 3,
-    totalSubmissionsCount: 310,
-  },
-  {
-    id: "ra-3",
-    name: "Data Mining & Analytics",
-    description: "Scalable graph analytics, pattern discovery, clustering, time-series forecasting",
-    activeConferencesCount: 2,
-    totalSubmissionsCount: 265,
-  },
-  {
-    id: "ra-4",
-    name: "Distributed & Cloud Systems",
-    description: "Consensus protocols, serverless databases, geo-replication, fault tolerance",
-    activeConferencesCount: 1,
-    totalSubmissionsCount: 190,
-  },
-];
-
-export const initialConferenceRequests: ConferenceCreationRequest[] = [
-  {
-    id: "req-1",
-    acronym: "PODS 2026",
-    title: "ACM Symposium on Principles of Database Systems",
-    requestedBy: {
-      name: "Prof. Dan Suciu",
-      email: "suciu@cs.washington.edu",
-      affiliation: "University of Washington",
-    },
-    city: "San Francisco",
-    country: "United States",
-    dates: "July 12–16, 2026",
-    researchArea: "Database & Storage Systems",
-    tracks: ["Database Theory", "Query Complexity", "Logic & Finite Model Theory"],
-    maxSubmissionsPerAuthor: 4,
-    maxReviewerWorkload: 6,
-    status: "Pending Approval",
-    submittedAt: "Yesterday, 18:40",
-  },
-  {
-    id: "req-2",
-    acronym: "EDBT 2026",
-    title: "International Conference on Extending Database Technology",
-    requestedBy: {
-      name: "Prof. Anastasia Ailamaki",
-      email: "anastasia.ailamaki@epfl.ch",
-      affiliation: "EPFL Switzerland",
-    },
-    city: "Rome",
-    country: "Italy",
-    dates: "Sept 20–24, 2026",
-    researchArea: "Database & Storage Systems",
-    tracks: ["Hardware Acceleration", "Graph Analytics", "Real-Time Systems"],
-    maxSubmissionsPerAuthor: 3,
-    maxReviewerWorkload: 5,
-    status: "Pending Approval",
-    submittedAt: "3 days ago",
-  },
-];
 
 export interface AdminResearchAreasProps {
   mode?: "areas" | "requests";
 }
 
 export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "areas" }) => {
-  const [areas, setAreas] = useState<ResearchArea[]>(initialResearchAreas);
-  const [requests, setRequests] = useState<ConferenceCreationRequest[]>(initialConferenceRequests);
+  const [areas, setAreas] = useState<ResearchArea[]>([]);
+  const [requests, setRequests] = useState<ConferenceCreationRequest[]>([]);
 
   // New Research Area Form State
   const [showAddArea, setShowAddArea] = useState(false);
@@ -119,38 +45,47 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
     setTimeout(() => setToastMsg(null), 4000);
   };
 
-  const handleCreateArea = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newAreaName.trim()) {
-      showNotification("Please provide a research area name.");
-      return;
+  useEffect(() => {
+    let live = true;
+    const failed = () => { if (live) setToastMsg("Could not load the directory."); };
+    if (mode === "areas") {
+      adminApi.areas().then(rows => { if (live) setAreas(rows); }).catch(failed);
+    } else {
+      adminApi.conferences().then(rows => {
+        if (live) setRequests(rows.map(c => ({
+          id: String(c.conferenceId), acronym: "#" + c.conferenceId, title: c.name,
+          requestedBy: { name: c.chairName, affiliation: c.affiliation ?? "" },
+          city: c.locationCity ?? "", country: c.locationCountry ?? "", dates: c.startDate + " – " + c.endDate,
+          researchArea: c.researchArea ?? "General", tracks: c.tracks.map(t => t.name),
+          status: c.status, submittedAt: c.requestedAt,
+        })));
+      }).catch(failed);
     }
-    const newArea: ResearchArea = {
-      id: `ra-${Date.now()}`,
-      name: newAreaName.trim(),
-      description: newAreaDesc.trim() || "No description provided.",
-      activeConferencesCount: 0,
-      totalSubmissionsCount: 0,
-    };
-    setAreas([...areas, newArea]);
-    setNewAreaName("");
-    setNewAreaDesc("");
-    setShowAddArea(false);
-    showNotification(`✓ New research area "${newArea.name}" added to directory.`);
+    return () => { live = false; };
+  }, [mode]);
+
+  const handleCreateArea = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await adminApi.createArea(newAreaName.trim(), newAreaDesc.trim());
+      setAreas(await adminApi.areas());
+      setNewAreaName("");
+      setNewAreaDesc("");
+      setShowAddArea(false);
+      showNotification("Research area added.");
+    } catch (err) {
+      showNotification(err instanceof Error ? err.message : "Could not add research area.");
+    }
   };
 
-  const handleApproveRequest = (reqId: string) => {
-    setRequests((prev) =>
-      prev.map((r) => (r.id === reqId ? { ...r, status: "Approved" } : r))
-    );
-    showNotification("✓ Conference creation request approved! Venue is now active.");
-  };
-
-  const handleRejectRequest = (reqId: string) => {
-    setRequests((prev) =>
-      prev.map((r) => (r.id === reqId ? { ...r, status: "Rejected" } : r))
-    );
-    showNotification("✕ Conference creation request rejected.");
+  const decide = async (id: string, status: "Approved" | "Rejected") => {
+    try {
+      await adminApi.decide(id, status);
+      setRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r));
+      showNotification("Conference " + status.toLowerCase() + ".");
+    } catch (err) {
+      showNotification(err instanceof Error ? err.message : "Decision failed.");
+    }
   };
 
   const pendingRequestsCount = requests.filter((r) => r.status === "Pending Approval").length;
@@ -338,14 +273,14 @@ export const AdminResearchAreas: React.FC<AdminResearchAreasProps> = ({ mode = "
                     <div className="flex items-center gap-2 shrink-0 self-start lg:self-auto">
                       <button
                         type="button"
-                        onClick={() => handleRejectRequest(req.id)}
+                        onClick={() => decide(req.id, "Rejected")}
                         className="px-3.5 py-1.5 rounded-xl border border-white/10 text-xs text-[#86868b] hover:text-white hover:bg-white/5 cursor-pointer transition"
                       >
                         Reject Request
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleApproveRequest(req.id)}
+                        onClick={() => decide(req.id, "Approved")}
                         className="px-4 py-1.5 rounded-xl bg-emerald-500 text-black font-semibold text-xs hover:bg-emerald-400 cursor-pointer transition shadow-sm"
                       >
                         ✓ Approve Conference

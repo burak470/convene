@@ -1,299 +1,109 @@
-import { useState } from "react";
-import { Btn, Card } from "@/components/ui";
+import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { conferenceApi, type DirectoryItem } from "@/api/conferenceApi";
+import { Card } from "@/components/ui";
+import { useConference } from "@/context/ConferenceContext";
+
+const field = "block w-full mt-1.5 rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 focus:border-[#fcd386] outline-none";
+const dates = [
+  ["startDate", "Start date", "date", true],
+  ["endDate", "End date", "date", true],
+  ["submissionDeadline", "Submission deadline", "datetime-local", true],
+  ["reviewDeadline", "Review deadline", "datetime-local", true],
+  ["registrationDeadline", "Registration deadline", "datetime-local", false],
+] as const;
 
 export const Create = () => {
-  const [confName, setConfName] = useState("SIGMOD 2026");
-  const [city, setCity] = useState("Ankara");
-  const [country, setCountry] = useState("Türkiye");
-  const [venue, setVenue] = useState("Bilkent Main Hall");
-  const [subDeadline, setSubDeadline] = useState("2026-02-01");
-  const [revDeadline, setRevDeadline] = useState("2026-03-15");
-  const [cameraReadyDeadline, setCameraReadyDeadline] = useState("2026-04-15");
+  const { addConference } = useConference();
+  const navigate = useNavigate();
+  const [areas, setAreas] = useState<DirectoryItem[]>([]);
+  const [reviewers, setReviewers] = useState<DirectoryItem[]>([]);
+  const [tracks, setTracks] = useState([{ name: "", description: "" }]);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  // Tracks (CS 353 PDF: 2.a)
-  const [tracks, setTracks] = useState(["Storage Systems", "Query Processing", "Data Mining", "Distributed Systems"]);
-  const [newTrackInput, setNewTrackInput] = useState("");
+  useEffect(() => {
+    Promise.all([conferenceApi.areas(), conferenceApi.reviewers()])
+      .then(([a, r]) => { setAreas(a); setReviewers(r); })
+      .catch(() => setError("Could not load areas and reviewers. Refresh to retry."));
+  }, []);
 
-  // Review Criteria (CS 353 PDF: 2.a)
-  const [criteria, setCriteria] = useState([
-    { name: "Originality & Novelty", checked: true },
-    { name: "Technical Quality & Rigor", checked: true },
-    { name: "Empirical Evaluation & Benchmarking", checked: true },
-    { name: "Clarity & Presentation", checked: true },
-    { name: "Ethical Considerations & Reproducibility", checked: false },
-  ]);
-
-  // Submission Limits (CS 353 PDF: 2.a)
-  const [maxSubmissionsPerAuthor, setMaxSubmissionsPerAuthor] = useState(3);
-  const [maxReviewerWorkload, setMaxReviewerWorkload] = useState(6);
-
-  // PC Committee Invitations & Status (CS 353 PDF: 2.a)
-  const [committee, setCommittee] = useState([
-    { name: "Dr. Ahmet Yılmaz", inst: "Bilkent University", status: "Accepted" },
-    { name: "Prof. Wei Chen", inst: "Tsinghua University", status: "Accepted" },
-    { name: "Dr. Marco Rossi", inst: "ETH Zurich", status: "Pending" },
-    { name: "Dr. Sarah Kaya", inst: "METU", status: "Declined" },
-  ]);
-  const [inviteInput, setInviteInput] = useState("");
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
-
-  const showNotification = (msg: string) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 4000);
-  };
-
-  const handleAddTrack = () => {
-    if (!newTrackInput.trim() || tracks.includes(newTrackInput.trim())) return;
-    setTracks([...tracks, newTrackInput.trim()]);
-    setNewTrackInput("");
-    showNotification(`Track "${newTrackInput.trim()}" added.`);
-  };
-
-  const handleRemoveTrack = (t: string) => {
-    setTracks(tracks.filter((x) => x !== t));
-  };
-
-  const handleInvitePC = () => {
-    if (!inviteInput.trim()) return;
-    setCommittee([...committee, { name: inviteInput.trim(), inst: "Invited Institution", status: "Pending" }]);
-    setInviteInput("");
-    showNotification(`Invitation sent to ${inviteInput.trim()}. Status: Pending.`);
-  };
-
-  const handleRemovePC = (name: string) => {
-    setCommittee(committee.filter((c) => c.name !== name));
-  };
-
-  const handleToggleCriterion = (idx: number) => {
-    const updated = [...criteria];
-    updated[idx].checked = !updated[idx].checked;
-    setCriteria(updated);
-  };
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const read = (key: string) => String(data.get(key) ?? "").trim();
+    setSaving(true);
+    setError("");
+    try {
+      const created = await conferenceApi.createConference({
+        name: read("name"), locationCity: read("city"), locationCountry: read("country"),
+        startDate: read("startDate"), endDate: read("endDate"),
+        submissionDeadline: read("submissionDeadline"), reviewDeadline: read("reviewDeadline"),
+        registrationDeadline: read("registrationDeadline") || undefined,
+        areaId: Number(read("area")) || undefined,
+        tracks, reviewerIds: data.getAll("reviewer").map(Number),
+      });
+      addConference(created);
+      navigate("/chair/dashboard");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create conference.");
+      setSaving(false);
+    }
+  }
 
   return (
-    <div className="space-y-6">
-      {toastMsg && (
-        <div className="p-4 rounded-xl border border-[#fcd386]/30 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between">
-          <span>{toastMsg}</span>
-          <button onClick={() => setToastMsg(null)} className="cursor-pointer font-bold ml-4">✕</button>
-        </div>
-      )}
-
-      <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 space-y-6">
-          <Card title="1. Conference Metadata & Venue">
-            <div className="grid sm:grid-cols-2 gap-4 text-xs">
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] block mb-1">Conference Name *</label>
-                <input
-                  type="text"
-                  value={confName}
-                  onChange={(e) => setConfName(e.target.value)}
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2 text-xs outline-none focus:border-[#fcd386]"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] block mb-1">Venue / Physical Hall</label>
-                <input
-                  type="text"
-                  value={venue}
-                  onChange={(e) => setVenue(e.target.value)}
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2 text-xs outline-none focus:border-[#fcd386]"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] block mb-1">City</label>
-                <input
-                  type="text"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2 text-xs outline-none focus:border-[#fcd386]"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] block mb-1">Country</label>
-                <input
-                  type="text"
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2 text-xs outline-none focus:border-[#fcd386]"
-                />
-              </div>
-            </div>
-          </Card>
-
-          <Card title="2. Deadlines Schedule">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] block mb-1">Submission Deadline</label>
-                <input
-                  type="date"
-                  value={subDeadline}
-                  onChange={(e) => setSubDeadline(e.target.value)}
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386]"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] block mb-1">Review Deadline</label>
-                <input
-                  type="date"
-                  value={revDeadline}
-                  onChange={(e) => setRevDeadline(e.target.value)}
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386]"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] block mb-1">Camera-Ready Deadline</label>
-                <input
-                  type="date"
-                  value={cameraReadyDeadline}
-                  onChange={(e) => setCameraReadyDeadline(e.target.value)}
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386]"
-                />
-              </div>
-            </div>
-          </Card>
-
-          <Card title="3. Research Tracks">
-            <div className="space-y-3">
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  placeholder="New track title (e.g. Distributed Consensus)..."
-                  value={newTrackInput}
-                  onChange={(e) => setNewTrackInput(e.target.value)}
-                  className="flex-1 rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2 text-xs outline-none focus:border-[#fcd386]"
-                />
-                <Btn solid onClick={handleAddTrack}>+ Add Track</Btn>
-              </div>
-              <div className="flex flex-wrap gap-2 pt-1">
-                {tracks.map((t) => (
-                  <span key={t} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/5 border border-white/10 text-xs text-[#f2e7d5]">
-                    <span>{t}</span>
-                    <button onClick={() => handleRemoveTrack(t)} className="text-[#86868b] hover:text-rose-400 cursor-pointer ml-1">✕</button>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </Card>
-
-          <Card title="4. Review Criteria Configuration">
-            <p className="text-xs text-[#86868b] mb-3">
-              Select standard review rubrics evaluated by committee members during paper peer review.
-            </p>
-            <div className="grid sm:grid-cols-2 gap-2.5 text-xs">
-              {criteria.map((c, idx) => (
-                <div
-                  key={c.name}
-                  onClick={() => handleToggleCriterion(idx)}
-                  className={`p-3 rounded-xl border cursor-pointer transition flex items-center justify-between ${
-                    c.checked ? "bg-[#fcd386]/10 border-[#fcd386]/40 text-[#f2e7d5]" : "bg-black/20 border-white/5 text-[#86868b]"
-                  }`}
-                >
-                  <span className="font-medium">{c.name}</span>
-                  <span className={`text-xs ${c.checked ? "text-[#fcd386] font-bold" : "text-[#86868b]"}`}>
-                    {c.checked ? "✓ Included" : "+ Enable"}
-                  </span>
-                </div>
+    <form onSubmit={submit} className="grid lg:grid-cols-3 gap-5 text-xs text-[#f2e7d5]">
+      <div className="lg:col-span-2 space-y-5">
+        <Card title="Conference details">
+          <div className="grid sm:grid-cols-2 gap-4">
+            <label>Conference name<input required name="name" maxLength={200} className={field} /></label>
+            <label>Research area<select name="area" className={field}>
+              <option value="">General</option>
+              {areas.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select></label>
+            <label>City<input name="city" required maxLength={100} className={field} /></label>
+            <label>Country<input name="country" required maxLength={100} className={field} /></label>
+          </div>
+        </Card>
+        <Card title="Dates and deadlines">
+          <div className="grid sm:grid-cols-2 gap-4">
+            {dates.map(([name, label, type, required]) => (
+              <label key={name}>{label}{!required && " (optional)"}
+                <input name={name} required={required} type={type} className={field} />
+              </label>
+            ))}
+          </div>
+          <p className="mt-3 text-[#aaa]">Enter deadlines in UTC. Reviews must close before the conference starts.</p>
+        </Card>
+        <Card title="Research tracks">
+          {tracks.map((track, index) => (
+            <div key={index} className="flex gap-2 mb-3 items-center">
+              {(["name", "description"] as const).map(key => (
+                <input key={key} className={field} required={key === "name"} maxLength={key === "name" ? 150 : 10000}
+                  placeholder={key === "name" ? "Track name" : "Description (optional)"}
+                  aria-label={"Track " + (index + 1) + " " + key} value={track[key]}
+                  onChange={e => setTracks(tracks.map((t, i) => i === index ? { ...t, [key]: e.target.value } : t))} />
               ))}
+              {tracks.length > 1 && <button type="button" onClick={() => setTracks(tracks.filter((_, i) => i !== index))}>Remove</button>}
             </div>
-          </Card>
-
-          <Card title="5. Submission & Workload Limits">
-            <div className="grid sm:grid-cols-2 gap-4 text-xs">
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] block mb-1">
-                  Max Submissions Per Author
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    max={10}
-                    value={maxSubmissionsPerAuthor}
-                    onChange={(e) => setMaxSubmissionsPerAuthor(parseInt(e.target.value) || 1)}
-                    className="w-24 rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] font-mono text-center"
-                  />
-                  <span className="text-[#86868b]">papers / author max</span>
-                </div>
-              </div>
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-[#86868b] block mb-1">
-                  Max Reviewer Workload Cap
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min={1}
-                    max={15}
-                    value={maxReviewerWorkload}
-                    onChange={(e) => setMaxReviewerWorkload(parseInt(e.target.value) || 1)}
-                    className="w-24 rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] font-mono text-center"
-                  />
-                  <span className="text-[#86868b]">papers / reviewer max</span>
-                </div>
-              </div>
-            </div>
-          </Card>
-        </div>
-
-        <div className="lg:col-span-4 space-y-6">
-          <Card title="Program Committee Invitations">
-            <p className="text-xs text-[#86868b] mb-3">
-              Invite faculty and researchers to join the PC. Track invitation acceptance or decline statuses.
-            </p>
-            <div className="flex gap-2 mb-4">
-              <input
-                placeholder="Search or invite reviewer..."
-                value={inviteInput}
-                onChange={(e) => setInviteInput(e.target.value)}
-                className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386]"
-              />
-              <Btn solid onClick={handleInvitePC}>Invite</Btn>
-            </div>
-
-            <div className="divide-y divide-white/5 max-h-[440px] overflow-y-auto pr-1">
-              {committee.map((pc) => (
-                <div key={pc.name} className="py-2.5 flex items-center justify-between text-xs">
-                  <div>
-                    <div className="font-medium text-[#f2e7d5]">{pc.name}</div>
-                    <div className="text-[11px] text-[#86868b]">{pc.inst}</div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${
-                        pc.status === "Accepted"
-                          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-                          : pc.status === "Declined"
-                          ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
-                          : "bg-amber-500/15 text-amber-300 border-amber-500/30"
-                      }`}
-                    >
-                      {pc.status}
-                    </span>
-                    <button
-                      onClick={() => handleRemovePC(pc.name)}
-                      className="text-[#86868b] hover:text-white cursor-pointer px-1 text-sm"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 pt-4 border-t border-white/10 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => showNotification("✓ Conference successfully chartered and submitted to Admin for directory publication.")}
-                className="w-full py-3 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-lg text-center"
-              >
-                Charter Conference →
-              </button>
-            </div>
-          </Card>
-        </div>
+          ))}
+          <button type="button" className="text-[#fcd386]" onClick={() => setTracks([...tracks, { name: "", description: "" }])}>+ Add track</button>
+        </Card>
       </div>
-    </div>
+      <div className="space-y-4">
+        <Card title="Program committee">
+          {!reviewers.length && <p>No reviewers available.</p>}
+          {reviewers.map(r => <label className="flex items-start gap-2 py-2" key={r.id}>
+            <input type="checkbox" name="reviewer" value={r.id} />
+            <span>{r.name}<small className="block text-[#aaa]">{r.affiliation}</small></span>
+          </label>)}
+        </Card>
+        <p>Authors can browse this conference after an administrator approves it.</p>
+        {error && <p role="alert" className="text-rose-300">{error}</p>}
+        <button disabled={saving} className="w-full py-3 rounded-xl bg-[#fcd386] text-black font-semibold disabled:opacity-50">
+          {saving ? "Saving…" : "Submit for approval"}
+        </button>
+      </div>
+    </form>
   );
 };

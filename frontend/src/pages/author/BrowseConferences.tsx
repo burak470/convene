@@ -1,5 +1,7 @@
-import React, { useState, useMemo } from "react";
-import { type UserAccount, initialMockUsers } from "@/pages/auth/CreateAccount";
+import { useAuth } from "@/context/AuthContext";
+import { conferenceApi, USE_MOCK } from "@/api";
+import type { ConferenceSummaryDTO } from "@/types/models";
+import React, { useState, useMemo, useEffect } from "react";
 
 export interface CoAuthor {
   id: string;
@@ -12,6 +14,8 @@ export interface CoAuthor {
 export interface AuthorManuscript {
   id: string;
   title: string;
+  conferenceId?: number;
+  trackId?: number;
   conference: string;
   track: string;
   keywords: string;
@@ -28,184 +32,16 @@ export interface AuthorManuscript {
   versions: { version: string; date: string; note: string; fileName?: string }[];
 }
 
-export interface OpenConference {
-  id: string;
-  acronym: string;
-  name: string;
-  researchArea: string;
-  city: string;
-  country: string;
-  locationRegion: "Europe" | "North America" | "Asia" | "Other";
-  conferenceDates: string;
-  season: "Spring 2026" | "Summer 2026" | "Fall 2026";
-  submissionDeadline: string; // ISO date or readable string
-  daysLeft: number;
-  isOpen: boolean;
-  maxSubmissionsPerAuthor: number;
-  acceptanceRateGoal: string;
-  tracks: {
-    name: string;
-    description: string;
-    deadlineNotice: string;
-  }[];
+function openConference(c: ConferenceSummaryDTO) {
+  const deadlineNotice = c.submissionDeadline.replace("T", " ") + " UTC";
+  return {
+    deadlineNotice, id: c.conferenceId, acronym: c.name, name: c.name, researchArea: c.researchArea || "General",
+    city: c.locationCity || "", country: c.locationCountry || "",
+    conferenceDates: c.startDate + " – " + c.endDate, season: c.startDate.slice(0, 7),
+    daysLeft: c.daysLeft, maxSubmissionsPerAuthor: 5,
+    tracks: c.tracks.map(t => ({ ...t, deadlineNotice })),
+  };
 }
-
-export const initialOpenConferences: OpenConference[] = [
-  {
-    id: "sigmod-2026",
-    acronym: "SIGMOD 2026",
-    name: "ACM International Conference on Management of Data",
-    researchArea: "Database & Storage Systems",
-    city: "Ankara",
-    country: "Türkiye",
-    locationRegion: "Europe",
-    conferenceDates: "June 21–26, 2026",
-    season: "Summer 2026",
-    submissionDeadline: "2026-02-01T23:59:00Z",
-    daysLeft: 12,
-    isOpen: true,
-    maxSubmissionsPerAuthor: 3,
-    acceptanceRateGoal: "~25%",
-    tracks: [
-      {
-        name: "Storage Systems",
-        description: "LSM trees, NVRAM, flash storage, write-amplification minimization",
-        deadlineNotice: "Feb 01, 2026 (12 days remaining)",
-      },
-      {
-        name: "Query Processing",
-        description: "Vectorized query execution, learned cardinality estimation, JIT compilation",
-        deadlineNotice: "Feb 01, 2026 (12 days remaining)",
-      },
-      {
-        name: "Data Mining",
-        description: "Scalable graph analytics, pattern mining on large distributed datasets",
-        deadlineNotice: "Feb 01, 2026 (12 days remaining)",
-      },
-      {
-        name: "Distributed Systems",
-        description: "Geo-distributed consensus, Raft variants, multi-leader replication",
-        deadlineNotice: "Feb 01, 2026 (12 days remaining)",
-      },
-      {
-        name: "Database Hardware Acceleration",
-        description: "GPU acceleration, FPGA-accelerated query filters, CXL memory fabrics",
-        deadlineNotice: "Feb 01, 2026 (12 days remaining)",
-      },
-    ],
-  },
-  {
-    id: "vldb-2026",
-    acronym: "VLDB 2026",
-    name: "52nd International Conference on Very Large Data Bases",
-    researchArea: "Machine Learning & Databases",
-    city: "London",
-    country: "United Kingdom",
-    locationRegion: "Europe",
-    conferenceDates: "Aug 31–Sept 04, 2026",
-    season: "Summer 2026",
-    submissionDeadline: "2026-03-15T23:59:00Z",
-    daysLeft: 28,
-    isOpen: true,
-    maxSubmissionsPerAuthor: 4,
-    acceptanceRateGoal: "~23%",
-    tracks: [
-      {
-        name: "Core Database Systems",
-        description: "Transaction processing, isolation levels, buffer management, recovery",
-        deadlineNotice: "Mar 15, 2026 (28 days remaining)",
-      },
-      {
-        name: "Machine Learning & Databases",
-        description: "AI-driven autonomous index tuning, learned optimizers, vector embeddings",
-        deadlineNotice: "Mar 15, 2026 (28 days remaining)",
-      },
-      {
-        name: "Data Integration & ETL",
-        description: "Schema mapping, real-time data ingestion pipelines, entity resolution",
-        deadlineNotice: "Mar 15, 2026 (28 days remaining)",
-      },
-      {
-        name: "Cloud-Native DB Architectures",
-        description: "Serverless data stores, shared-storage disaggregation, autoscaling",
-        deadlineNotice: "Mar 15, 2026 (28 days remaining)",
-      },
-    ],
-  },
-  {
-    id: "icde-2026",
-    acronym: "ICDE 2026",
-    name: "42nd IEEE International Conference on Data Engineering",
-    researchArea: "Database & Storage Systems",
-    city: "Helsinki",
-    country: "Finland",
-    locationRegion: "Europe",
-    conferenceDates: "May 18–22, 2026",
-    season: "Spring 2026",
-    submissionDeadline: "2026-04-10T23:59:00Z",
-    daysLeft: 45,
-    isOpen: true,
-    maxSubmissionsPerAuthor: 3,
-    acceptanceRateGoal: "~22%",
-    tracks: [
-      {
-        name: "Graph & Semi-Structured Data",
-        description: "Graph neural networks, RDF query processing, property graph stores",
-        deadlineNotice: "Apr 10, 2026 (45 days remaining)",
-      },
-      {
-        name: "Cloud Computing & Storage",
-        description: "Cost-optimized data placement, cold storage tiers, object stores",
-        deadlineNotice: "Apr 10, 2026 (45 days remaining)",
-      },
-      {
-        name: "Information Retrieval & Search",
-        description: "Hybrid vector-keyword search, BM25 indexing, neural reranking",
-        deadlineNotice: "Apr 10, 2026 (45 days remaining)",
-      },
-    ],
-  },
-  {
-    id: "kdd-2026",
-    acronym: "KDD 2026",
-    name: "ACM SIGKDD Conference on Knowledge Discovery and Data Mining",
-    researchArea: "Data Mining & Analytics",
-    city: "San Diego",
-    country: "United States",
-    locationRegion: "North America",
-    conferenceDates: "Aug 14–18, 2026",
-    season: "Summer 2026",
-    submissionDeadline: "2026-05-01T23:59:00Z",
-    daysLeft: 60,
-    isOpen: true,
-    maxSubmissionsPerAuthor: 5,
-    acceptanceRateGoal: "~20%",
-    tracks: [
-      {
-        name: "Deep Learning on Graphs",
-        description: "Graph transformers, topological representation learning, link prediction",
-        deadlineNotice: "May 01, 2026 (60 days remaining)",
-      },
-      {
-        name: "Large Language Models & Data Mining",
-        description: "LLM agents for data extraction, automated ontology generation",
-        deadlineNotice: "May 01, 2026 (60 days remaining)",
-      },
-      {
-        name: "Applied Data Science in Industry",
-        description: "Production recommendation engines, anomaly detection in finance",
-        deadlineNotice: "May 01, 2026 (60 days remaining)",
-      },
-    ],
-  },
-];
-
-const RESEARCH_AREAS = [
-  "All Areas",
-  "Database & Storage Systems",
-  "Machine Learning & Databases",
-  "Data Mining & Analytics",
-];
 
 const DEADLINE_FILTERS = [
   { id: "all", label: "All Deadlines" },
@@ -213,43 +49,44 @@ const DEADLINE_FILTERS = [
   { id: "next_60", label: "Open (< 60 days)" },
 ];
 
-const REGION_FILTERS = [
-  { id: "all", label: "All Locations" },
-  { id: "Europe", label: "Europe" },
-  { id: "North America", label: "North America" },
-  { id: "Asia", label: "Asia" },
-];
-
-const SEASON_FILTERS = [
-  { id: "all", label: "All Dates" },
-  { id: "Spring 2026", label: "Spring 2026" },
-  { id: "Summer 2026", label: "Summer 2026" },
-  { id: "Fall 2026", label: "Fall 2026" },
-];
-
 export interface BrowseConferencesProps {
   onSelectTrackToSubmit?: (conferenceName: string, trackName: string) => void;
-  onPaperSubmitted?: (manuscript: AuthorManuscript) => void;
+  onPaperSubmitted?: (manuscript: AuthorManuscript, file?: File) => Promise<void>;
   onNavigateToDashboard?: () => void;
-  registeredUsers?: UserAccount[];
   existingManuscripts?: AuthorManuscript[];
 }
 
 export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
   onPaperSubmitted,
   onNavigateToDashboard,
-  registeredUsers = initialMockUsers,
   existingManuscripts = [],
 }) => {
+  const { currentUser } = useAuth();
+  const [catalog, setCatalog] = useState<ReturnType<typeof openConference>[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    conferenceApi.listOpenConferences()
+      .then(rows => { if (live) setCatalog(rows.map(openConference)); })
+      .catch(() => { if (live) setFailed(true); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, []);
+  const areas = ["All Areas", ...new Set(catalog.map(c => c.researchArea))];
+  const countries = [...new Set(catalog.map(c => c.country).filter(Boolean))];
+  const months = [...new Set(catalog.map(c => c.season))].sort();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedArea, setSelectedArea] = useState("All Areas");
   const [selectedDeadline, setSelectedDeadline] = useState("all");
   const [selectedRegion, setSelectedRegion] = useState("all");
   const [selectedSeason, setSelectedSeason] = useState("all");
-  const [expandedConference, setExpandedConference] = useState<string | null>("sigmod-2026");
+  const [expandedConference, setExpandedConference] = useState<number | null>(null);
 
   // In-place Submission Modal State
   const [submittingTrack, setSubmittingTrack] = useState<{
+    conferenceId: number;
+    trackId: number;
     confAcronym: string;
     confName: string;
     trackName: string;
@@ -261,29 +98,27 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
   const [newTitle, setNewTitle] = useState("");
   const [newKeywords, setNewKeywords] = useState("");
   const [newAbstract, setNewAbstract] = useState("");
-  const [newAuthors, setNewAuthors] = useState<CoAuthor[]>([
-    {
-      id: "lead-author",
-      name: "Arda Gül",
-      email: "arda@bilkent.edu.tr",
-      affiliation: "Bilkent University",
-      isCorresponding: true,
-    },
-  ]);
-  const [newFileName, setNewFileName] = useState("adaptive_systems_manuscript.pdf");
-  const [newFileSize, setNewFileSize] = useState("2.4 MB");
+  const lead: CoAuthor = {
+    id: String(currentUser?.user_id), name: [currentUser?.name.first_name, currentUser?.name.last_name].join(" "),
+    email: currentUser?.email ?? "", affiliation: currentUser?.affiliation ?? "", isCorresponding: true,
+  };
+  const [newAuthors, setNewAuthors] = useState<CoAuthor[]>([lead]);
+  const [file, setFile] = useState<File>();
+  const [saving, setSaving] = useState(false);
+  const newFileName = file?.name ?? "";
+  const newFileSize = file ? (file.size / 1048576).toFixed(2) + " MB" : "";
   const [showAddCoAuthor, setShowAddCoAuthor] = useState(false);
   const [selectedUserEmail, setSelectedUserEmail] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  const usersList = registeredUsers || initialMockUsers;
+  const [lookingUp, setLookingUp] = useState(false);
 
   // Check submissions count for the selected conference
   const conferenceSubmissionsCount = submittingTrack
     ? existingManuscripts.filter(
         (m) =>
-          m.conference === submittingTrack.confAcronym &&
-          m.authors.some((a) => a.email.toLowerCase() === "arda@bilkent.edu.tr")
+          m.conferenceId === submittingTrack.conferenceId &&
+          m.authors.some((a) => a.email.toLowerCase() === lead.email.toLowerCase())
       ).length
     : 0;
 
@@ -292,6 +127,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
     : false;
 
   const handleOpenSubmitModal = (
+    conferenceId: number, trackId: number,
     confAcronym: string,
     confName: string,
     trackName: string,
@@ -299,7 +135,10 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
     deadlineNotice: string,
     daysLeft: number
   ) => {
+    setFile(undefined);
+    setNewAuthors([lead]);
     setSubmittingTrack({
+      conferenceId, trackId,
       confAcronym,
       confName,
       trackName,
@@ -315,28 +154,25 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
     setSelectedUserEmail("");
   };
 
-  const handleAddCoAuthor = () => {
-    if (!selectedUserEmail) return;
-    const found = usersList.find((u) => u.email === selectedUserEmail);
-    if (!found) return;
-
-    if (newAuthors.some((a) => a.email.toLowerCase() === found.email.toLowerCase())) {
-      setFormError(`Author ${found.email} is already in the co-author list.`);
-      return;
+  const handleAddCoAuthor = async () => {
+    if (!selectedUserEmail.trim() || lookingUp) return;
+    setLookingUp(true);
+    try {
+      const found = await conferenceApi.author(selectedUserEmail.trim());
+      const id = String(found.user_id);
+      if (newAuthors.some(a => a.id === id)) {
+        setFormError("That author is already listed.");
+        return;
+      }
+      setNewAuthors(authors => [...authors, { id, name: found.name, email: found.email, affiliation: found.affiliation }]);
+      setSelectedUserEmail("");
+      setShowAddCoAuthor(false);
+      setFormError(null);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Could not find that author.");
+    } finally {
+      setLookingUp(false);
     }
-
-    const newAuthor: CoAuthor = {
-      id: `ca-${Date.now()}`,
-      name: `${found.name.first_name} ${found.name.last_name}`,
-      email: found.email,
-      affiliation: found.affiliation,
-      isCorresponding: false,
-    };
-
-    setNewAuthors([...newAuthors, newAuthor]);
-    setSelectedUserEmail("");
-    setShowAddCoAuthor(false);
-    setFormError(null);
   };
 
   const moveAuthor = (index: number, direction: number) => {
@@ -352,7 +188,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
     setNewAuthors(newAuthors.filter((a) => a.id !== id));
   };
 
-  const handleSubmitPaper = (e: React.FormEvent) => {
+  const handleSubmitPaper = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!submittingTrack) return;
 
@@ -374,9 +210,10 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
     const createdPaper: AuthorManuscript = {
       id: `m-${Date.now()}`,
       title: newTitle.trim(),
+      conferenceId: submittingTrack.conferenceId, trackId: submittingTrack.trackId,
       conference: submittingTrack.confAcronym,
       track: submittingTrack.trackName,
-      keywords: newKeywords.trim() || "systems, database architecture, stream processing",
+      keywords: newKeywords.trim(),
       abstract: newAbstract.trim(),
       authors: [...newAuthors],
       fileName: newFileName,
@@ -396,13 +233,20 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
       ],
     };
 
-    onPaperSubmitted?.(createdPaper);
-    setSubmittingTrack(null);
-    onNavigateToDashboard?.();
+    setSaving(true);
+    try {
+      await onPaperSubmitted?.(createdPaper, file);
+      setSubmittingTrack(null);
+      onNavigateToDashboard?.();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Submission failed.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const filteredConferences = useMemo(() => {
-    return initialOpenConferences.filter((conf) => {
+    return catalog.filter((conf) => {
       // 1. Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -430,7 +274,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
       }
 
       // 4. Location Filter
-      if (selectedRegion !== "all" && conf.locationRegion !== selectedRegion) {
+      if (selectedRegion !== "all" && conf.country !== selectedRegion) {
         return false;
       }
 
@@ -441,7 +285,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
       return true;
     });
-  }, [searchQuery, selectedArea, selectedDeadline, selectedRegion, selectedSeason]);
+  }, [catalog, searchQuery, selectedArea, selectedDeadline, selectedRegion, selectedSeason]);
 
   const resetFilters = () => {
     setSearchQuery("");
@@ -517,7 +361,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
               onChange={(e) => setSelectedArea(e.target.value)}
               className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
             >
-              {RESEARCH_AREAS.map((area) => (
+              {areas.map((area) => (
                 <option key={area} value={area}>
                   {area}
                 </option>
@@ -546,14 +390,14 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
           {/* Location Filter */}
           <div className="space-y-1">
             <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block">
-              Location (Region)
+              Country
             </label>
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}
               className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
             >
-              {REGION_FILTERS.map((r) => (
+              {[{ id: "all", label: "All countries" }, ...countries.map(id => ({ id, label: id }))].map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.label}
                 </option>
@@ -571,7 +415,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
               onChange={(e) => setSelectedSeason(e.target.value)}
               className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
             >
-              {SEASON_FILTERS.map((s) => (
+              {[{ id: "all", label: "All months" }, ...months.map(id => ({ id, label: id }))].map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
                 </option>
@@ -583,7 +427,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
       {/* Conferences List */}
       <div className="space-y-4">
-        {filteredConferences.length === 0 ? (
+        {loading ? <p>Loading conferences…</p> : failed ? <p role="alert">Unable to load open conferences.</p> : filteredConferences.length === 0 ? (
           <div className="p-10 rounded-2xl border border-white/10 bg-white/[0.01] text-center space-y-3">
             <div className="text-2xl">🔍</div>
             <div className="text-sm text-[#f2e7d5] font-medium">No conferences match your filters</div>
@@ -610,7 +454,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-md bg-[#fcd386]/15 text-[#fcd386] text-xs font-semibold border border-[#fcd386]/30">
-                        {conf.acronym}
+                        Conference #{conf.id}
                       </span>
                       <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-[#f2e7d5] text-xs border border-white/10">
                         {conf.researchArea}
@@ -639,7 +483,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                       <div className="flex items-center gap-1.5">
                         <span className="text-[#fcd386]">⏳</span>
                         <span>
-                          Deadline: <strong className="text-[#f2e7d5]">Feb 01, 2026</strong>
+                          Deadline: <strong className="text-[#f2e7d5]">{conf.deadlineNotice}</strong>
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
@@ -648,8 +492,8 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                           Quota: {(() => {
                             const count = existingManuscripts.filter(
                               (m) =>
-                                m.conference === conf.acronym &&
-                                m.authors.some((a) => a.email.toLowerCase() === "arda@bilkent.edu.tr")
+                                m.conferenceId === conf.id &&
+                                m.authors.some((a) => a.email.toLowerCase() === lead.email.toLowerCase())
                             ).length;
                             return count === 0
                               ? `0/${conf.maxSubmissionsPerAuthor} (Empty Quota)`
@@ -716,7 +560,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                             type="button"
                             onClick={() => {
                               handleOpenSubmitModal(
-                                conf.acronym,
+                                conf.id, track.trackId, conf.acronym,
                                 conf.name,
                                 track.name,
                                 conf.maxSubmissionsPerAuthor,
@@ -878,25 +722,14 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 {/* Quick Registered User Picker */}
                 {showAddCoAuthor && (
                   <div className="p-3 rounded-lg border border-white/10 bg-black/40 space-y-2">
-                    <span className="text-[10px] text-[#86868b] block">Select registered user to add:</span>
+                    <span className="text-[10px] text-[#86868b] block">Registered author email</span>
                     <div className="flex gap-2">
-                      <select
-                        value={selectedUserEmail}
-                        onChange={(e) => setSelectedUserEmail(e.target.value)}
-                        className="flex-1 rounded-lg border border-[#4d4d4d] bg-[#2d2d2d] text-white px-2.5 py-1.5 text-xs outline-none focus:border-[#fcd386]"
-                      >
-                        <option value="">-- Choose registered author --</option>
-                        {usersList
-                          .filter((u) => !newAuthors.some((a) => a.email.toLowerCase() === u.email.toLowerCase()))
-                          .map((u) => (
-                            <option key={u.user_id} value={u.email}>
-                              {u.name.first_name} {u.name.last_name} ({u.affiliation}) - {u.email}
-                            </option>
-                          ))}
-                      </select>
+                      <input type="email" value={selectedUserEmail} aria-label="Registered author email"
+                        onChange={e => setSelectedUserEmail(e.target.value)}
+                        className="flex-1 rounded-lg border border-[#4d4d4d] bg-[#2d2d2d] text-white px-2.5 py-1.5 text-xs" />
                       <button
                         type="button"
-                        onClick={handleAddCoAuthor}
+                        disabled={lookingUp} onClick={handleAddCoAuthor}
                         className="px-3 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90"
                       >
                         Add
@@ -964,25 +797,9 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block mb-1.5">
                   Manuscript PDF File *
                 </label>
-                <div className="p-4 rounded-xl border border-dashed border-white/20 bg-black/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="text-2xl">📄</span>
-                    <div>
-                      <div className="text-[#f2e7d5] font-medium">{newFileName}</div>
-                      <div className="text-[11px] text-[#86868b]">{newFileSize} · Validated PDF format</div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNewFileName(`paper_submission_${Date.now().toString().slice(-4)}.pdf`);
-                      setNewFileSize("2.8 MB");
-                    }}
-                    className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#f2e7d5] text-xs cursor-pointer self-start sm:self-auto"
-                  >
-                    Choose File
-                  </button>
-                </div>
+                <input required type="file" accept=".pdf,application/pdf" aria-label="Manuscript PDF"
+                  onChange={e => setFile(e.target.files?.[0])} className="block p-3 w-full" />
+                {USE_MOCK && <p>Paper submission is in demo mode. This file will not be uploaded.</p>}
               </div>
 
               {/* Modal Footer */}
@@ -996,7 +813,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={isQuotaExceeded}
+                  disabled={isQuotaExceeded || saving || lookingUp}
                   className={`px-5 py-2.5 rounded-xl font-semibold text-xs transition shadow-sm flex items-center gap-1.5 ${
                     isQuotaExceeded
                       ? "bg-white/10 text-[#86868b] cursor-not-allowed opacity-50"

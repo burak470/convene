@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { authApi } from "@/api";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AppLayout } from "@/routes/AppLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useConference } from "@/context/ConferenceContext";
@@ -38,12 +39,11 @@ export const AppRoutes = () => {
     users,
     setLoginMode,
     login,
-    loginWithAccount,
     logout,
     createAccount,
     createSponsor,
     deleteUser,
-    toggleAdmin,
+    toggleAdmin, grantRole,
   } = useAuth();
 
   const {
@@ -71,6 +71,12 @@ export const AppRoutes = () => {
       ? "/sponsor/apply"
       : getDefaultRouteForRole(activeRole);
 
+  const { pathname } = useLocation();
+  const section = isSponsor ? "sponsor" : activeRole.toLowerCase();
+  if (authed && !pathname.startsWith("/" + section + "/")) {
+    return <Navigate to={homePath} replace />;
+  }
+
   const navigateScreen = (screenId: string) => {
     navigate(getScreenPath(activeRole, screenId));
   };
@@ -89,21 +95,8 @@ export const AppRoutes = () => {
                 mode={loginMode}
                 onModeChange={setLoginMode}
                 onCreateAccount={createAccount}
-                onLoginWithAccount={(user) => {
-                  loginWithAccount(user);
-                  navigate(user.is_admin ? "/admin/users" : "/chair/dashboard");
-                }}
                 onCreateSponsor={createSponsor}
-                onLogin={(mode, company) => {
-                  login(mode, company);
-                  if (mode === "sponsor") {
-                    navigate("/sponsor/apply");
-                  } else if (mode === "admin") {
-                    navigate("/admin/users");
-                  } else {
-                    navigate("/chair/dashboard");
-                  }
-                }}
+                onLogin={login}
               />
             )
           }
@@ -219,12 +212,8 @@ export const AppRoutes = () => {
               path="/author/conferences"
               element={
                 <BrowseConferences
-                  registeredUsers={users}
                   existingManuscripts={authorManuscripts}
-                  onPaperSubmitted={(newPaper) => {
-                    addAuthorManuscript(newPaper);
-                    navigate("/author/dashboard");
-                  }}
+                  onPaperSubmitted={addAuthorManuscript}
                   onNavigateToDashboard={() => navigate("/author/dashboard")}
                 />
               }
@@ -276,13 +265,15 @@ export const AppRoutes = () => {
               element={
                 <UserDirectory
                   users={users}
-                  onCreateNewUser={() => {
-                    logout();
+                  onCreateNewUser={async () => {
+                    if (!(await logout())) return;
                     setLoginMode("register");
                     navigate("/login");
                   }}
+                  onResetPassword={authApi.requestPasswordReset}
                   onDeleteUser={deleteUser}
                   onToggleAdmin={toggleAdmin}
+                  onGrantRole={grantRole}
                 />
               }
             />

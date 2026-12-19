@@ -4,9 +4,10 @@ import type { UserAccount } from "@/pages/auth/CreateAccount";
 interface UserDirectoryProps {
   users: UserAccount[];
   onCreateNewUser: () => void;
-  onDeleteUser?: (userId: string) => void;
+  onDeleteUser?: (userId: number) => void;
   onResetPassword?: (email: string) => void;
-  onToggleAdmin?: (userId: string) => void;
+  onGrantRole: (id: number, role: "Chair" | "Reviewer") => Promise<void>;
+  onToggleAdmin?: (userId: number) => void;
 }
 
 export const UserDirectory: React.FC<UserDirectoryProps> = ({
@@ -14,7 +15,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
   onCreateNewUser,
   onDeleteUser,
   onResetPassword,
-  onToggleAdmin,
+  onToggleAdmin, onGrantRole,
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | "admin" | "academic">("all");
@@ -26,20 +27,36 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
     setTimeout(() => setToastMsg(null), 3500);
   };
 
-  const handleResetPassword = (user: UserAccount) => {
-    onResetPassword?.(user.email);
-    showToast(`🔑 Temporary password generated & dispatched to ${user.email} (Common 1.b).`);
+  const handleResetPassword = async (user: UserAccount) => {
+    try {
+      await onResetPassword?.(user.email);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Operation failed. Please retry.");
+      return;
+    }
+    showToast("Password reset link requested.");
   };
 
-  const handleDeleteUser = (user: UserAccount) => {
-    onDeleteUser?.(user.user_id);
+  const handleDeleteUser = async (user: UserAccount) => {
+    if (!window.confirm("Delete " + user.email + " and their account data?")) return;
+    try {
+      await onDeleteUser?.(user.user_id);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Operation failed. Please retry.");
+      return;
+    }
     setSelectedUser(null);
     showToast(`🗑 User account ${user.user_id} (${user.name.first_name} ${user.name.last_name}) removed from database.`);
   };
 
-  const handleToggleAdmin = (user: UserAccount) => {
+  const handleToggleAdmin = async (user: UserAccount) => {
     const nextStatus = !user.is_admin;
-    onToggleAdmin?.(user.user_id);
+    try {
+      await onToggleAdmin?.(user.user_id);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Operation failed. Please retry.");
+      return;
+    }
     setSelectedUser((prev) => (prev ? { ...prev, is_admin: nextStatus } : null));
     showToast(
       nextStatus
@@ -53,8 +70,8 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
       u.name.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       u.name.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       u.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      u.affiliation.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      u.user_id.toLowerCase().includes(searchTerm.toLowerCase());
+      (u.affiliation ?? "").toLowerCase().includes(searchTerm.toLowerCase()) ||
+      String(u.user_id).includes(searchTerm.toLowerCase());
 
     if (roleFilter === "admin") return matchesSearch && u.is_admin;
     if (roleFilter === "academic") return matchesSearch && !u.is_admin;
@@ -144,7 +161,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
                 <th className="py-3 px-4 font-normal">Email</th>
                 <th className="py-3 px-4 font-normal">Affiliation</th>
                 <th className="py-3 px-4 font-normal">{"{phone_numbers}"}</th>
-                <th className="py-3 px-4 font-normal">adress (Country / City)</th>
+                <th className="py-3 px-4 font-normal">address (Country / City)</th>
                 <th className="py-3 px-4 font-normal">Role</th>
                 <th className="py-3 px-4 font-normal text-right">Actions</th>
               </tr>
@@ -188,7 +205,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
                       </div>
                     </td>
                     <td className="py-3 px-4 text-[#86868b] whitespace-nowrap">
-                      {u.adress.city}, {u.adress.country}
+                      {u.address.city}, {u.address.country}
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       {u.is_admin ? (
@@ -285,12 +302,28 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
 
               <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
                 <span className="text-[10px] uppercase tracking-wider text-[#86868b] block">
-                  adress (composite)
+                  address (composite)
                 </span>
-                <p className="text-[#f2e7d5]">Country: {selectedUser.adress.country}</p>
-                <p className="text-[#f2e7d5]">City: {selectedUser.adress.city}</p>
-                <p className="text-[#f2e7d5]">Zip Code: {selectedUser.adress.zip_code}</p>
+                <p className="text-[#f2e7d5]">Country: {selectedUser.address.country}</p>
+                <p className="text-[#f2e7d5]">City: {selectedUser.address.city}</p>
+                <p className="text-[#f2e7d5]">Zip Code: {selectedUser.address.zip_code}</p>
               </div>
+            </div>
+
+            <div className="flex gap-3 text-xs items-center">
+              {(["Chair", "Reviewer"] as const).map(role => selectedUser.roles.includes(role)
+                ? <span key={role} className="text-emerald-300">{role}</span>
+                : <button key={role} type="button" className="rounded-lg border border-white/20 p-2"
+                    onClick={async () => {
+                      const id = selectedUser.user_id;
+                      try {
+                        await onGrantRole(id, role);
+                        setSelectedUser(u => u?.user_id === id && !u.roles.includes(role)
+                          ? { ...u, roles: [...u.roles, role] } : u);
+                      } catch (err) {
+                        showToast(err instanceof Error ? err.message : "Could not grant role.");
+                      }
+                    }}>Grant {role}</button>)}
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-white/10 text-xs">
