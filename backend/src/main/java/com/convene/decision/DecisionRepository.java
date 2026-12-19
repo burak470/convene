@@ -1,0 +1,145 @@
+package com.convene.decision;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class DecisionRepository {
+
+    private final JdbcTemplate jdbc;
+
+    public DecisionRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public record PaperSummaryRow(
+            int paperId,
+            String title,
+            String status,
+            int trackId,
+            String trackName,
+            int conferenceId,
+            Integer sessionId,
+            String authors,
+            boolean isChairAuthor,
+            int completedReviewCount,
+            int assignedReviewerCount,
+            BigDecimal avgScore,
+            BigDecimal scoreDisagreement,
+            int decisionChairId,
+            LocalDate decisionDate
+    ) {
+    }
+
+    public List<PaperSummaryRow> findConferencePaperSummaries(int conferenceId, Integer chairId) {
+        String sql = """
+                SELECT pss.paper_id,
+                       pss.title,
+                       pss.status,
+                       pss.track_id,
+                       t.name                                                        AS track_name,
+                       pss.conference_id,
+                       p.session_id,
+                       COALESCE((SELECT GROUP_CONCAT(CONCAT(u.first_name, ' ', u.last_name)
+                                                     ORDER BY u.user_id SEPARATOR ', ')
+                                 FROM `Writes` w
+                                          JOIN `User` u ON u.user_id = w.author_id
+                                 WHERE w.paper_id = pss.paper_id), '')               AS authors,
+                       EXISTS (SELECT 1
+                               FROM `Writes` w
+                               WHERE w.paper_id = pss.paper_id
+                                 AND w.author_id = COALESCE(?, p.decision_chair_id)) AS is_chair_author,
+                       pss.completed_review_count,
+                       COALESCE(pss.assigned_reviewer_count, 0)                      AS assigned_reviewer_count,
+                       pss.avg_score,
+                       pss.score_disagreement,
+                       p.decision_chair_id,
+                       p.decision_date
+                FROM `PaperScoreSummary` pss
+                         JOIN `Paper` p ON p.paper_id = pss.paper_id
+                         JOIN `Track` t ON t.track_id = pss.track_id
+                WHERE pss.conference_id = ?
+                ORDER BY pss.avg_score DESC, pss.paper_id ASC
+                """;
+
+        return jdbc.query(sql, (rs, rowNum) -> mapRow(rs), chairId, conferenceId);
+    }
+
+    public Optional<PaperSummaryRow> findPaperSummaryById(int paperId, Integer chairId) {
+        String sql = """
+                SELECT pss.paper_id,
+                       pss.title,
+                       pss.status,
+                       pss.track_id,
+                       t.name                                                        AS track_name,
+                       pss.conference_id,
+                       p.session_id,
+                       COALESCE((SELECT GROUP_CONCAT(CONCAT(u.first_name, ' ', u.last_name)
+                                                     ORDER BY u.user_id SEPARATOR ', ')
+                                 FROM `Writes` w
+                                          JOIN `User` u ON u.user_id = w.author_id
+                                 WHERE w.paper_id = pss.paper_id), '')               AS authors,
+                       EXISTS (SELECT 1
+                               FROM `Writes` w
+                               WHERE w.paper_id = pss.paper_id
+                                 AND w.author_id = COALESCE(?, p.decision_chair_id)) AS is_chair_author,
+                       pss.completed_review_count,
+                       COALESCE(pss.assigned_reviewer_count, 0)                      AS assigned_reviewer_count,
+                       pss.avg_score,
+                       pss.score_disagreement,
+                       p.decision_chair_id,
+                       p.decision_date
+                FROM `PaperScoreSummary` pss
+                         JOIN `Paper` p ON p.paper_id = pss.paper_id
+                         JOIN `Track` t ON t.track_id = pss.track_id
+                WHERE pss.paper_id = ?
+                """;
+
+        List<PaperSummaryRow> rows = jdbc.query(sql, (rs, rowNum) -> mapRow(rs), chairId, paperId);
+        return rows.stream().findFirst();
+    }
+
+    public int updatePaperDecision(int paperId, String status, int chairId, LocalDate decisionDate) {
+        String sql = """
+                UPDATE `Paper`
+                SET status            = ?,
+                    decision_chair_id = ?,
+                    decision_date     = ?
+                WHERE paper_id = ?
+                """;
+        return jdbc.update(
+                sql,
+                status,
+                chairId,
+                decisionDate != null ? Date.valueOf(decisionDate) : null,
+                paperId
+        );
+    }
+
+    private PaperSummaryRow mapRow(java.sql.ResultSet rs) throws java.sql.SQLException {
+        Date decDate = rs.getDate("decision_date");
+        return new PaperSummaryRow(
+                rs.getInt("paper_id"),
+                rs.getString("title"),
+                rs.getString("status"),
+                rs.getInt("track_id"),
+                rs.getString("track_name"),
+                rs.getInt("conference_id"),
+                rs.getObject("session_id", Integer.class),
+                rs.getString("authors"),
+                rs.getBoolean("is_chair_author"),
+                rs.getInt("completed_review_count"),
+                rs.getInt("assigned_reviewer_count"),
+                rs.getBigDecimal("avg_score"),
+                rs.getBigDecimal("score_disagreement"),
+                rs.getInt("decision_chair_id"),
+                decDate != null ? decDate.toLocalDate() : null
+        );
+    }
+}

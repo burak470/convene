@@ -4,16 +4,19 @@ export const Btn = ({
   children,
   solid,
   onClick,
+  disabled,
   className,
 }: {
   children: ReactNode;
   solid?: boolean;
   onClick?: () => void;
+  disabled?: boolean;
   className?: string;
 }) => (
   <button
     onClick={onClick}
-    className={`px-4 py-2 text-sm rounded-xl border border-[#4d4d4d] transition cursor-pointer ${solid ? "bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90" : "bg-transparent text-[#f2e7d5] hover:bg-[#2d2d2d]/5"} ${className ?? ""}`}
+    disabled={disabled}
+    className={`px-4 py-2 text-sm rounded-xl border border-[#4d4d4d] transition ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"} ${solid ? "bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90" : "bg-transparent text-[#f2e7d5] hover:bg-[#2d2d2d]/5"} ${className ?? ""}`}
   >
     {children}
   </button>

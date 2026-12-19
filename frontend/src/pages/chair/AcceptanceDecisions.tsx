@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Btn, Tag, Card, Stat } from "@/components/ui";
+import { chairApi, USE_MOCK } from "@/api";
 
 export interface PaperDecideItem {
   id: number;
@@ -288,6 +289,7 @@ export interface DecideProps {
 }
 
 export const Decide = ({
+  conference = "SIGMOD 2026",
   papers: externalPapers,
   setPapers: externalSetPapers,
   onNavigateToSchedule,
@@ -299,6 +301,26 @@ export const Decide = ({
 
   const [selectedPaperId, setSelectedPaperId] = useState<number>(3);
   const [filterStatus, setFilterStatus] = useState<"All" | "Pending" | "Accept" | "Reject">("All");
+
+  useEffect(() => {
+    if (USE_MOCK) return;
+    let cancelled = false;
+    chairApi
+      .listConferencePapers(conference)
+      .then((rows) => {
+        if (cancelled) return;
+        setPapers(rows);
+        if (rows[0]) setSelectedPaperId(rows[0].id);
+      })
+      .catch((err: Error) => {
+        if (!cancelled) {
+          setToastMsg(`✕ Failed to load conference papers: ${err.message}`);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [conference, setPapers]);
 
   const [activeReviewDetail, setActiveReviewDetail] = useState<{
     paperTitle: string;
@@ -326,14 +348,25 @@ export const Decide = ({
   const selectedPaper = papers.find((p) => p.id === selectedPaperId) || papers[0];
 
   // Helper to compute paper statistics and check relational integrity (CS 353 PDF: 2.b & 2.c)
-  const getPaperStats = (p: PaperDecideItem) => {
+  const getPaperStats = (p?: PaperDecideItem) => {
+    if (!p) {
+      return {
+        minScore: 0,
+        maxScore: 0,
+        disagreement: 0,
+        isHighDisagreement: false,
+        isCompleted: false,
+        required: 0,
+        isChairAuthor: false,
+      };
+    }
     const scores = p.reviews.map((r) => r.score);
     const minScore = scores.length > 0 ? Math.min(...scores) : 0;
     const maxScore = scores.length > 0 ? Math.max(...scores) : 0;
     const disagreement = scores.length > 1 ? maxScore - minScore : 0;
     const isHighDisagreement = disagreement >= 3.0;
-    const required = p.requiredReviews || 3;
-    const isCompleted = p.reviews.length >= required;
+    const required = p.requiredReviews ?? 3;
+    const isCompleted = required > 0 && p.reviews.length >= required;
     const isChairAuthor = !!p.isChairAuthor;
     return {
       minScore,
@@ -348,7 +381,7 @@ export const Decide = ({
 
   const selectedStats = getPaperStats(selectedPaper);
 
-  const handleAcceptPaper = (paperId: number) => {
+  const handleAcceptPaper = async (paperId: number) => {
     const target = papers.find((p) => p.id === paperId);
     if (!target) return;
     const stats = getPaperStats(target);
@@ -365,13 +398,18 @@ export const Decide = ({
       return;
     }
 
-    setPapers((prev) =>
-      prev.map((p) => (p.id === paperId ? { ...p, decision: "Accept" } : p))
-    );
-    showToast(`✓ Paper #${paperId} accepted for conference publication. Ready for Session Schedule.`);
+    try {
+      const updated = await chairApi.updatePaperDecision(paperId, { status: "Accepted" });
+      setPapers((prev) =>
+        prev.map((p) => (p.id === paperId ? (updated || { ...p, decision: "Accept" }) : p))
+      );
+      showToast(`✓ Paper #${paperId} accepted for conference publication. Ready for Session Schedule.`);
+    } catch (err) {
+      showToast(`❌ Blocked by database policy: ${(err as Error).message}`);
+    }
   };
 
-  const handleRejectPaper = (paperId: number) => {
+  const handleRejectPaper = async (paperId: number) => {
     const target = papers.find((p) => p.id === paperId);
     if (!target) return;
     const stats = getPaperStats(target);
@@ -386,17 +424,27 @@ export const Decide = ({
       return;
     }
 
-    setPapers((prev) =>
-      prev.map((p) => (p.id === paperId ? { ...p, decision: "Reject" } : p))
-    );
-    showToast(`✕ Paper #${paperId} rejected. Review feedback queued for author notification.`);
+    try {
+      const updated = await chairApi.updatePaperDecision(paperId, { status: "Rejected" });
+      setPapers((prev) =>
+        prev.map((p) => (p.id === paperId ? (updated || { ...p, decision: "Reject" }) : p))
+      );
+      showToast(`✕ Paper #${paperId} rejected. Review feedback queued for author notification.`);
+    } catch (err) {
+      showToast(`❌ Blocked by database policy: ${(err as Error).message}`);
+    }
   };
 
-  const handleResetDecision = (paperId: number) => {
-    setPapers((prev) =>
-      prev.map((p) => (p.id === paperId ? { ...p, decision: "Pending" } : p))
-    );
-    showToast(`Decision reset to Pending for Paper #${paperId}.`);
+  const handleResetDecision = async (paperId: number) => {
+    try {
+      const updated = await chairApi.updatePaperDecision(paperId, { status: "Under Review" });
+      setPapers((prev) =>
+        prev.map((p) => (p.id === paperId ? (updated || { ...p, decision: "Pending" }) : p))
+      );
+      showToast(`Decision reset to Pending for Paper #${paperId}.`);
+    } catch (err) {
+      showToast(`✕ Failed to reset decision: ${(err as Error).message}`);
+    }
   };
 
   // Assign additional tie-breaker reviewer when disagreement is high (CS 353 PDF: 2.b)
@@ -698,7 +746,7 @@ export const Decide = ({
 
             <div className="divide-y divide-white/10 max-h-[640px] overflow-y-auto pr-1">
               {filteredPapers.map((p) => {
-                const isSelected = p.id === selectedPaper.id;
+                const isSelected = p.id === selectedPaper?.id;
                 const stats = getPaperStats(p);
                 return (
                   <div
@@ -777,6 +825,13 @@ export const Decide = ({
 
         {/* Right: Selected Paper Review Details & Pure Acceptance Decision */}
         <div className="lg:col-span-7 space-y-6">
+          {!selectedPaper ? (
+            <Card title="Paper Evaluation & Decision">
+              <div className="py-12 text-center text-xs text-[#86868b]">
+                No papers found for this conference yet.
+              </div>
+            </Card>
+          ) : (
           <Card
             title={`Paper Evaluation & Decision · ID #${selectedPaper.id}`}
             action={
@@ -1122,6 +1177,7 @@ export const Decide = ({
               </Btn>
             </div>
           </Card>
+          )}
         </div>
       </div>
     </div>

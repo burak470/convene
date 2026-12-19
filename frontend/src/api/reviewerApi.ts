@@ -1,5 +1,6 @@
-import { apiClient, USE_MOCK } from "@/api/client";
+import { apiClient, resolveConferenceId, USE_MOCK } from "@/api/client";
 import type {
+  AssignedPaperReviewDTO,
   BidRequest,
   ConflictDeclarationRequest,
   ReviewSubmissionRequest,
@@ -25,10 +26,15 @@ export const reviewerApi = {
     await apiClient.delete(`/papers/${paperId}/conflicts`);
   },
 
-  async listAssignedPapers(conferenceId: number): Promise<unknown[]> {
+  async listAssignedPapers(
+    conference: number | string,
+    reviewerId?: number,
+  ): Promise<AssignedPaperReviewDTO[]> {
     if (USE_MOCK) return [];
-    const { data } = await apiClient.get<unknown[]>(
+    const conferenceId = resolveConferenceId(conference);
+    const { data } = await apiClient.get<AssignedPaperReviewDTO[]>(
       `/conferences/${conferenceId}/reviewer/assignments`,
+      reviewerId ? { params: { reviewerId } } : undefined,
     );
     return data;
   },

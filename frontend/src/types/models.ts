@@ -71,23 +71,135 @@ export interface ConflictDeclarationRequest {
 
 export interface ReviewSubmissionRequest {
   paperId: number;
+  reviewerId?: number;
   originalityScore: number; // 1..5
   technicalQualityScore: number; // 1..5
   evaluationScore: number; // 1..5
   clarityScore: number; // 1..5
+  score?: number;
   confidence: string;
   recommendation: string;
   comments: string;
   confidentialComments?: string;
+  attachmentBase64?: string;
+}
+
+export interface AssignedPaperReviewDTO {
+  paperId: number;
+  title: string;
+  abstractText?: string;
+  trackName: string;
+  paperStatus: string;
+  authors: string;
+  institutions: string;
+  reviewStatus: "Draft Saved" | "Pending Review" | "Completed";
+  reviewId?: number | null;
+  score?: number | null;
+  originalityScore?: number | null;
+  technicalQualityScore?: number | null;
+  evaluationScore?: number | null;
+  clarityScore?: number | null;
+  confidence?: string | null;
+  recommendation?: string | null;
+  comments?: string | null;
+  confidentialComments?: string | null;
+  hasAttachment?: boolean;
+  submissionDate?: string | null;
+  draftSavedAt?: string | null;
 }
 
 export interface DecisionRequest {
   status: "Accepted" | "Rejected" | "Under Review";
+  chairId?: number;
+}
+
+export interface VenueDTO {
+  venueId: number;
+  roomName: string;
+  capacity: number;
+  building?: string | null;
+}
+
+export interface SessionPaperDTO {
+  paperId: number;
+  title: string;
+  trackName: string;
+  authors: string;
+  avgScore?: number | null;
+}
+
+export interface SessionDTO {
+  sessionId: number;
+  title: string;
+  sessionChair?: string | null;
+  startTime: string;
+  endTime: string;
+  conferenceId: number;
+  venueId: number;
+  roomName: string;
+  building?: string | null;
+  capacity: number;
+  papers: SessionPaperDTO[];
+}
+
+export interface CreateSessionRequest {
+  title: string;
+  sessionChair?: string;
+  startTime: string;
+  endTime: string;
+  venueId: number;
+}
+
+export interface ParallelAuthorWarningDTO {
+  authorId: number;
+  authorName: string;
+  conflictingSessionId: number;
+  conflictingSessionTitle: string;
+}
+
+export interface AssignPaperSessionResponse {
+  paperId: number;
+  sessionId: number | null;
+  warnings: ParallelAuthorWarningDTO[];
 }
 
 export interface SponsorshipDecisionRequest {
   status: "Approved" | "Rejected";
   assignedTrackId?: number;
+}
+
+export interface AwardFundingDTO {
+  sponsorshipId: number;
+  sponsorName: string;
+  packageType: string;
+  fundedAmount: number;
+}
+
+export interface AwardDTO {
+  awardId: number;
+  name: string;
+  awardDate?: string | null;
+  description?: string | null;
+  prizeAmount: number;
+  conferenceId: number;
+  paperId: number;
+  paperTitle: string;
+  trackId: number;
+  trackName: string;
+  authors: string;
+  fundings: AwardFundingDTO[];
+}
+
+export interface ApprovedSponsorshipOptionDTO {
+  sponsorshipId: number;
+  sponsorId: number;
+  sponsorName: string;
+  packageType: string;
+  offeredAmount: number;
+  alreadyFundedAmount: number;
+  remainingAmount: number;
+  assignedTrackId?: number | null;
+  hasNamingRights?: boolean;
 }
 
 export interface CreateAwardRequest {
