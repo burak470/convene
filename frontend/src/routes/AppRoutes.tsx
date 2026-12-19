@@ -221,10 +221,7 @@ export const AppRoutes = () => {
                 <BrowseConferences
                   registeredUsers={users}
                   existingManuscripts={authorManuscripts}
-                  onPaperSubmitted={(newPaper) => {
-                    addAuthorManuscript(newPaper);
-                    navigate("/author/dashboard");
-                  }}
+                  onPaperSubmitted={addAuthorManuscript}
                   onNavigateToDashboard={() => navigate("/author/dashboard")}
                 />
               }

@@ -7,7 +7,8 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { chairApi, conferenceApi, paperApi, sponsorshipApi } from "@/api";
+import { chairApi, conferenceApi, paperApi, sponsorshipApi, USE_MOCK } from "@/api";
+import { useAuth } from "@/context/AuthContext";
 import type {
   AuthorManuscript,
   ConfSponsorshipApplication,
@@ -37,7 +38,13 @@ export interface ConferenceContextValue {
   activeAuthorConference: string;
   activeAuthorTrack: string;
   authorManuscripts: AuthorManuscript[];
-  addAuthorManuscript: (manuscript: AuthorManuscript) => void;
+  authorManuscriptsError: string | null;
+  /** Rejects with the server's message when the submission is refused. */
+  addAuthorManuscript: (
+    manuscript: AuthorManuscript,
+    trackId: number | undefined,
+    file: File,
+  ) => Promise<void>;
   updateAuthorManuscript: (updated: AuthorManuscript) => void;
 
   chairPapers: PaperDecideItem[];
@@ -53,6 +60,7 @@ export interface ConferenceContextValue {
 const ConferenceContext = createContext<ConferenceContextValue | null>(null);
 
 export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
+  const { authed, activeRole, currentUser } = useAuth();
   const [chairConferences, setChairConferences] = useState<string[]>([
     "SIGMOD 2026",
     "VLDB 2026",
@@ -71,8 +79,10 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
 
   const [activeAuthorConference] = useState("SIGMOD 2026");
   const [activeAuthorTrack] = useState("Storage Systems");
-  const [authorManuscripts, setAuthorManuscripts] =
-    useState<AuthorManuscript[]>(initialAuthorManuscripts);
+  const [authorManuscripts, setAuthorManuscripts] = useState<AuthorManuscript[]>(
+    USE_MOCK ? initialAuthorManuscripts : [],
+  );
+  const [authorManuscriptsError, setAuthorManuscriptsError] = useState<string | null>(null);
 
   const [chairPapers, setChairPapers] = useState<PaperDecideItem[]>(defaultChairPapers);
   const [sponsorshipPackages, setSponsorshipPackages] = useState<ConfSponsorshipPackage[]>(
@@ -94,13 +104,6 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
       .listReviewerConferences()
       .then((list) => {
         if (list.length > 0) setReviewerConferences(list);
-      })
-      .catch(() => {});
-
-    paperApi
-      .listAuthorManuscripts()
-      .then((list) => {
-        if (list.length > 0) setAuthorManuscripts(list);
       })
       .catch(() => {});
 
@@ -126,9 +129,34 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
       .catch(() => {});
   }, [activeChairConference]);
 
-  const addAuthorManuscript = (manuscript: AuthorManuscript) => {
-    void paperApi.submitPaper(manuscript);
-    setAuthorManuscripts((prev) => [manuscript, ...prev]);
+  // Reloaded whenever the author view is entered, since chairs change paper statuses meanwhile
+  useEffect(() => {
+    if (USE_MOCK || !authed || activeRole !== "Author") return;
+    let cancelled = false;
+    paperApi
+      .listAuthorManuscripts()
+      .then((list) => {
+        if (cancelled) return;
+        setAuthorManuscripts(list);
+        setAuthorManuscriptsError(null);
+      })
+      .catch((error: Error) => {
+        if (cancelled) return;
+        setAuthorManuscripts([]);
+        setAuthorManuscriptsError(error.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authed, activeRole, currentUser]);
+
+  const addAuthorManuscript = async (
+    manuscript: AuthorManuscript,
+    trackId: number | undefined,
+    file: File,
+  ) => {
+    const saved = await paperApi.submitPaper(manuscript, trackId, file);
+    setAuthorManuscripts((prev) => [saved, ...prev]);
   };
 
   const updateAuthorManuscript = (updated: AuthorManuscript) => {
@@ -156,6 +184,7 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
         activeAuthorConference,
         activeAuthorTrack,
         authorManuscripts,
+        authorManuscriptsError,
         addAuthorManuscript,
         updateAuthorManuscript,
         chairPapers,
