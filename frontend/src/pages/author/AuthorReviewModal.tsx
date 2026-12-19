@@ -1,4 +1,5 @@
-import React from "react";
+import { useState } from "react";
+import { Dialog } from "@/components/Dialog";
 
 export interface AuthorReviewData {
   paperId: number | string;
@@ -34,226 +35,58 @@ interface AuthorReviewModalProps {
   onUploadCameraReady?: () => void;
 }
 
-export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
-  paper,
-  onClose,
-  onUploadCameraReady,
-}) => {
-  const isAccepted = paper.decision === "Accepted";
-  const isRejected = paper.decision === "Rejected";
+export default function AuthorReviewModal({ paper, onClose, onUploadCameraReady }: AuthorReviewModalProps) {
+  const [index, setIndex] = useState(0);
+  const review = paper.reviews[index];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-3xl rounded-2xl border border-white/10 bg-panel text-muted shadow-2xl p-5 sm:p-7 space-y-6 my-auto">
-        {/* Modal Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
-          <div className="space-y-1 flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-xs text-muted">#P-{paper.paperId}</span>
-              <span className="px-2 py-0.5 rounded text-[11px] bg-primary/10 text-primary border border-primary/20 font-medium">
-                {paper.conference}
-              </span>
-              <span className="px-2 py-0.5 rounded text-[11px] bg-white/5 text-heading border border-white/10">
-                {paper.track}
-              </span>
-              <span className="font-mono text-[11px] text-primary">{paper.version}</span>
-            </div>
-
-            <h2 className="text-xl sm:text-2xl font-medium text-heading tracking-tight pt-1">
-              {paper.title}
-            </h2>
-
-            {/* Decision Status Badge */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <span
-                className={`px-3 py-1 rounded-lg text-xs font-semibold border flex items-center gap-1.5 ${
-                  isAccepted
-                    ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                    : isRejected
-                    ? "bg-rose-500/20 text-rose-300 border-rose-500/40"
-                    : "bg-indigo-500/20 text-indigo-300 border-indigo-500/40"
-                }`}
-              >
-                <span>{isAccepted ? "✓" : isRejected ? "✕" : "⏳"}</span>
-                <span>Formal Decision: {paper.decision}</span>
-              </span>
-
-              <span className="text-xs text-muted">
-                Composite Score:{" "}
-                <strong className="text-primary text-sm">{paper.avgScore} / 10</strong>
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-muted hover:text-white p-2 rounded-xl hover:bg-white/5 transition cursor-pointer text-lg leading-none"
-          >
-            ✕
-          </button>
-        </div>
-
-        {/* Double-Blind Peer Review Notice (CS 353 PDF: f) */}
-        <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center gap-3 text-xs leading-relaxed">
-          <span className="text-base shrink-0">🔒</span>
-          <div>
-            <span className="text-heading font-medium block">
-              Double-Blind Peer Review Compliance:
-            </span>
-            <span className="text-muted">
-              Per conference integrity regulations, committee reviewer identities and confidential
-              comments to the chair are strictly withheld. Below are the official qualitative
-              reviews and scores provided to the authors.
-            </span>
-          </div>
-        </div>
-
-        {/* Camera-Ready Submission Alert for Accepted Papers (CS 353 PDF: 2.d) */}
-        {isAccepted && (
-          <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="space-y-0.5">
-              <div className="font-semibold text-emerald-300 flex items-center gap-1.5">
-                <span>📑</span>
-                <span>Camera-Ready Final Manuscript Required</span>
-              </div>
-              <p className="text-muted">
-                Camera-ready deadline:{" "}
-                <strong className="text-emerald-300">
-                  {paper.cameraReadyDeadline || "April 15, 2026 (23:59 UTC)"}
-                </strong>
-                . Papers without final uploads before this deadline will be removed from the
-                proceedings.
-              </p>
-            </div>
-            {onUploadCameraReady && (
-              <button
-                type="button"
-                onClick={onUploadCameraReady}
-                className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition shrink-0"
-              >
-                Upload Final Version →
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Reviews List (Anonymized Reviewer 1, 2, 3) */}
-        <div className="space-y-4 max-h-[460px] overflow-y-auto pr-1">
-          <div className="text-xs uppercase tracking-wider text-primary font-semibold">
-            Independent Peer Reviews ({paper.reviews.length} Completed Reviews)
-          </div>
-
-          {paper.reviews.map((rev) => (
-            <div
-              key={rev.id}
-              className="p-4 sm:p-5 rounded-xl border border-white/10 bg-white/[0.02] space-y-4"
-            >
-              {/* Reviewer Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-lg bg-primary/10 text-primary font-mono text-xs flex items-center justify-center font-bold">
-                    #{rev.id}
-                  </span>
-                  <div>
-                    <span className="font-medium text-sm text-heading">
-                      {rev.anonymousReviewerLabel}
-                    </span>
-                    <span className="text-xs text-muted block">
-                      Confidence: {rev.confidenceLevel}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2.5 self-start sm:self-auto">
-                  <span className="text-xs px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-heading font-medium">
-                    Recommendation: <strong className="text-primary">{rev.recommendation}</strong>
-                  </span>
-                  <span className="text-xs px-2.5 py-1 rounded-md bg-primary/15 text-primary border border-primary/30 font-bold font-mono">
-                    {rev.overallScore}/10
-                  </span>
-                </div>
-              </div>
-
-              {/* Multi-Criteria Rubric Breakdown (CS 353 PDF: e) */}
-              <div className="space-y-1.5">
-                <span className="text-[11px] uppercase tracking-wider text-muted block font-medium">
-                  Review Criteria Evaluation:
-                </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                  <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-muted block text-[10px]">Originality & Novelty</span>
-                    <span className="text-sm font-semibold text-heading">
-                      {rev.scores.originality} / 5
-                    </span>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-muted block text-[10px]">Technical Rigor</span>
-                    <span className="text-sm font-semibold text-heading">
-                      {rev.scores.technicalRigor} / 5
-                    </span>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-muted block text-[10px]">Empirical Evaluation</span>
-                    <span className="text-sm font-semibold text-heading">
-                      {rev.scores.empiricalEvaluation} / 5
-                    </span>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-muted block text-[10px]">Clarity & Style</span>
-                    <span className="text-sm font-semibold text-heading">
-                      {rev.scores.clarity} / 5
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Written Comments to Authors */}
-              <div className="space-y-3 text-xs pt-1">
-                <div>
-                  <span className="text-heading font-semibold block mb-1">
-                    Summary of Contribution:
-                  </span>
-                  <p className="text-muted leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
-                    {rev.summary}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="text-emerald-400 font-semibold block mb-1">
-                    Strengths & Novelty:
-                  </span>
-                  <p className="text-muted leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
-                    {rev.strengths}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="text-primary font-semibold block mb-1">
-                    Constructive Weaknesses & Author Questions:
-                  </span>
-                  <p className="text-muted leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
-                    {rev.weaknesses}
-                  </p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Footer */}
-        <div className="pt-3 border-t border-white/10 flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-heading text-xs font-semibold transition cursor-pointer"
-          >
-            Close Report
-          </button>
+    <Dialog title="Reviews" size="wide" onDismiss={onClose}>
+      <div className="space-y-2">
+        <h3>{paper.title}</h3>
+        <div className="flex flex-wrap items-center gap-3 text-muted">
+          <span className="status" data-status={paper.decision}>{paper.decision}</span>
+          {review && <span>Average {paper.avgScore}/10</span>}
+          {paper.cameraReadyDeadline && !paper.cameraReadyUploaded && <span>Final due {paper.cameraReadyDeadline}</span>}
         </div>
       </div>
-    </div>
+      {review ? <>
+        <div className="list-filters flex-wrap" role="group" aria-label="Reviewers">
+          {paper.reviews.map((item, i) => (
+            <button key={item.id} aria-pressed={index === i} onClick={() => setIndex(i)}>
+              {item.anonymousReviewerLabel}
+            </button>
+          ))}
+        </div>
+        <div className="space-y-4" aria-live="polite">
+          <div className="flex items-center justify-between gap-2 font-medium text-primary">
+            {review.recommendation}<span>{review.overallScore}/10</span>
+          </div>
+          {(["summary", "strengths", "weaknesses"] as const).map(key => (
+            <section key={key}>
+              <h3 className="capitalize mb-1">{key}</h3>
+              <p className="whitespace-pre-line">{review[key]}</p>
+            </section>
+          ))}
+          <details key={review.id}>
+            <summary>Score breakdown</summary>
+            <dl className="grid grid-cols-[1fr_auto] gap-2 mt-3">
+              <dt>Originality</dt><dd>{review.scores.originality}/5</dd>
+              <dt>Technical rigor</dt><dd>{review.scores.technicalRigor}/5</dd>
+              <dt>Empirical evaluation</dt><dd>{review.scores.empiricalEvaluation}/5</dd>
+              <dt>Clarity</dt><dd>{review.scores.clarity}/5</dd>
+            </dl>
+            <p className="mt-3 text-muted">Confidence: {review.confidenceLevel}</p>
+          </details>
+        </div>
+      </> : <p>No reviews available.</p>}
+      <footer>
+        <button className="action" onClick={onClose}>Close</button>
+        {paper.decision === "Accepted" && onUploadCameraReady && (
+          <button className="action primary" onClick={onUploadCameraReady}>
+            {paper.cameraReadyUploaded ? "Replace final" : "Upload final"}
+          </button>
+        )}
+      </footer>
+    </Dialog>
   );
-};
-export default AuthorReviewModal;
-
+}

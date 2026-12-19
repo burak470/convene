@@ -1,3 +1,4 @@
+import { CalendarDays, ChevronDown, Clock, Files, MapPin, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { conferenceApi, USE_MOCK } from "@/api";
 import type { ConferenceSummaryDTO } from "@/types/models";
@@ -304,47 +305,27 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Status Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-white/10">
-        <p className="text-xs text-muted">
-          Select an open research track below to begin your manuscript submission.
-        </p>
-        <span className="px-3 py-1 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-primary font-mono whitespace-nowrap self-start sm:self-auto">
-          {filteredConferences.length} Conferences Open
-        </span>
-      </div>
-
-      {/* Multi-Attribute Filters */}
-      <div className="p-4 sm:p-5 rounded-2xl border border-white/10 bg-white/[0.02] space-y-4">
-        <div className="flex items-center justify-between gap-2 border-b border-white/5 pb-2.5">
-          <div className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-2">
-            <span>🔍 Filter Open Venues</span>
-          </div>
-          {hasActiveFilters && (
-            <button
-              onClick={resetFilters}
-              className="text-xs text-muted hover:text-primary cursor-pointer underline transition"
-            >
-              Reset all filters
-            </button>
-          )}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span role="status">
+            {!loading && !failed && (filteredConferences.length + (filteredConferences.length === 1 ? " conference found" : " conferences found"))}
+          </span>
+          {hasActiveFilters && <button className="auth-link" onClick={resetFilters}>Clear filters</button>}
         </div>
 
-        {/* Search input */}
         <div className="relative">
           <input
             type="text"
-            placeholder="Search conference name, acronym, city, or track keywords..."
+            aria-label="Search conferences" placeholder="Search by conference, city or track"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-xs outline-none focus:border-primary placeholder:text-[#666]"
+            className="w-full rounded-lg border border-outline bg-raised text-copy px-3.5 py-2.5 text-xs outline-none focus:border-primary placeholder:text-muted"
           />
           {searchQuery && (
             <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted hover:text-white"
-            >
-              ✕
+              aria-label="Clear search" onClick={() => setSearchQuery("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 hover:text-heading">
+              <X size={16} />
             </button>
           )}
         </div>
@@ -353,13 +334,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           {/* Research Area Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-muted font-medium block">
+            <label className="text-xs text-muted block">
               Research Area
             </label>
             <select
               value={selectedArea}
               onChange={(e) => setSelectedArea(e.target.value)}
-              className="w-full rounded-xl border border-outline bg-raised text-white px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
+              className="w-full rounded-lg border border-outline bg-raised text-copy px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
               {areas.map((area) => (
                 <option key={area} value={area}>
@@ -371,13 +352,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
           {/* Submission Deadline Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-muted font-medium block">
+            <label className="text-xs text-muted block">
               Submission Deadline
             </label>
             <select
               value={selectedDeadline}
               onChange={(e) => setSelectedDeadline(e.target.value)}
-              className="w-full rounded-xl border border-outline bg-raised text-white px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
+              className="w-full rounded-lg border border-outline bg-raised text-copy px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
               {DEADLINE_FILTERS.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -389,13 +370,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
           {/* Location Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-muted font-medium block">
+            <label className="text-xs text-muted block">
               Country
             </label>
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}
-              className="w-full rounded-xl border border-outline bg-raised text-white px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
+              className="w-full rounded-lg border border-outline bg-raised text-copy px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
               {[{ id: "all", label: "All countries" }, ...countries.map(id => ({ id, label: id }))].map((r) => (
                 <option key={r.id} value={r.id}>
@@ -407,13 +388,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
           {/* Conference Dates Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-muted font-medium block">
+            <label className="text-xs text-muted block">
               Conference Dates
             </label>
             <select
               value={selectedSeason}
               onChange={(e) => setSelectedSeason(e.target.value)}
-              className="w-full rounded-xl border border-outline bg-raised text-white px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
+              className="w-full rounded-lg border border-outline bg-raised text-copy px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
               {[{ id: "all", label: "All months" }, ...months.map(id => ({ id, label: id }))].map((s) => (
                 <option key={s.id} value={s.id}>
@@ -428,40 +409,23 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
       {/* Conferences List */}
       <div className="space-y-4">
         {loading ? <p>Loading conferences…</p> : failed ? <p role="alert">Unable to load open conferences.</p> : filteredConferences.length === 0 ? (
-          <div className="p-10 rounded-2xl border border-white/10 bg-white/[0.01] text-center space-y-3">
-            <div className="text-2xl">🔍</div>
-            <div className="text-sm text-heading font-medium">No conferences match your filters</div>
-            <p className="text-xs text-muted">
-              Try resetting one or more criteria to browse other open academic venues.
-            </p>
-            <button
-              onClick={resetFilters}
-              className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition"
-            >
-              Reset Filters
-            </button>
-          </div>
+          <p className="py-10 text-center text-sm">
+            {hasActiveFilters ? "No conferences match your filters." : "No conferences are open for submissions."}
+          </p>
         ) : (
           filteredConferences.map((conf) => {
             const isExpanded = expandedConference === conf.id;
             return (
               <div
                 key={conf.id}
-                className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 transition space-y-4 hover:border-white/20"
+                className="border-t border-line py-5 space-y-4"
               >
                 {/* Conference Primary Card Header */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-md bg-primary/15 text-primary text-xs font-semibold border border-primary/30">
-                        Conference #{conf.id}
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-heading text-xs border border-white/10">
-                        {conf.researchArea}
-                      </span>
-                      <span className="text-xs px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
-                        ● Open for Submissions ({conf.daysLeft} days left)
-                      </span>
+                      <span className="text-xs text-muted">{conf.researchArea}</span>
+                      <span className="text-xs text-accent">{conf.daysLeft} days left</span>
                     </div>
 
                     <h2 className="text-lg font-medium text-heading tracking-tight">
@@ -471,23 +435,23 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                     {/* Metadata Row: Location, Dates, Deadline, Limits */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-xs text-muted">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-white/60">📍</span>
+                        <MapPin size={15} />
                         <span>
-                          {conf.city}, {conf.country}
+                          {[conf.city, conf.country].filter(Boolean).join(", ") || "TBD"}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-white/60">📅</span>
+                        <CalendarDays size={15} />
                         <span>{conf.conferenceDates}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-primary">⏳</span>
+                        <Clock size={15} />
                         <span>
                           Deadline: <strong className="text-heading">{conf.deadlineNotice}</strong>
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-white/60">🛡️</span>
+                        <Files size={15} />
                         <span>
                           Quota: {(() => {
                             const count = existingManuscripts.filter(
@@ -495,9 +459,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                                 m.conferenceId === conf.id &&
                                 m.authors.some((a) => a.email.toLowerCase() === lead.email.toLowerCase())
                             ).length;
-                            return count === 0
-                              ? `0/${conf.maxSubmissionsPerAuthor} (Empty Quota)`
-                              : `${count}/${conf.maxSubmissionsPerAuthor} used`;
+                            return count + "/" + conf.maxSubmissionsPerAuthor + " used";
                           })()}
                         </span>
                       </div>
@@ -511,14 +473,9 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                       onClick={() =>
                         setExpandedConference(isExpanded ? null : conf.id)
                       }
-                      className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-2 ${
-                        isExpanded
-                          ? "bg-primary text-canvas"
-                          : "border border-white/15 bg-white/5 text-heading hover:bg-white/10"
-                      }`}
-                    >
-                      <span>{isExpanded ? "Hide Tracks" : `Explore Tracks (${conf.tracks.length})`}</span>
-                      <span>{isExpanded ? "▲" : "▼"}</span>
+                      aria-expanded={isExpanded} className="action">
+                      Tracks ({conf.tracks.length})
+                      <ChevronDown className={isExpanded ? "rotate-180" : ""} />
                     </button>
                   </div>
                 </div>
@@ -526,14 +483,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 {/* Tracks Expandable List: Yazarın track seçip submit'e geçmesi (PDF 1.a) */}
                 {isExpanded && (
                   <div className="border-t border-white/5 pt-4 space-y-3">
-                    <div className="flex items-center justify-between text-xs text-muted">
-                      <span className="font-semibold uppercase tracking-wider text-primary">
-                        Available Submission Tracks · Select a Track to Submit
-                      </span>
-                      <span>Pick a track to pre-fill your manuscript workspace</span>
-                    </div>
-
-                    <div className="divide-y divide-white/5 rounded-xl border border-white/5 bg-black/20 overflow-hidden">
+                    <div className="divide-y divide-line">
                       {conf.tracks.map((track) => (
                         <div
                           key={track.name}
@@ -544,16 +494,12 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                               <span className="font-medium text-sm text-heading">
                                 {track.name}
                               </span>
-                              <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">
-                                Submissions Open
-                              </span>
+
                             </div>
                             <p className="text-xs text-muted leading-relaxed">
                               {track.description}
                             </p>
-                            <div className="text-[11px] text-muted font-mono pt-0.5">
-                              Track Deadline: {track.deadlineNotice}
-                            </div>
+
                           </div>
 
                           <button
@@ -568,10 +514,8 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                                 conf.daysLeft
                               );
                             }}
-                            className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm flex items-center gap-1.5 self-start sm:self-auto shrink-0"
-                          >
-                            <span>Submit to Track</span>
-                            <span className="font-bold">→</span>
+                            className="action primary self-start sm:self-auto">
+                            Submit to track
                           </button>
                         </div>
                       ))}
@@ -592,7 +536,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
             <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
               <div className="space-y-1 flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs px-2.5 py-0.5 rounded-md bg-primary/20 text-primary border border-primary/30 font-bold">
+                  <span className="font-sans text-xs px-2.5 py-0.5 rounded-md bg-primary/20 text-primary border border-primary/30 font-bold">
                     {submittingTrack.confAcronym}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-md bg-white/5 text-heading text-xs border border-white/10 font-medium">
@@ -633,7 +577,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   </strong>
                 </span>
               </div>
-              <div className="text-[11px] text-muted font-mono">
+              <div className="text-[11px] text-muted font-sans">
                 Cutoff: {submittingTrack.deadlineNotice}
               </div>
             </div>
@@ -654,7 +598,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
             <form onSubmit={handleSubmitPaper} className="space-y-4 text-xs">
               {/* Title */}
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-muted font-medium block mb-1.5">
+                <label className="text-xs text-muted block mb-1.5">
                   Paper Title *
                 </label>
                 <input
@@ -662,13 +606,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g. Adaptive Indexing for High-Throughput Streaming Data"
-                  className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-xs outline-none focus:border-primary"
+                  className="w-full rounded-lg border border-outline bg-raised text-copy px-3.5 py-2.5 text-xs outline-none focus:border-primary"
                 />
               </div>
 
               {/* Keywords */}
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-muted font-medium block mb-1.5">
+                <label className="text-xs text-muted block mb-1.5">
                   Keywords / Research Topics (Comma separated) *
                 </label>
                 <input
@@ -676,7 +620,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   value={newKeywords}
                   onChange={(e) => setNewKeywords(e.target.value)}
                   placeholder="e.g. storage engines, index tuning, query performance, cloud databases"
-                  className="w-full rounded-xl border border-outline bg-raised text-white px-3.5 py-2.5 text-xs outline-none focus:border-primary"
+                  className="w-full rounded-lg border border-outline bg-raised text-copy px-3.5 py-2.5 text-xs outline-none focus:border-primary"
                 />
               </div>
 
@@ -695,7 +639,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   value={newAbstract}
                   onChange={(e) => setNewAbstract(e.target.value)}
                   placeholder="Provide a comprehensive summary of problem statement, methodology, experimental results, and main contributions..."
-                  className="w-full rounded-xl border border-outline bg-raised text-white p-3 text-xs outline-none focus:border-primary resize-none"
+                  className="w-full rounded-lg border border-outline bg-raised text-copy p-3 text-xs outline-none focus:border-primary resize-none"
                 />
               </div>
 
@@ -746,13 +690,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                       className="flex items-center justify-between p-2 rounded-lg bg-black/30 border border-white/5 text-xs"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-primary">
+                        <span className="font-sans text-[10px] px-1.5 py-0.5 rounded bg-white/5 text-primary">
                           #{index + 1}
                         </span>
                         <span className="font-medium text-heading">{author.name}</span>
                         <span className="text-[10px] text-muted">({author.affiliation})</span>
                         {author.isCorresponding && (
-                          <span className="text-[10px] text-emerald-400 font-mono">Lead / Submitter</span>
+                          <span className="text-[10px] text-emerald-400 font-sans">Lead / Submitter</span>
                         )}
                       </div>
                       <div className="flex items-center gap-1">
@@ -794,7 +738,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
               {/* PDF File Upload */}
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-muted font-medium block mb-1.5">
+                <label className="text-xs text-muted block mb-1.5">
                   Manuscript PDF File *
                 </label>
                 <input required type="file" accept=".pdf,application/pdf" aria-label="Manuscript PDF"

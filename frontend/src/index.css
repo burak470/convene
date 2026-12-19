@@ -289,3 +289,88 @@
     @apply rounded-lg px-3 py-2.5 sm:text-sm;
   }
 }
+
+@layer components {
+  body:has(.app-dialog[open]) { overflow: hidden; }
+  .app-dialog {
+    --dialog-width: 520px;
+    width: min(var(--dialog-width), 100% - 32px);
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--color-outline);
+    border-radius: 14px;
+    background: var(--color-panel);
+    color: var(--color-copy);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+    box-shadow: 0 22px 72px rgb(0 0 0 / 35%);
+  }
+  .app-dialog[data-size="compact"] { --dialog-width: 400px; }
+  .app-dialog[data-size="wide"] { --dialog-width: 660px; }
+  .app-dialog::backdrop { background: rgb(3 7 18 / 70%); backdrop-filter: blur(4px); }
+  .dialog-content, .dialog-content form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    overflow-wrap: anywhere;
+  }
+  .dialog-content { padding: clamp(16px, 4vw, 24px); }
+  .dialog-content header, .dialog-content footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .dialog-content header { justify-content: space-between; }
+  .dialog-content h2 { font-size: 20px; font-weight: 600; letter-spacing: -.025em; }
+  .dialog-content h3 { font-weight: 600; }
+  .dialog-close { padding: 6px; border-radius: 6px; color: var(--color-muted); }
+  .dialog-close:hover { background: var(--color-line); color: var(--color-heading); }
+  .dialog-content summary { color: var(--color-primary); cursor: pointer; font-size: 13px; }
+  .dialog-content footer {
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--color-line);
+    padding-top: 18px;
+  }
+  .dialog-content .action { padding: 9px 15px; font-size: 13px; }
+  .action.danger { color: var(--color-danger); background: rgb(248 113 113 / 10%); border-color: transparent; }
+  .action.danger:hover { background: rgb(248 113 113 / 20%); }
+  .dialog-content [role="alert"] { color: var(--color-danger); }
+  .dialog-content button:disabled { opacity: .55; }
+  .pdf-picker, .dialog-content textarea {
+    width: 100%;
+    padding: 12px;
+    background: var(--color-subtle);
+    border: 1px solid var(--color-outline);
+    border-radius: 8px;
+  }
+  .dialog-content textarea { display: block; margin-top: 8px; resize: vertical; }
+  .pdf-picker {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    color: var(--color-primary);
+    padding: 20px 16px;
+    border-style: dashed;
+  }
+  .pdf-picker span:last-of-type { margin-left: auto; white-space: nowrap; }
+  .pdf-picker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .pdf-picker:focus-within, .pdf-picker:hover { border-color: var(--color-primary); background: var(--soft-primary); }
+  .app-notice {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    max-width: calc(100% - 48px);
+    background: var(--color-raised);
+    border: 1px solid var(--color-outline);
+    color: var(--color-copy);
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+}

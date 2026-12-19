@@ -1,4 +1,3 @@
-import { authorPaperReviewsData } from "@/data/mockData";
 import { useState } from "react";
 import { FileText, LockKeyhole, MessageSquareText, Search, Upload } from "lucide-react";
 import type { AuthorManuscript } from "@/types/models";
@@ -49,12 +48,12 @@ export function ManuscriptList({ papers, onReviews, onRevision, onCameraReady }:
               <FileText size={19} className="paper-icon" />
               <div>
                 <h2>{paper.title}</h2>
-                <p>{paper.conference} · {paper.track} · <span className="font-mono">{paper.version}</span></p>
+                <p>{paper.conference} · {paper.track} · {paper.version}</p>
               </div>
             </div>
             <span className="status" data-status={paper.status}>{paper.status}</span>
             <div className="paper-actions">
-              {matches(paper, "Decided") && authorPaperReviewsData[paper.title] && (
+              {matches(paper, "Decided") && (
                 <button className="action" onClick={() => onReviews(paper)}>
                   <MessageSquareText />Reviews
                 </button>

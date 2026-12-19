@@ -39,7 +39,6 @@ export const AppRoutes = () => {
     users,
     setLoginMode,
     login,
-    logout,
     createAccount,
     createSponsor,
     deleteUser,
@@ -263,11 +262,7 @@ export const AppRoutes = () => {
               element={
                 <UserDirectory
                   users={users}
-                  onCreateNewUser={async () => {
-                    if (!(await logout())) return;
-                    setLoginMode("register");
-                    navigate("/login");
-                  }}
+                  onCreateNewUser={() => setLoginMode("register")}
                   onResetPassword={authApi.requestPasswordReset}
                   onDeleteUser={deleteUser}
                   onToggleAdmin={toggleAdmin}

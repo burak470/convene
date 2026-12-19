@@ -22,7 +22,7 @@ export function AppLayout() {
 
   useEffect(() => {
     if (!open) return;
-    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && !document.querySelector("dialog[open]")) setOpen(false); };
     const desktop = window.matchMedia("(min-width: 801px)");
     const reset = () => setOpen(false);
     desktop.addEventListener("change", reset);

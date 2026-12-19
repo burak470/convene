@@ -55,8 +55,10 @@ Use the following body with a password of 8–128 characters.
 Inject `AccessControl` in Spring services. Use `requireRole(Role.Author)`, `requireSponsor()`,
 `requireChair(conferenceId)` or `requireReviewer(conferenceId)` for the verified caller ID.
 Check paper ownership and assignment separately. Admin routes require both the Admin row and
-`User.is_admin`. Sponsor registration belongs to the sponsor module and should use the shared
-`PasswordEncoder`. Sponsor login rejects ambiguous emails.
+`User.is_admin`. `POST /api/auth/register/sponsor` accepts `name`, `organization_type`, `password`
+and arrays `email` and `phone_number`. It returns the sponsor ID and name (201).
+Any registered email can be used for sponsor login. Apply `db/06_sponsor_email.sql` once
+to older volumes after resolving any duplicate corporate addresses.
 
 Academic recovery uses `POST /api/auth/forgot-password` with email, followed by
 `POST /api/auth/reset-password` with token and password. Configure Spring SMTP
@@ -75,7 +77,7 @@ Get-Content db/05_conference_management.sql | docker compose exec -T mysql sh -c
 
 Optionally run the same command with `db/dev/seed.sql` on a fresh local database only.
 Use `chair@example.test` or `reviewer@example.test` in academic mode, or `admin@example.test`
-in admin mode. Local fixture password is `Convene-local-2026!`. The seed is never loaded automatically.
+in admin mode. Local fixture password is `Convene-local-2026!`. The seed is never loaded automatically. For an existing local database use `db/dev/admin.sql` instead of the full seed to add only the demo admin. Existing accounts are left untouched.
 
 Run `.\mvnw.cmd test` then `.\mvnw.cmd spring-boot:run` in backend with JDK 25.
 In frontend run `npm ci` then `npm run dev`. Verify `GET /api/health` returns 34 tables.

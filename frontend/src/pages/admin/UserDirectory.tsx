@@ -1,3 +1,4 @@
+import { LogoutDialog } from "@/components/LogoutDialog";
 import React, { useState } from "react";
 import type { UserAccount } from "@/pages/auth/CreateAccount";
 
@@ -17,6 +18,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
   onResetPassword,
   onToggleAdmin, onGrantRole,
 }) => {
+  const [confirmCreate, setConfirmCreate] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState<"all" | "admin" | "academic">("all");
   const [selectedUser, setSelectedUser] = useState<UserAccount | null>(null);
@@ -139,9 +141,10 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
             ))}
           </div>
 
+          {confirmCreate && <LogoutDialog onDismiss={() => setConfirmCreate(false)} afterLogout={onCreateNewUser} />}
           <button
             type="button"
-            onClick={onCreateNewUser}
+            onClick={() => setConfirmCreate(true)}
             className="px-4 py-2 rounded-xl bg-primary text-canvas font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm flex items-center gap-1.5 whitespace-nowrap"
           >
             <span className="text-base leading-none">+</span>

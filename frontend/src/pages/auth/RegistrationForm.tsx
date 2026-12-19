@@ -1,3 +1,5 @@
+import { Dialog } from "@/components/Dialog";
+import { CircleCheck } from "lucide-react";
 import { createContext, useContext, useId, useState, type FormEvent, type ReactNode } from "react";
 
 type Errors = Record<string, string>;
@@ -84,7 +86,10 @@ export function RegistrationForm({ children, kind, save, demo, onBackToLogin, on
     } catch (error) {
       const text = error instanceof Error ? error.message : "Registration failed. Try again.";
       const match = text.match(/^([\w.]+)(?:\[(\d+)\])?: (.+)$/);
-      const name = match?.[1] === "phone_numbers" ? "phone." + (match[2] ?? 0) : match?.[1];
+      const key = match?.[1];
+      const prefix = key === "phone_numbers" || key === "phone_number" ? "phone"
+        : key === "email" && kind === "sponsor" ? "email" : undefined;
+      const name = prefix ? Array.from(data.keys()).filter(k => k.startsWith(prefix + "."))[Number(match?.[2] ?? 0)] : key;
       if (name && match && form.elements.namedItem(name)) mark(form, { [name]: match[3] });
       else if (/duplicate value|email already/i.test(text)) {
         mark(form, { [kind === "academic" ? "email" : "email.0"]: "This email may already be registered." });
@@ -96,10 +101,13 @@ export function RegistrationForm({ children, kind, save, demo, onBackToLogin, on
   }
 
   if (created) return (
-    <div className="mt-6 space-y-5">
-      <p className="text-heading" role="status">Account created for {created}.</p>
-      <button className="auth-primary" onClick={onBackToLogin}>Back to login</button>
-    </div>
+    <Dialog size="compact" title="Account created" onDismiss={onBackToLogin}>
+      <p className="flex items-center gap-3">
+        <CircleCheck size={22} className="text-accent" />
+        <span>{created} is ready. Sign in with your {kind === "sponsor" ? "corporate " : ""}email.</span>
+      </p>
+      <footer><button className="action primary" onClick={onBackToLogin}>Go to login</button></footer>
+    </Dialog>
   );
 
   return (
@@ -181,7 +189,7 @@ export function Contacts({ kind }: { kind: "email" | "phone" }) {
           action={i ? (
             <button type="button" className="auth-link text-xs" onClick={() => setRows(rows.filter(r => r !== row))}>Remove</button>
           ) : (
-            <button type="button" className="auth-link text-xs" disabled={!email && rows.length >= 10}
+            <button type="button" className="auth-link text-xs" disabled={rows.length >= 10}
               onClick={() => setRows([...rows, Math.max(...rows) + 1])}>+ Add</button>
           )} />
       ))}

@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { LogoutDialog } from "./LogoutDialog";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   Award, BookOpen, CalendarDays, CalendarPlus, ChartColumn, ChevronDown,
@@ -22,7 +24,8 @@ const sponsorScreens = [
 ];
 
 export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
-  const { activeRole, isSponsor, logout } = useAuth();
+  const { activeRole, isSponsor } = useAuth();
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const navigate = useNavigate();
   const {
     chairConferences, activeChairConference, setActiveChairConference,
@@ -64,12 +67,11 @@ export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
         })}
       </nav>
       <div className="sidebar-footer">
-        <button className="nav-item logout" onClick={async () => {
-          if (await logout()) navigate("/login", { replace: true });
-        }}>
+        <button className="nav-item logout" onClick={() => setConfirmLogout(true)}>
           <LogOut size={18} />Logout
         </button>
       </div>
+      {confirmLogout && <LogoutDialog onDismiss={() => setConfirmLogout(false)} />}
     </aside>
   );
 }
