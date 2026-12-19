@@ -49,12 +49,33 @@ Bu doküman **Frontend (React + TypeScript)** ve **Backend (Java Spring Boot + M
 
 ## 3. Papers — Author (`/api/papers`)
 
+İstek yapan kullanıcı, login tamamlanana kadar `X-User-Id` header'ından alınır. Kullanıcı yalnızca yazarı olduğu makaleleri görür; diğerleri için `404` döner.
+
 | Method | Endpoint | Açıklama | İlgili Tablolar / View'lar / Trigger'lar |
 |---|---|---|---|
+| `GET` | `/api/papers/open-conferences` | Açık konferanslar, track'leri (`trackId` ile) ve kullanıcının kota kullanımı | `OpenConferences` (View), `Track`, `Writes` |
+| `GET` | `/api/papers/submission-context` | Gönderim penceresinin başlığı: konferans, track, kalan süre, kota (`?trackId=`) | `Track`, `Conference`, `Writes` |
+| `GET` | `/api/papers/co-authors` | Ortak yazarı e-posta ile bulur, kayıtlı değilse `404` (`?email=`) | `User` |
 | `GET` | `/api/papers/mine` | Yazarın kendi makaleleri ve versiyon/camera-ready yetkileri | `AuthorPaperStatus` (View) |
 | `POST` | `/api/papers` | Yeni makale gönderimi (`multipart/form-data`: `metadata` JSON + PDF `file`) | `Paper`, `PaperKeyword`, `PaperVersion`, `Writes` · Trigger: `check_paper_submission`, `check_author_quota` (maks 5 makale/konferans) |
-| `POST` | `/api/papers/{paperId}/versions` | Revizyon veya camera-ready PDF yükler (`multipart/form-data`) | `PaperVersion` · Trigger: `check_version_upload` |
-| `GET` | `/api/papers/{paperId}/reviews` | Karar sonrası anonimleştirilmiş hakem değerlendirmeleri | `AuthorVisibleReviews` (View) |
+| `GET` | `/api/papers/{paperId}/versions` | Versiyon arşivi: numara, yükleme tarihi, not | `PaperVersion` |
+| `POST` | `/api/papers/{paperId}/versions` | Revizyon veya camera-ready PDF yükler (`multipart/form-data`: `file`, `revisionNote`) | `PaperVersion` · Trigger: `check_version_upload` |
+| `GET` | `/api/papers/{paperId}/versions/{versionNo}/file` | PDF indirir; yazarlar, karar veren chair ve atanmış hakemler erişebilir | `PaperVersion`, `Writes`, `Assigned` |
+| `GET` | `/api/papers/{paperId}/reviews` | Karar sonrası anonimleştirilmiş hakem değerlendirmeleri, karardan önce `409` | `AuthorVisibleReviews` (View), `PaperScoreSummary` (View) |
+
+`POST /api/papers` için `metadata` (`authorIds` yazar sırasındadır ve gönderen kullanıcıyı içermelidir):
+
+```json
+{
+  "trackId": 1,
+  "title": "Adaptive Indexing for Streaming Data",
+  "abstractText": "...",
+  "keywords": ["indexing", "streams"],
+  "authorIds": [101, 102]
+}
+```
+
+PDF en fazla 20 MB olabilir (`413`). Deadline, kota ve versiyon trigger'larının reddettiği istekler `409` döner. Kabul edilen makaleye yüklenen versiyonun `revision_note` alanı `Camera-ready version` ile başlar.
 
 ---
 
