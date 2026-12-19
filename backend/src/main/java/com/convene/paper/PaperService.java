@@ -1,0 +1,189 @@
+package com.convene.paper;
+
+import com.convene.paper.PaperDtos.AuthorReviewsResponse;
+import com.convene.paper.PaperDtos.DecisionSummary;
+import com.convene.paper.PaperDtos.OpenConferenceResponse;
+import com.convene.paper.PaperDtos.PaperResponse;
+import com.convene.paper.PaperDtos.PaperStatusRow;
+import com.convene.paper.PaperDtos.PaperVersionResponse;
+import com.convene.paper.PaperDtos.RegisteredUser;
+import com.convene.paper.PaperDtos.SubmissionContext;
+import com.convene.paper.PaperDtos.SubmissionTarget;
+import com.convene.paper.PaperDtos.SubmitPaperRequest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.TreeSet;
+
+@Service
+public class PaperService {
+
+    /** Same limit as trigger check_author_quota. */
+    static final int AUTHOR_QUOTA = 5;
+
+    private static final byte[] PDF_SIGNATURE = "%PDF-".getBytes(StandardCharsets.US_ASCII);
+
+    private final PaperRepository repository;
+
+    public PaperService(PaperRepository repository) {
+        this.repository = repository;
+    }
+
+    public List<OpenConferenceResponse> listOpenConferences(int userId) {
+        return repository.findOpenConferences(userId).stream()
+                .map(c -> new OpenConferenceResponse(c, AUTHOR_QUOTA, repository.findOpenTracks(c.conferenceId())))
+                .toList();
+    }
+
+    public SubmissionContext getSubmissionContext(int trackId, int userId) {
+        SubmissionTarget target = repository.findSubmissionTarget(trackId, userId)
+                .orElseThrow(() -> notFound("Track not found."));
+        return new SubmissionContext(target.conferenceName(), target.trackName(), target.submissionDeadline(),
+                target.hoursLeft(), target.quotaUsed(), AUTHOR_QUOTA, requireUser(userId));
+    }
+
+    public RegisteredUser findCoAuthor(String email) {
+        return repository.findUserByEmail(email.trim())
+                .orElseThrow(() -> notFound("No registered user has the e-mail address " + email.trim() + "."));
+    }
+
+    public List<PaperResponse> listPapers(int authorId) {
+        return repository.findPapersOfAuthor(authorId).stream().map(this::withDetails).toList();
+    }
+
+    public PaperResponse getPaper(int paperId, int authorId) {
+        return withDetails(requirePaper(paperId, authorId));
+    }
+
+    @Transactional
+    public PaperResponse submitPaper(int submitterId, SubmitPaperRequest request, byte[] pdf) {
+        requirePdf(pdf);
+        List<Integer> authorIds = request.authorIds();
+        if (new HashSet<>(authorIds).size() != authorIds.size()) {
+            throw badRequest("An author can be listed only once.");
+        }
+        if (!authorIds.contains(submitterId)) {
+            throw badRequest("The submitting user must be one of the authors.");
+        }
+        authorIds.forEach(this::requireUser);
+        if (repository.findSubmissionTarget(request.trackId(), submitterId).isEmpty()) {
+            throw notFound("Track not found.");
+        }
+
+        int paperId = insertPaper(request);
+        for (int i = 0; i < authorIds.size(); i++) {
+            linkAuthor(authorIds.get(i), paperId, i + 1);
+        }
+        // The primary key compares keywords case-insensitively, so "RDMA" and "rdma" are one keyword
+        TreeSet<String> keywords = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        request.keywords().forEach(k -> keywords.add(k.trim()));
+        keywords.forEach(k -> repository.insertKeyword(paperId, k));
+        repository.insertFirstVersion(paperId, pdf);
+        return getPaper(paperId, submitterId);
+    }
+
+    /** Stores a revision while the paper is Submitted, or the camera-ready version once it is Accepted. */
+    @Transactional
+    public PaperResponse uploadVersion(int paperId, int authorId, byte[] pdf, String revisionNote) {
+        PaperStatusRow paper = requirePaper(paperId, authorId);
+        requirePdf(pdf);
+        String note = revisionNote == null || revisionNote.isBlank() ? null : revisionNote.trim();
+        if (paper.canUploadCameraReady()) {
+            note = note == null
+                    ? PaperRepository.CAMERA_READY_NOTE
+                    : PaperRepository.CAMERA_READY_NOTE + ": " + note;
+        }
+        try {
+            repository.insertNextVersion(paperId, authorId, pdf, note);
+        } catch (DuplicateKeyException ex) {
+            throw conflict("Another version was uploaded at the same time. Please try again.");
+        } catch (DataIntegrityViolationException ex) {
+            throw translate(ex, "submitted_at",
+                    "New versions are closed: the submission deadline has passed or the review has started.");
+        }
+        return getPaper(paperId, authorId);
+    }
+
+    public List<PaperVersionResponse> listVersions(int paperId, int authorId) {
+        requirePaper(paperId, authorId);
+        return repository.findVersions(paperId, authorId);
+    }
+
+    public byte[] getVersionFile(int paperId, int versionNo, int userId) {
+        return repository.findVersionFile(paperId, versionNo, userId)
+                .orElseThrow(() -> notFound("Paper version not found."));
+    }
+
+    public AuthorReviewsResponse getVisibleReviews(int paperId, int authorId) {
+        requirePaper(paperId, authorId);
+        DecisionSummary decision = repository.findDecision(paperId, authorId)
+                .orElseThrow(() -> conflict("Reviews become visible after the final decision."));
+        return new AuthorReviewsResponse(decision, repository.findVisibleReviews(paperId, authorId));
+    }
+
+    private int insertPaper(SubmitPaperRequest request) {
+        try {
+            return repository.insertPaper(request.title().trim(), request.abstractText().trim(), request.trackId());
+        } catch (DataIntegrityViolationException ex) {
+            throw translate(ex, "track_id", "The submission deadline of this conference has passed.");
+        }
+    }
+
+    private void linkAuthor(int authorId, int paperId, int authorOrder) {
+        repository.ensureAuthorRole(authorId);
+        try {
+            repository.insertWrites(authorId, paperId, authorOrder);
+        } catch (DataIntegrityViolationException ex) {
+            RegisteredUser author = requireUser(authorId);
+            throw translate(ex, "author_id", author.firstName() + " " + author.lastName()
+                    + " already has " + AUTHOR_QUOTA + " papers in this conference.");
+        }
+    }
+
+    private PaperResponse withDetails(PaperStatusRow paper) {
+        return new PaperResponse(paper, repository.findKeywords(paper.paperId()),
+                repository.findAuthors(paper.paperId()));
+    }
+
+    private PaperStatusRow requirePaper(int paperId, int authorId) {
+        return repository.findPaperOfAuthor(paperId, authorId)
+                .orElseThrow(() -> notFound("Paper not found among your papers."));
+    }
+
+    private RegisteredUser requireUser(int userId) {
+        return repository.findUserById(userId)
+                .orElseThrow(() -> badRequest("User " + userId + " is not registered."));
+    }
+
+    private static void requirePdf(byte[] pdf) {
+        if (pdf.length < PDF_SIGNATURE.length
+                || !Arrays.equals(pdf, 0, PDF_SIGNATURE.length, PDF_SIGNATURE, 0, PDF_SIGNATURE.length)) {
+            throw badRequest("The manuscript must be a PDF file.");
+        }
+    }
+
+    /** The triggers reject a row by setting a NOT NULL column to NULL, which names that column in the error. */
+    private static RuntimeException translate(DataIntegrityViolationException ex, String column, String message) {
+        String cause = ex.getMostSpecificCause().getMessage();
+        return cause != null && cause.contains("'" + column + "' cannot be null") ? conflict(message) : ex;
+    }
+
+    private static PaperException badRequest(String message) {
+        return new PaperException(HttpStatus.BAD_REQUEST, message);
+    }
+
+    private static PaperException notFound(String message) {
+        return new PaperException(HttpStatus.NOT_FOUND, message);
+    }
+
+    private static PaperException conflict(String message) {
+        return new PaperException(HttpStatus.CONFLICT, message);
+    }
+}
