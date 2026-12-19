@@ -45,7 +45,11 @@ export interface ConferenceContextValue {
     trackId: number | undefined,
     file: File,
   ) => Promise<void>;
-  updateAuthorManuscript: (updated: AuthorManuscript) => void;
+  uploadAuthorManuscriptVersion: (
+    paper: AuthorManuscript,
+    file: File,
+    revisionNote: string,
+  ) => Promise<AuthorManuscript>;
 
   chairPapers: PaperDecideItem[];
   setChairPapers: Dispatch<SetStateAction<PaperDecideItem[]>>;
@@ -159,8 +163,14 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
     setAuthorManuscripts((prev) => [saved, ...prev]);
   };
 
-  const updateAuthorManuscript = (updated: AuthorManuscript) => {
+  const uploadAuthorManuscriptVersion = async (
+    paper: AuthorManuscript,
+    file: File,
+    revisionNote: string,
+  ) => {
+    const updated = await paperApi.uploadPaperVersion(paper, file, revisionNote);
     setAuthorManuscripts((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+    return updated;
   };
 
   const addSponsorshipApplication = (app: ConfSponsorshipApplication) => {
@@ -186,7 +196,7 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
         authorManuscripts,
         authorManuscriptsError,
         addAuthorManuscript,
-        updateAuthorManuscript,
+        uploadAuthorManuscriptVersion,
         chairPapers,
         setChairPapers,
         sponsorshipPackages,

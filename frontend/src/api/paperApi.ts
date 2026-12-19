@@ -7,8 +7,10 @@ import {
 } from "@/pages/author/BrowseConferences";
 import type { AuthorManuscript, AuthorReviewData, UserAccount } from "@/types/models";
 import type {
+  AuthorReviewsDTO,
   OpenConferenceDTO,
   PaperDTO,
+  PaperVersionDTO,
   RegisteredUserDTO,
   SubmissionContextDTO,
 } from "@/types/paper";
@@ -105,6 +107,46 @@ const toOpenConference = ({ conference: c, quotaLimit, tracks }: OpenConferenceD
   };
 };
 
+// Reviewers' texts are stored in one column as "Summary: / Strengths: / Weaknesses:" sections.
+const splitComments = (comments: string) => {
+  const section = (name: string) =>
+    comments
+      .match(new RegExp(`(?:^|\\n)${name}:\\n([\\s\\S]*?)(?=\\n\\n(?:Strengths|Weaknesses):\\n|$)`))?.[1]
+      .trim() ?? "";
+  const parts = {
+    summary: section("Summary"),
+    strengths: section("Strengths"),
+    weaknesses: section("Weaknesses"),
+  };
+  return parts.summary || parts.strengths || parts.weaknesses
+    ? parts
+    : { summary: comments, strengths: "", weaknesses: "" };
+};
+
+const toReviewData = ({ decision, reviews }: AuthorReviewsDTO): AuthorReviewData => ({
+  paperId: decision.paperId,
+  title: decision.title,
+  conference: decision.conferenceName,
+  track: decision.trackName,
+  version: `v${decision.latestVersion}`,
+  decision: decision.status,
+  avgScore: decision.compositeScore?.toString() ?? "–",
+  reviews: reviews.map((r, i) => ({
+    id: i + 1,
+    anonymousReviewerLabel: r.reviewerLabel,
+    recommendation: r.recommendation ?? "–",
+    confidenceLevel: r.confidence ?? "–",
+    scores: {
+      originality: r.originalityScore ?? null,
+      technicalRigor: r.technicalQualityScore ?? null,
+      empiricalEvaluation: r.evaluationScore ?? null,
+      clarity: r.clarityScore ?? null,
+    },
+    overallScore: r.score ?? null,
+    ...splitComments(r.comments ?? ""),
+  })),
+});
+
 export const paperApi = {
   async listOpenConferences(manuscripts: AuthorManuscript[]): Promise<OpenConference[]> {
     if (USE_MOCK) {
@@ -192,11 +234,67 @@ export const paperApi = {
     return toManuscript(data);
   },
 
-  async getAuthorVisibleReviews(paperId: string | number): Promise<AuthorReviewData | null> {
+  async uploadPaperVersion(
+    paper: AuthorManuscript,
+    file: File,
+    revisionNote: string,
+  ): Promise<AuthorManuscript> {
     if (USE_MOCK) {
-      return authorPaperReviewsData[String(paperId)] || null;
+      const version = `v${(parseInt(paper.version.replace("v", "")) || 1) + 1}`;
+      const isCameraReady = paper.status === "Accepted";
+      const note = revisionNote || (isCameraReady ? "Camera-ready version" : "Revision");
+      return {
+        ...paper,
+        version,
+        fileName: file.name,
+        cameraReadyUploaded: isCameraReady,
+        versions: [{ version, date: "Just now", note, fileName: file.name }, ...paper.versions],
+      };
     }
-    const { data } = await apiClient.get<AuthorReviewData>(`/papers/${paperId}/reviews`);
-    return data;
+    const formData = new FormData();
+    formData.append("file", file);
+    if (revisionNote) {
+      formData.append("revisionNote", revisionNote);
+    }
+    const { data } = await apiClient.post<PaperDTO>(
+      `/papers/${paper.id}/versions`,
+      formData,
+      MULTIPART,
+    );
+    return toManuscript(data);
+  },
+
+  async listVersions(paper: AuthorManuscript): Promise<AuthorManuscript["versions"]> {
+    if (USE_MOCK) {
+      return paper.versions;
+    }
+    const { data } = await apiClient.get<PaperVersionDTO[]>(`/papers/${paper.id}/versions`);
+    return data.map((v) => ({
+      version: `v${v.versionNo}`,
+      date: formatDate(v.submittedAt),
+      note: v.revisionNote ?? (v.versionNo === 1 ? "Initial manuscript submission" : "Revision"),
+    }));
+  },
+
+  /** Saves a stored PDF to the user's computer; version is the label shown in the UI, e.g. "v2". */
+  async downloadVersion(paper: AuthorManuscript, version: string): Promise<void> {
+    const { data } = await apiClient.get<Blob>(
+      `/papers/${paper.id}/versions/${version.replace("v", "")}/file`,
+      { responseType: "blob" },
+    );
+    const url = URL.createObjectURL(data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `paper-${paper.id}-${version}.pdf`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+
+  async getAuthorVisibleReviews(paper: AuthorManuscript): Promise<AuthorReviewData> {
+    if (USE_MOCK) {
+      return authorPaperReviewsData[paper.title];
+    }
+    const { data } = await apiClient.get<AuthorReviewsDTO>(`/papers/${paper.id}/reviews`);
+    return toReviewData(data);
   },
 };

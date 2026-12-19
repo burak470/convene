@@ -16,12 +16,12 @@ export interface AuthorReviewData {
     recommendation: string;
     confidenceLevel: string; // e.g. "5 — Expert (I work in this exact sub-field)"
     scores: {
-      originality: number;
-      technicalRigor: number;
-      empiricalEvaluation: number;
-      clarity: number;
+      originality: number | null;
+      technicalRigor: number | null;
+      empiricalEvaluation: number | null;
+      clarity: number | null;
     };
-    overallScore: number;
+    overallScore: number | null;
     summary: string;
     strengths: string;
     weaknesses: string;
@@ -118,12 +118,13 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                 <span>Camera-Ready Final Manuscript Required</span>
               </div>
               <p className="text-[#86868b]">
-                Camera-ready deadline:{" "}
-                <strong className="text-emerald-300">
-                  {paper.cameraReadyDeadline || "April 15, 2026 (23:59 UTC)"}
-                </strong>
-                . Papers without final uploads before this deadline will be removed from the
-                proceedings.
+                {paper.cameraReadyDeadline && (
+                  <>
+                    Camera-ready deadline:{" "}
+                    <strong className="text-emerald-300">{paper.cameraReadyDeadline}</strong>.{" "}
+                  </>
+                )}
+                Papers without a final version will be removed from the proceedings.
               </p>
             </div>
             {onUploadCameraReady && (
@@ -170,7 +171,7 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                     Recommendation: <strong className="text-[#fcd386]">{rev.recommendation}</strong>
                   </span>
                   <span className="text-xs px-2.5 py-1 rounded-md bg-[#fcd386]/15 text-[#fcd386] border border-[#fcd386]/30 font-bold font-mono">
-                    {rev.overallScore}/10
+                    {rev.overallScore ?? "–"}/10
                   </span>
                 </div>
               </div>
@@ -184,25 +185,25 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                   <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
                     <span className="text-[#86868b] block text-[10px]">Originality & Novelty</span>
                     <span className="text-sm font-semibold text-[#f2e7d5]">
-                      {rev.scores.originality} / 5
+                      {rev.scores.originality ?? "–"} / 5
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
                     <span className="text-[#86868b] block text-[10px]">Technical Rigor</span>
                     <span className="text-sm font-semibold text-[#f2e7d5]">
-                      {rev.scores.technicalRigor} / 5
+                      {rev.scores.technicalRigor ?? "–"} / 5
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
                     <span className="text-[#86868b] block text-[10px]">Empirical Evaluation</span>
                     <span className="text-sm font-semibold text-[#f2e7d5]">
-                      {rev.scores.empiricalEvaluation} / 5
+                      {rev.scores.empiricalEvaluation ?? "–"} / 5
                     </span>
                   </div>
                   <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
                     <span className="text-[#86868b] block text-[10px]">Clarity & Style</span>
                     <span className="text-sm font-semibold text-[#f2e7d5]">
-                      {rev.scores.clarity} / 5
+                      {rev.scores.clarity ?? "–"} / 5
                     </span>
                   </div>
                 </div>
@@ -219,23 +220,27 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                   </p>
                 </div>
 
-                <div>
-                  <span className="text-emerald-400 font-semibold block mb-1">
-                    Strengths & Novelty:
-                  </span>
-                  <p className="text-[#86868b] leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
-                    {rev.strengths}
-                  </p>
-                </div>
+                {rev.strengths && (
+                  <div>
+                    <span className="text-emerald-400 font-semibold block mb-1">
+                      Strengths & Novelty:
+                    </span>
+                    <p className="text-[#86868b] leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
+                      {rev.strengths}
+                    </p>
+                  </div>
+                )}
 
-                <div>
-                  <span className="text-[#fcd386] font-semibold block mb-1">
-                    Constructive Weaknesses & Author Questions:
-                  </span>
-                  <p className="text-[#86868b] leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
-                    {rev.weaknesses}
-                  </p>
-                </div>
+                {rev.weaknesses && (
+                  <div>
+                    <span className="text-[#fcd386] font-semibold block mb-1">
+                      Constructive Weaknesses & Author Questions:
+                    </span>
+                    <p className="text-[#86868b] leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
+                      {rev.weaknesses}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           ))}

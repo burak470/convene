@@ -52,3 +52,32 @@ export interface SubmissionContextDTO {
   quotaLimit: number;
   submitter: RegisteredUserDTO;
 }
+
+export interface PaperVersionDTO {
+  versionNo: number;
+  submittedAt: string;
+  revisionNote?: string | null;
+}
+
+export interface AuthorReviewsDTO {
+  decision: {
+    paperId: number;
+    title: string;
+    conferenceName: string;
+    trackName: string;
+    latestVersion: number;
+    status: "Accepted" | "Rejected";
+    compositeScore?: number | null;
+  };
+  reviews: {
+    reviewerLabel: string;
+    originalityScore?: number | null;
+    technicalQualityScore?: number | null;
+    evaluationScore?: number | null;
+    clarityScore?: number | null;
+    confidence?: string | null;
+    recommendation?: string | null;
+    score?: number | null;
+    comments?: string | null;
+  }[];
+}

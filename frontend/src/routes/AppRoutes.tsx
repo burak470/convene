@@ -55,7 +55,8 @@ export const AppRoutes = () => {
     activeAuthorTrack,
     authorManuscripts,
     addAuthorManuscript,
-    updateAuthorManuscript,
+    authorManuscriptsError,
+    uploadAuthorManuscriptVersion,
     chairPapers,
     setChairPapers,
     sponsorshipPackages,
@@ -211,7 +212,8 @@ export const AppRoutes = () => {
                   role="Author"
                   onNavigate={navigateScreen}
                   manuscripts={authorManuscripts}
-                  onUpdateManuscript={updateAuthorManuscript}
+                  manuscriptsError={authorManuscriptsError}
+                  onUploadVersion={uploadAuthorManuscriptVersion}
                 />
               }
             />
