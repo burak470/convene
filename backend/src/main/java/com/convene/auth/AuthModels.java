@@ -24,6 +24,13 @@ public final class AuthModels {
                                @NotBlank @Size(max=200) String affiliation,
                                @Size(max=100) String title,
                                @NotNull @Valid Address address) {}
+    public record SponsorRegistration(
+        @NotBlank @Size(max=200) String name,
+        @NotBlank @Size(max=100) String organization_type,
+        @NotEmpty @Size(max=10) List<@NotBlank @Email @Size(max=254) String> email,
+        @NotEmpty @Size(max=10) List<@NotBlank @Size(max=30) String> phone_number,
+        @NotBlank @Size(min=6, max=128) String password) {}
+
     public record Login(@NotBlank @Email @Size(max=254) String email,
                         @NotBlank @Size(max=128) String password,
                         @NotNull AccountType accountType) {}

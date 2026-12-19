@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CreateAccount } from "@/pages/auth/CreateAccount";
-import { CreateSponsor, type SponsorAccount } from "@/pages/auth/CreateSponsor";
-import type { AuthLoginRequest, Registration, UserAccount, LoginMode } from "@/types/models";
+import { CreateSponsor } from "@/pages/auth/CreateSponsor";
+import type { AuthLoginRequest, SponsorRegistration, SponsorAccount, Registration, UserAccount, LoginMode } from "@/types/models";
 import { ForgotPassword } from "@/pages/auth/ForgotPassword";
 
 interface LoginProps {
@@ -9,7 +9,7 @@ interface LoginProps {
   onModeChange: (mode: LoginMode) => void;
   onLogin: (input: AuthLoginRequest) => Promise<void>;
   onCreateAccount: (user: Registration) => Promise<UserAccount>;
-  onCreateSponsor: (sponsor: SponsorAccount) => Promise<SponsorAccount>;
+  onCreateSponsor: (sponsor: SponsorRegistration) => Promise<SponsorAccount>;
 }
 
 type AccountType = AuthLoginRequest["accountType"];

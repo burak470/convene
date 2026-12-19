@@ -4,6 +4,7 @@ import type {
   Registration,
   AuthSessionResponse,
   SponsorAccount,
+  SponsorRegistration,
   UserAccount,
 } from "@/types/models";
 export const authApi = {
@@ -17,7 +18,7 @@ export const authApi = {
     return data;
   },
 
-  async registerSponsor(sponsor: SponsorAccount): Promise<SponsorAccount> {
+  async registerSponsor(sponsor: SponsorRegistration): Promise<SponsorAccount> {
     const { data } = await apiClient.post<SponsorAccount>("/auth/register/sponsor", sponsor);
     return data;
   },

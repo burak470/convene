@@ -42,6 +42,32 @@ public class AuthRepository {
         return id;
     }
 
+    boolean sponsorEmailTaken(String email) {
+        return !db.queryForList("SELECT sponsor_id FROM SponsorEmail WHERE email = ? FOR UPDATE",
+            Integer.class, email).isEmpty();
+    }
+
+    Sponsor insertSponsor(String name, String type, String hash, List<String> emails, List<String> phones) {
+        var key = new GeneratedKeyHolder();
+        db.update(connection -> {
+            var statement = connection.prepareStatement("""
+                INSERT INTO Sponsor (name, organization_type, password, status) VALUES (?, ?, ?, 'Active')
+                """, Statement.RETURN_GENERATED_KEYS);
+            statement.setString(1, name);
+            statement.setString(2, type);
+            statement.setString(3, hash);
+            return statement;
+        }, key);
+        int id = Objects.requireNonNull(key.getKey()).intValue();
+        for (String email : emails) {
+            db.update("INSERT INTO SponsorEmail (sponsor_id, email) VALUES (?, ?)", id, email);
+        }
+        for (String phone : phones) {
+            db.update("INSERT INTO SponsorPhoneNumber (sponsor_id, phone_number) VALUES (?, ?)", id, phone);
+        }
+        return new Sponsor(id, name);
+    }
+
     Optional<Credentials> credentials(String email, AccountType type) {
         String sql = type == AccountType.sponsor ? """
             SELECT s.sponsor_id, s.password FROM Sponsor s

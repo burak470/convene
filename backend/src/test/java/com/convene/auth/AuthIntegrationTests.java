@@ -46,6 +46,27 @@ class AuthIntegrationTests {
     }
 
     @Test
+    void sponsorCanLoginWithEveryRegisteredEmail() {
+        String second = "billing-" + email;
+        var registration = new SponsorRegistration("Example", "Research", List.of(email, second),
+            List.of("111", "222"), password);
+        var sponsor = auth.registerSponsor(registration);
+        assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM SponsorPhoneNumber WHERE sponsor_id = ?",
+            Integer.class, sponsor.sponsor_id()));
+        assertNotEquals(password, db.queryForObject("SELECT password FROM Sponsor WHERE sponsor_id = ?",
+            String.class, sponsor.sponsor_id()));
+        for (var address : registration.email()) {
+            auth.login(new Login(address, password, AccountType.sponsor), request);
+            assertEquals(sponsor, auth.current(request).sponsor());
+            auth.logout(request);
+        }
+        assertThrows(ResponseStatusException.class,
+            () -> auth.login(new Login(email, "wrong", AccountType.sponsor), request));
+        assertEquals(409, assertThrows(ResponseStatusException.class,
+            () -> auth.registerSponsor(registration)).getStatusCode().value());
+    }
+
+    @Test
     void rejectsDuplicateEmail() {
         register();
         assertThrows(org.springframework.dao.DuplicateKeyException.class, this::register);

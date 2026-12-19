@@ -3,6 +3,7 @@ package com.convene.auth;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import java.util.HashSet;
+import java.util.Locale;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,8 +30,24 @@ class AuthService {
         return accounts.user(id);
     }
 
+    @Transactional
+    public Sponsor registerSponsor(SponsorRegistration input) {
+        var emails = input.email().stream().map(email -> email.strip().toLowerCase(Locale.ROOT)).toList();
+        var phones = input.phone_number().stream().map(String::strip).toList();
+        if (new HashSet<>(emails).size() != emails.size() || new HashSet<>(phones).size() != phones.size()) {
+            throw new IllegalArgumentException("Remove duplicate contact details.");
+        }
+        String hash = passwords.encode(input.password());
+        for (int i = 0; i < emails.size(); i++) {
+            if (accounts.sponsorEmailTaken(emails.get(i))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "email[" + i + "]: Email already registered.");
+            }
+        }
+        return accounts.insertSponsor(input.name().strip(), input.organization_type().strip(), hash, emails, phones);
+    }
+
     Session login(Login input, HttpServletRequest request) {
-        var credentials = accounts.credentials(input.email(), input.accountType())
+        var credentials = accounts.credentials(input.email().strip().toLowerCase(Locale.ROOT), input.accountType())
             .filter(c -> passwords.matches(input.password(), c.hash()))
             .orElseThrow(AuthService::invalidLogin);
         var identity = new Identity(input.accountType(), credentials);

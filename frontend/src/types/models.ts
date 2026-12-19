@@ -36,7 +36,19 @@ export type Registration = Omit<UserAccount, "user_id" | "roles" | "is_admin" | 
   password: string;
 };
 
-export type { SponsorAccount } from "@/pages/auth/CreateSponsor";
+export interface SponsorRegistration {
+  name: string;
+  organization_type: string;
+  phone_number: string[];
+  email: string[];
+  password: string;
+}
+
+export interface SponsorAccount {
+  sponsor_id: number;
+  name: string;
+}
+
 export type { AuthorManuscript } from "@/pages/author/BrowseConferences";
 export type { AuthorReviewData } from "@/pages/author/AuthorReviewModal";
 export type { PaperDecideItem } from "@/pages/chair/AcceptanceDecisions";
@@ -52,7 +64,7 @@ export interface AuthLoginRequest {
 export interface AuthSessionResponse {
   accountType: "academic" | "sponsor" | "admin";
   user?: UserAccount | null;
-  sponsor?: { sponsor_id: number; name: string } | null;
+  sponsor?: SponsorAccount | null;
 }
 
 export interface ConferenceSummaryDTO {

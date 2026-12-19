@@ -19,7 +19,7 @@ export const apiClient = axios.create({
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401 && error.config?.url !== "/auth/login") {
+    if (error.response?.status === 401 && !error.config?.url?.startsWith("/auth/")) {
       window.dispatchEvent(new Event("convene:expired"));
     }
     const message =

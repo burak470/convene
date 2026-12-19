@@ -24,6 +24,12 @@ class AuthController {
         return auth.register(input);
     }
 
+    @PostMapping("/register/sponsor")
+    @ResponseStatus(HttpStatus.CREATED)
+    Sponsor registerSponsor(@Valid @RequestBody SponsorRegistration input) {
+        return auth.registerSponsor(input);
+    }
+
     @PostMapping("/login")
     Session login(@Valid @RequestBody Login input, HttpServletRequest request) {
         return auth.login(input, request);
