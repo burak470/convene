@@ -135,6 +135,7 @@ class PaperIntegrationTest {
     void acceptedPaperTakesCameraReadyVersionAfterDeadline() {
         int paperId = submit(List.of(author), PDF);
         closeSubmissions();
+        addReview(paperId, 9); // feat/review-award only lets fully reviewed papers be decided
         setStatus(paperId, "Accepted");
         assertTrue(service.getPaper(paperId, author).paper().canUploadCameraReady());
         assertFalse(service.getPaper(paperId, author).paper().cameraReadyUploaded());
