@@ -106,6 +106,7 @@ export interface AssignedPaperReviewDTO {
   hasAttachment?: boolean;
   submissionDate?: string | null;
   draftSavedAt?: string | null;
+  reviewDeadline?: string | null;
 }
 
 export interface DecisionRequest {

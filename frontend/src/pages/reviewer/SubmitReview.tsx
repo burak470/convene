@@ -68,6 +68,7 @@ function dtoToAssignedPaper(dto: AssignedPaperReviewDTO): AssignedReviewPaper {
     chairComments: dto.confidentialComments || "",
     pdfFileName: dto.hasAttachment ? `review_paper_${dto.paperId}.pdf` : undefined,
     pdfFileSize: dto.hasAttachment ? "Stored in DB" : undefined,
+    reviewDeadline: dto.reviewDeadline ?? null,
     rubric: {
       novelty: dto.originalityScore ?? 4,
       rigor: dto.technicalQualityScore ?? 4,
@@ -94,6 +95,7 @@ type AssignedReviewPaper = {
   chairComments: string;
   pdfFileName?: string;
   pdfFileSize?: string;
+  reviewDeadline?: string | null;
   rubric: {
     novelty: number;
     rigor: number;
@@ -504,6 +506,23 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
   const draftCount = papersList.filter((p) => p.status === "Draft Saved").length;
   const pendingCount = papersList.filter((p) => p.status === "Pending Review").length;
 
+  const reviewDeadlineStr = activePaper.reviewDeadline || papersList[0]?.reviewDeadline || null;
+  const reviewDeadlineDate = reviewDeadlineStr ? new Date(reviewDeadlineStr) : null;
+  const isReviewDeadlinePassed =
+    reviewDeadlineDate != null && !Number.isNaN(reviewDeadlineDate.getTime())
+      ? reviewDeadlineDate.getTime() < Date.now()
+      : false;
+  const formattedReviewDeadline =
+    reviewDeadlineDate != null && !Number.isNaN(reviewDeadlineDate.getTime())
+      ? reviewDeadlineDate.toLocaleString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null;
+
   return (
     <div className="space-y-6">
       {/* Toast Alert */}
@@ -533,7 +552,20 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
               Evaluation rubrics, qualitative comments & recommendations
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {formattedReviewDeadline && (
+              <span
+                className={`inline-block text-[11px] px-2.5 py-0.5 rounded-full border font-medium ${
+                  isReviewDeadlinePassed
+                    ? "bg-rose-500/15 text-rose-300 border-rose-500/40"
+                    : "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+                }`}
+              >
+                {isReviewDeadlinePassed
+                  ? `⏰ Review Deadline Passed (${formattedReviewDeadline})`
+                  : `🕒 Review Deadline: ${formattedReviewDeadline}`}
+              </span>
+            )}
             <Tag dark>
               {completedCount} of {papersList.length} Completed
             </Tag>

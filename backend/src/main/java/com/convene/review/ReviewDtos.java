@@ -47,7 +47,8 @@ public final class ReviewDtos {
             String confidentialComments,
             boolean hasAttachment,
             LocalDateTime submissionDate,
-            LocalDateTime draftSavedAt
+            LocalDateTime draftSavedAt,
+            LocalDateTime reviewDeadline
     ) {
     }
 

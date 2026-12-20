@@ -59,10 +59,12 @@ public class ReviewRepository {
                        COALESCE(r.confidential_comments, rd.confidential_comments)      AS confidential_comments,
                        (r.attachment IS NOT NULL OR rd.attachment IS NOT NULL)          AS has_attachment,
                        r.submission_date,
-                       rd.saved_at                                                      AS draft_saved_at
+                       rd.saved_at                                                      AS draft_saved_at,
+                       c.review_deadline
                 FROM `Assigned` a
                          JOIN `Paper` p ON p.paper_id = a.paper_id
                          JOIN `Track` t ON t.track_id = p.track_id
+                         JOIN `Conference` c ON c.conference_id = t.conference_id
                          LEFT JOIN `Review` r ON r.paper_id = a.paper_id AND r.reviewer_id = a.reviewer_id
                          LEFT JOIN `ReviewDraft` rd ON rd.paper_id = a.paper_id AND rd.reviewer_id = a.reviewer_id
                 WHERE t.conference_id = ?
@@ -91,7 +93,8 @@ public class ReviewRepository {
                 rs.getString("confidential_comments"),
                 rs.getBoolean("has_attachment"),
                 rs.getObject("submission_date", LocalDateTime.class),
-                rs.getObject("draft_saved_at", LocalDateTime.class)
+                rs.getObject("draft_saved_at", LocalDateTime.class),
+                rs.getObject("review_deadline", LocalDateTime.class)
         ), conferenceId, reviewerId);
     }
 
