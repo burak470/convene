@@ -86,6 +86,14 @@ class ConferenceWorkflowTests {
         int conf = db.queryForObject("SELECT conference_id FROM Conference WHERE chair_id = ?", Integer.class, id);
         String count = "SELECT COUNT(*) FROM OpenConferences WHERE conference_id = ?";
         assertEquals(0, db.queryForObject(count, Integer.class, conf));
+        mvc.perform(get("/api/conferences/chair").session(academic))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].conferenceId").value(conf))
+            .andExpect(jsonPath("$[0].status").value("Pending Approval"))
+            .andExpect(jsonPath("$[0].tracks.length()").value(2));
+        mvc.perform(get("/api/conferences/open").session(academic))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.conferenceId == " + conf + ")]").isEmpty());
         mvc.perform(get("/api/conferences/reviewer").session(academic))
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].conferenceId").value(conf));
         var admin = login("admin");
@@ -93,11 +101,18 @@ class ConferenceWorkflowTests {
             .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"Approved\"}"))
             .andExpect(status().isNoContent());
         assertEquals(1, db.queryForObject(count, Integer.class, conf));
+        mvc.perform(get("/api/conferences/open").session(academic))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.conferenceId == " + conf + ")]").isNotEmpty());
         db.update("""
             INSERT INTO Paper (title, submission_date, status, track_id, decision_chair_id)
             SELECT 'Test', NOW(), 'Accepted', track_id, ? FROM Track WHERE conference_id = ? AND name = 'Storage'
             """, id, conf);
         db.update("INSERT INTO Writes (author_id, paper_id) SELECT ?, paper_id FROM Paper WHERE decision_chair_id = ?", id, id);
+        mvc.perform(get("/api/conferences/chair").session(academic))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].submissionCount").value(1))
+            .andExpect(jsonPath("$[0].tracks[0].submissions").value(1));
         for (int i = 0; i < 2; i++) {
             mvc.perform(post("/api/admin/reports/conferences/" + conf).session(admin).header(HEADER, AJAX))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.tracks[0].accepted").value(1))

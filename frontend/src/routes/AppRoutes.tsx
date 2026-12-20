@@ -10,6 +10,7 @@ import { ChairGeneralDashboard } from "@/pages/dashboard/AestheticCalendar";
 import { Dash } from "@/pages/dashboard/Dashboard";
 
 import { Create } from "@/pages/chair/CreateConference";
+import { ConferenceOverview } from "@/pages/chair/ConferenceOverview";
 import { Assign } from "@/pages/chair/PaperAssignment";
 import { Decide } from "@/pages/chair/AcceptanceDecisions";
 import SessionSchedule from "@/pages/chair/SessionSchedule";
@@ -115,17 +116,7 @@ export const AppRoutes = () => {
                 />
               }
             />
-            <Route
-              path="/chair/overview"
-              element={
-                <Dash
-                  role="Chair"
-                  conference={activeChairConference}
-                  onNavigate={navigateScreen}
-                  manuscripts={authorManuscripts}
-                />
-              }
-            />
+            <Route path="/chair/overview" element={<ConferenceOverview />} />
             <Route path="/chair/assign" element={<Assign conference={activeChairConference} />} />
             <Route
               path="/chair/decisions"
@@ -175,12 +166,14 @@ export const AppRoutes = () => {
             <Route
               path="/reviewer/dashboard"
               element={
-                <Dash
-                  role="Reviewer"
-                  conference={activeReviewerConference}
-                  onNavigate={navigateScreen}
-                  manuscripts={authorManuscripts}
-                />
+                activeReviewerConference ? (
+                  <Dash
+                    role="Reviewer"
+                    conference={activeReviewerConference}
+                    onNavigate={navigateScreen}
+                    manuscripts={authorManuscripts}
+                  />
+                ) : <p>No reviewer conference selected.</p>
               }
             />
             <Route

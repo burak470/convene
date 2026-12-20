@@ -572,7 +572,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     <div className="space-y-6">
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="p-4 rounded-xl border border-primary/40 bg-primary/10 text-xs text-primary flex items-center justify-between shadow-lg backdrop-blur-sm animate-fadeIn">
+        <div className="p-4 rounded-xl border border-[#fcd386]/40 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between shadow-lg backdrop-blur-sm animate-fadeIn">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-sm">ℹ</span>
             <span>{toastMsg}</span>
@@ -624,30 +624,30 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
       {/* Program Summary Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <div className="text-[11px] uppercase tracking-widest text-muted">Conference Sessions</div>
-          <div className="text-3xl font-light mt-1.5 tracking-tight text-heading">{trackSessions.length}</div>
-          <div className="text-xs text-muted mt-1">Configured track sessions</div>
+          <div className="text-[11px] uppercase tracking-widest text-[#86868b]">Conference Sessions</div>
+          <div className="text-3xl font-light mt-1.5 tracking-tight text-[#f2e7d5]">{trackSessions.length}</div>
+          <div className="text-xs text-[#86868b] mt-1">Configured track sessions</div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <div className="text-[11px] uppercase tracking-widest text-muted">Total Time Slots</div>
-          <div className="text-3xl font-light mt-1.5 tracking-tight text-heading">{totalSlotsCount}</div>
-          <div className="text-xs text-muted mt-1">
+          <div className="text-[11px] uppercase tracking-widest text-[#86868b]">Total Time Slots</div>
+          <div className="text-3xl font-light mt-1.5 tracking-tight text-[#f2e7d5]">{totalSlotsCount}</div>
+          <div className="text-xs text-[#86868b] mt-1">
             {totalSlotsCount - scheduledPapersCount} open slots available
           </div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <div className="text-[11px] uppercase tracking-widest text-muted">Scheduled Papers</div>
-          <div className="text-3xl font-light mt-1.5 tracking-tight text-primary">{scheduledPapersCount}</div>
-          <div className="text-xs text-muted mt-1">
+          <div className="text-[11px] uppercase tracking-widest text-[#86868b]">Scheduled Papers</div>
+          <div className="text-3xl font-light mt-1.5 tracking-tight text-[#fcd386]">{scheduledPapersCount}</div>
+          <div className="text-xs text-[#86868b] mt-1">
             {acceptedPapers.length > 0
               ? `${Math.round((scheduledPapersCount / acceptedPapers.length) * 100)}% of accepted papers`
               : "0%"}
           </div>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-          <div className="text-[11px] uppercase tracking-widest text-muted">Unscheduled Papers</div>
-          <div className="text-3xl font-light mt-1.5 tracking-tight text-heading">{unscheduledPapersCount}</div>
-          <div className="text-xs text-muted mt-1">
+          <div className="text-[11px] uppercase tracking-widest text-[#86868b]">Unscheduled Papers</div>
+          <div className="text-3xl font-light mt-1.5 tracking-tight text-[#f2e7d5]">{unscheduledPapersCount}</div>
+          <div className="text-xs text-[#86868b] mt-1">
             {unscheduledPapersCount > 0 ? "Awaiting time slot allocation" : "All papers allocated"}
           </div>
         </div>
@@ -664,7 +664,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedSessionId(null)}
-                className="flex items-center gap-2 text-xs font-medium text-muted hover:text-heading px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition cursor-pointer"
+                className="flex items-center gap-2 text-xs font-medium text-[#86868b] hover:text-[#f2e7d5] px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 transition cursor-pointer"
               >
                 ← Back to All Sessions
               </button>
@@ -683,14 +683,14 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                       room: activeSession.room,
                     })
                   }
-                  className="px-3 py-1.5 rounded-lg border border-white/10 text-xs text-muted hover:text-heading hover:bg-white/5 transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-white/10 text-xs text-[#86868b] hover:text-[#f2e7d5] hover:bg-white/5 transition cursor-pointer"
                 >
                   ✎ Edit Session Info
                 </button>
                 <button
                   type="button"
                   onClick={() => handleOpenAddSlot(activeSession.id)}
-                  className="px-4 py-1.5 rounded-lg bg-primary text-canvas text-xs font-semibold hover:opacity-90 transition cursor-pointer shadow-sm flex items-center gap-1.5"
+                  className="px-4 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] text-xs font-semibold hover:opacity-90 transition cursor-pointer shadow-sm flex items-center gap-1.5"
                 >
                   <span className="text-sm font-bold leading-none">+</span>
                   <span>Add Time Slot</span>
@@ -701,47 +701,47 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
             <div className="border-t border-white/5 pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/20 text-primary border border-primary/30">
+                  <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#fcd386]/20 text-[#fcd386] border border-[#fcd386]/30">
                     {activeSession.trackName}
                   </span>
-                  <h2 className="text-xl sm:text-2xl font-medium text-heading">
+                  <h2 className="text-xl sm:text-2xl font-medium text-[#f2e7d5]">
                     {activeSession.sessionTitle}
                   </h2>
                 </div>
-                <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
-                  <span className="flex items-center gap-1.5 text-primary font-medium">
+                <div className="flex flex-wrap items-center gap-4 text-xs text-[#86868b]">
+                  <span className="flex items-center gap-1.5 text-[#fcd386] font-medium">
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
                     <span>{getSessionTiming(activeSession).day}</span>
                   </span>
                   <span>·</span>
-                  <span className="flex items-center gap-1.5 text-heading">
-                    <svg className="w-3.5 h-3.5 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <span className="flex items-center gap-1.5 text-[#f2e7d5]">
+                    <svg className="w-3.5 h-3.5 text-[#86868b]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                     <span>{getSessionTiming(activeSession).time}</span>
                   </span>
                   <span>·</span>
                   <span>
-                    📍 Location: <strong className="text-heading">{activeSession.room}</strong>
+                    📍 Location: <strong className="text-[#f2e7d5]">{activeSession.room}</strong>
                   </span>
                   <span>·</span>
                   <span>
-                    👤 Session Chair: <strong className="text-primary">{activeSession.sessionChair || "Prof. Jennifer Widom"}</strong>
+                    👤 Session Chair: <strong className="text-[#fcd386]">{activeSession.sessionChair || "Prof. Jennifer Widom"}</strong>
                   </span>
                 </div>
               </div>
 
               {/* Progress pill */}
               <div className="text-left sm:text-right shrink-0">
-                <span className="text-xs text-muted block mb-1">
+                <span className="text-xs text-[#86868b] block mb-1">
                   {activeSession.slots.filter((sl) => sl.paperId !== null).length} of{" "}
                   {activeSession.slots.length} Slots Scheduled
                 </span>
                 <div className="w-36 h-2 bg-white/10 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-primary rounded-full transition-all"
+                    className="h-full bg-[#fcd386] rounded-full transition-all"
                     style={{
                       width: `${
                         activeSession.slots.length > 0
@@ -763,17 +763,17 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
             <div className="lg:col-span-7 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold uppercase tracking-wider text-heading">
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-[#f2e7d5]">
                     Presentation Time Slots ({activeSession.slots.length})
                   </h3>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-[#86868b]">
                     Manage presentation timings and assigned papers for this session.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => handleOpenAddSlot(activeSession.id)}
-                  className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-xs text-primary transition cursor-pointer font-medium"
+                  className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 text-xs text-[#fcd386] transition cursor-pointer font-medium"
                 >
                   + Add Time Slot
                 </button>
@@ -797,11 +797,11 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         {/* Time & Location Badge */}
                         <div className="sm:w-36 shrink-0 space-y-1">
-                          <div className="text-xs font-semibold text-primary">
+                          <div className="text-xs font-semibold text-[#fcd386]">
                             {slot.startTime} – {slot.endTime}
                           </div>
-                          <div className="text-[11px] text-muted">{slot.day}</div>
-                          <div className="text-[10px] text-muted truncate" title={slot.room}>
+                          <div className="text-[11px] text-[#86868b]">{slot.day}</div>
+                          <div className="text-[10px] text-[#86868b] truncate" title={slot.room}>
                             📍 {slot.room}
                           </div>
                         </div>
@@ -811,10 +811,10 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                           {paper ? (
                             <div className="space-y-1.5">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-primary/20 text-primary font-semibold">
+                                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#fcd386]/20 text-[#fcd386] font-semibold">
                                   Paper #{paper.id}
                                 </span>
-                                <span className="text-xs font-semibold text-heading">
+                                <span className="text-xs font-semibold text-[#f2e7d5]">
                                   {paper.title}
                                 </span>
                                 {isTrackMatch ? (
@@ -827,18 +827,18 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[11px] text-muted">
+                              <div className="text-[11px] text-[#86868b]">
                                 Authors: {paper.authors} · Score: {paper.avgScore}/10
                               </div>
                               {slot.notes && (
-                                <div className="text-[10px] text-muted italic">
+                                <div className="text-[10px] text-[#86868b] italic">
                                   Note: {slot.notes}
                                 </div>
                               )}
                             </div>
                           ) : (
                             <div className="py-1">
-                              <span className="text-xs text-muted italic">
+                              <span className="text-xs text-[#86868b] italic">
                                 Open Presentation Time Slot (No paper assigned)
                               </span>
                             </div>
@@ -861,7 +861,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                                     trackName: activeSession.trackName,
                                   })
                                 }
-                                className="px-2 py-1 text-xs rounded border border-white/10 text-muted hover:text-heading transition cursor-pointer"
+                                className="px-2 py-1 text-xs rounded border border-white/10 text-[#86868b] hover:text-[#f2e7d5] transition cursor-pointer"
                               >
                                 Change
                               </button>
@@ -886,7 +886,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                                   trackName: activeSession.trackName,
                                 })
                               }
-                              className="px-2.5 py-1 text-xs rounded-lg bg-primary text-canvas font-semibold hover:opacity-90 transition cursor-pointer"
+                              className="px-2.5 py-1 text-xs rounded-lg bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90 transition cursor-pointer"
                             >
                               + Assign Paper
                             </button>
@@ -895,7 +895,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenEditSlot(activeSession.id, slot)}
-                            className="text-xs text-muted hover:text-white px-1.5 py-1 rounded hover:bg-white/5 cursor-pointer"
+                            className="text-xs text-[#86868b] hover:text-white px-1.5 py-1 rounded hover:bg-white/5 cursor-pointer"
                             title="Edit Timing"
                           >
                             ✎
@@ -903,7 +903,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                           <button
                             type="button"
                             onClick={() => handleDeleteSlot(activeSession.id, slot.id)}
-                            className="text-xs text-muted hover:text-rose-400 px-1.5 py-1 rounded hover:bg-white/5 cursor-pointer"
+                            className="text-xs text-[#86868b] hover:text-rose-400 px-1.5 py-1 rounded hover:bg-white/5 cursor-pointer"
                             title="Delete Slot"
                           >
                             ✕
@@ -916,13 +916,13 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
 
                 {activeSession.slots.length === 0 && (
                   <div className="p-8 rounded-2xl border border-dashed border-white/10 text-center space-y-3">
-                    <p className="text-xs text-muted">
+                    <p className="text-xs text-[#86868b]">
                       No time slots have been created for this session yet.
                     </p>
                     <button
                       type="button"
                       onClick={() => handleOpenAddSlot(activeSession.id)}
-                      className="px-4 py-2 rounded-xl bg-primary text-canvas text-xs font-semibold hover:opacity-90 transition cursor-pointer inline-flex items-center gap-1.5"
+                      className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] text-xs font-semibold hover:opacity-90 transition cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <span>+</span>
                       <span>Add Time Slot</span>
@@ -936,10 +936,10 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
             <div className="lg:col-span-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-semibold uppercase tracking-wider text-heading">
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-[#f2e7d5]">
                     Accepted Papers ({activeSession.trackName})
                   </h3>
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-[#86868b]">
                     Papers ready for scheduling in this track session.
                   </p>
                 </div>
@@ -957,16 +957,16 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-mono text-primary">#{p.id}</span>
-                              <span className="text-xs font-medium text-heading truncate">
+                              <span className="text-[10px] font-mono text-[#fcd386]">#{p.id}</span>
+                              <span className="text-xs font-medium text-[#f2e7d5] truncate">
                                 {p.title}
                               </span>
                             </div>
-                            <div className="text-[11px] text-muted mt-0.5 truncate">
+                            <div className="text-[11px] text-[#86868b] mt-0.5 truncate">
                               {p.authors}
                             </div>
                           </div>
-                          <span className="text-xs font-semibold text-primary">
+                          <span className="text-xs font-semibold text-[#fcd386]">
                             {p.avgScore}/10
                           </span>
                         </div>
@@ -977,7 +977,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                               ✓ Scheduled in this session ({sched.slot.startTime})
                             </span>
                           ) : sched ? (
-                            <span className="text-[10px] text-muted bg-white/5 px-2 py-0.5 rounded">
+                            <span className="text-[10px] text-[#86868b] bg-white/5 px-2 py-0.5 rounded">
                               Scheduled in {sched.session.trackName}
                             </span>
                           ) : (
@@ -997,7 +997,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                                   handleOpenAddSlot(activeSession.id);
                                 }
                               }}
-                              className="px-2 py-0.5 text-[11px] font-medium rounded text-primary hover:underline cursor-pointer"
+                              className="px-2 py-0.5 text-[11px] font-medium rounded text-[#fcd386] hover:underline cursor-pointer"
                             >
                               Assign here →
                             </button>
@@ -1008,7 +1008,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                   })}
 
                 {acceptedPapers.filter((p) => p.track === activeSession.trackName).length === 0 && (
-                  <div className="py-6 text-center text-xs text-muted">
+                  <div className="py-6 text-center text-xs text-[#86868b]">
                     No accepted papers found specifically for the "{activeSession.trackName}" track.
                   </div>
                 )}
@@ -1024,13 +1024,13 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
           {/* Action Header Card */}
           <div className="p-5 rounded-2xl border border-white/10 bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl sm:text-2xl font-medium text-heading flex items-center gap-2.5">
+              <h2 className="text-xl sm:text-2xl font-medium text-[#f2e7d5] flex items-center gap-2.5">
                 <span>Conference Program Sessions</span>
-                <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-primary/20 text-primary border border-primary/30">
+                <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-[#fcd386]/20 text-[#fcd386] border border-[#fcd386]/30">
                   {conference}
                 </span>
               </h2>
-              <p className="text-xs text-muted mt-1">
+              <p className="text-xs text-[#86868b] mt-1">
                 Select any session below to view its details, configure presentation time slots, and schedule accepted papers.
               </p>
             </div>
@@ -1039,7 +1039,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               <button
                 type="button"
                 onClick={handleAutoAllocate}
-                className="px-3.5 py-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-heading text-xs font-medium cursor-pointer transition flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-[#f2e7d5] text-xs font-medium cursor-pointer transition flex items-center gap-1.5"
                 title="Automatically allocate unscheduled accepted papers into open slots matching their track"
               >
                 <span>⚡</span>
@@ -1057,7 +1057,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                     room: "Hall A (Grand Ballroom)",
                   })
                 }
-                className="px-4 py-2 rounded-xl bg-primary text-canvas text-xs font-semibold hover:opacity-90 transition cursor-pointer shadow-sm flex items-center gap-1.5"
+                className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] text-xs font-semibold hover:opacity-90 transition cursor-pointer shadow-sm flex items-center gap-1.5"
               >
                 <span className="text-sm font-bold leading-none">+</span>
                 <span>New Session</span>
@@ -1075,8 +1075,8 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                   onClick={() => setSelectedTrackFilter(t)}
                   className={`px-3 py-1.5 rounded-xl text-xs transition cursor-pointer shrink-0 font-medium ${
                     selectedTrackFilter === t
-                      ? "bg-primary text-canvas font-semibold shadow-sm"
-                      : "bg-white/[0.04] text-muted hover:text-white hover:bg-white/[0.08]"
+                      ? "bg-[#fcd386] text-[#1d1d1f] font-semibold shadow-sm"
+                      : "bg-white/[0.04] text-[#86868b] hover:text-white hover:bg-white/[0.08]"
                   }`}
                 >
                   {t}
@@ -1089,7 +1089,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               placeholder="Search sessions by title, room, date..."
               value={sessionSearchQuery}
               onChange={(e) => setSessionSearchQuery(e.target.value)}
-              className="w-full sm:w-64 bg-canvas border border-white/10 rounded-xl px-3.5 py-1.5 text-xs text-heading placeholder-muted focus:outline-none focus:border-primary transition"
+              className="w-full sm:w-64 bg-[#18181a] border border-white/10 rounded-xl px-3.5 py-1.5 text-xs text-[#f2e7d5] placeholder-[#86868b] focus:outline-none focus:border-[#fcd386] transition"
             />
           </div>
 
@@ -1106,20 +1106,20 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                 <div
                   key={session.id}
                   onClick={() => setSelectedSessionId(session.id)}
-                  className="group rounded-2xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.05] hover:border-primary/60 p-5 transition-all duration-200 cursor-pointer shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5"
+                  className="group rounded-2xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.05] hover:border-[#fcd386]/60 p-5 transition-all duration-200 cursor-pointer shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5"
                 >
                   {/* Left: Date & Time Badge + Session Identity */}
                   <div className="flex items-start sm:items-center gap-4 min-w-0 flex-1">
                     {/* Prominent Date & Time Badge */}
-                    <div className="shrink-0 flex flex-col items-center justify-center px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 group-hover:border-primary/35 group-hover:bg-primary/5 transition min-w-[140px] text-center">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-primary tracking-wide uppercase">
+                    <div className="shrink-0 flex flex-col items-center justify-center px-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 group-hover:border-[#fcd386]/35 group-hover:bg-[#fcd386]/5 transition min-w-[140px] text-center">
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#fcd386] tracking-wide uppercase">
                         <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                         </svg>
                         <span className="truncate">{timing.day}</span>
                       </div>
-                      <div className="text-xs font-semibold text-heading mt-1.5 flex items-center gap-1.5">
-                        <svg className="w-3.5 h-3.5 text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <div className="text-xs font-semibold text-[#f2e7d5] mt-1.5 flex items-center gap-1.5">
+                        <svg className="w-3.5 h-3.5 text-[#86868b] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <span>{timing.time}</span>
@@ -1129,36 +1129,36 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                     {/* Track, Location, and Session Title */}
                     <div className="min-w-0 space-y-1.5 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-primary/15 text-primary border border-primary/30">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#fcd386]/15 text-[#fcd386] border border-[#fcd386]/30">
                           {session.trackName}
                         </span>
-                        <span className="text-xs text-muted flex items-center gap-1">
+                        <span className="text-xs text-[#86868b] flex items-center gap-1">
                           <span>📍</span>
-                          <span className="text-heading font-medium">{session.room}</span>
+                          <span className="text-[#f2e7d5] font-medium">{session.room}</span>
                         </span>
                         {isFull ? (
                           <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-medium">
                             ✓ All Slots Scheduled
                           </span>
                         ) : (
-                          <span className="text-[10px] px-2 py-0.5 rounded bg-white/5 text-muted border border-white/10">
+                          <span className="text-[10px] px-2 py-0.5 rounded bg-white/5 text-[#86868b] border border-white/10">
                             {openSlotsCount} Open Slot{openSlotsCount !== 1 ? "s" : ""}
                           </span>
                         )}
                       </div>
 
-                      <h3 className="text-base sm:text-lg font-medium text-heading group-hover:text-primary transition truncate">
+                      <h3 className="text-base sm:text-lg font-medium text-[#f2e7d5] group-hover:text-[#fcd386] transition truncate">
                         {session.sessionTitle}
                       </h3>
 
-                      <div className="text-xs text-muted flex items-center gap-2 flex-wrap">
+                      <div className="text-xs text-[#86868b] flex items-center gap-2 flex-wrap">
                         <span>{session.slots.length} Presentation Slot{session.slots.length !== 1 ? "s" : ""}</span>
                         <span>•</span>
                         <span>{assignedCount} Paper{assignedCount !== 1 ? "s" : ""} Assigned</span>
                         {openSlotsCount > 0 && (
                           <>
                             <span>•</span>
-                            <span className="text-primary font-medium">{openSlotsCount} unassigned</span>
+                            <span className="text-[#fcd386] font-medium">{openSlotsCount} unassigned</span>
                           </>
                         )}
                       </div>
@@ -1169,14 +1169,14 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                   <div className="shrink-0 flex items-center gap-5 border-t md:border-t-0 md:border-l border-white/10 pt-3 md:pt-0 md:pl-6 min-w-[210px]">
                     <div className="flex-1 space-y-1.5">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted">Time Slots</span>
-                        <span className="font-semibold text-heading">
+                        <span className="text-[#86868b]">Time Slots</span>
+                        <span className="font-semibold text-[#f2e7d5]">
                           {assignedCount} / {session.slots.length} Filled
                         </span>
                       </div>
                       <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-primary rounded-full transition-all"
+                          className="h-full bg-[#fcd386] rounded-full transition-all"
                           style={{
                             width: (hasSlots ? (assignedCount / session.slots.length) * 100 : 0) + "%",
                           }}
@@ -1184,7 +1184,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                       </div>
                     </div>
 
-                    <div className="shrink-0 flex items-center gap-1.5 text-xs text-primary font-medium group-hover:translate-x-1 transition-transform">
+                    <div className="shrink-0 flex items-center gap-1.5 text-xs text-[#fcd386] font-medium group-hover:translate-x-1 transition-transform">
                       <span className="hidden sm:inline">Details</span>
                       <span className="text-sm">→</span>
                     </div>
@@ -1196,14 +1196,14 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
 
           {filteredTrackSessions.length === 0 && (
             <div className="p-12 text-center rounded-2xl border border-white/10 bg-white/[0.01] space-y-3">
-              <p className="text-sm text-muted">No conference sessions match your active filter.</p>
+              <p className="text-sm text-[#86868b]">No conference sessions match your active filter.</p>
               <button
                 type="button"
                 onClick={() => {
                   setSelectedTrackFilter("All Tracks");
                   setSessionSearchQuery("");
                 }}
-                className="px-4 py-2 rounded-xl bg-white/10 text-xs text-heading hover:bg-white/20 transition cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-white/10 text-xs text-[#f2e7d5] hover:bg-white/20 transition cursor-pointer"
               >
                 Clear Filter & Reset Search
               </button>
@@ -1215,14 +1215,14 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
       {/* MODAL: Add Time Slot (Single, unified action for adding presentation slots) */}
       {slotModalOpen && editingSlotInfo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="relative w-full max-w-[520px] rounded-2xl border border-white/15 bg-panel p-6 text-muted shadow-2xl space-y-4 animate-fadeIn">
+          <div className="relative w-full max-w-[520px] rounded-2xl border border-white/15 bg-[#1e1e1f] p-6 text-[#86868b] shadow-2xl space-y-4 animate-fadeIn">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h4 className="text-base font-semibold text-heading">
+              <h4 className="text-base font-semibold text-[#f2e7d5]">
                 {editingSlotInfo.slotId ? "Edit Time Slot" : "Add Time Slot"}
               </h4>
               <button
                 onClick={() => setSlotModalOpen(false)}
-                className="text-lg text-muted hover:text-white cursor-pointer"
+                className="text-lg text-[#86868b] hover:text-white cursor-pointer"
               >
                 ✕
               </button>
@@ -1231,11 +1231,11 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
             <div className="space-y-3.5 text-xs">
               {/* Target Session */}
               <div>
-                <label className="text-heading font-medium block mb-1">Target Session:</label>
+                <label className="text-[#f2e7d5] font-medium block mb-1">Target Session:</label>
                 <select
                   value={editingSlotInfo.sessionId}
                   onChange={(e) => setEditingSlotInfo({ ...editingSlotInfo, sessionId: e.target.value })}
-                  className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                  className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                 >
                   {trackSessions.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -1247,11 +1247,11 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
 
               {/* Day Selection */}
               <div>
-                <label className="text-heading font-medium block mb-1">Conference Day:</label>
+                <label className="text-[#f2e7d5] font-medium block mb-1">Conference Day:</label>
                 <select
                   value={editingSlotInfo.day}
                   onChange={(e) => setEditingSlotInfo({ ...editingSlotInfo, day: e.target.value })}
-                  className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                  className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                 >
                   <option value="Day 1 (June 21)">Day 1 (June 21)</option>
                   <option value="Day 2 (June 22)">Day 2 (June 22)</option>
@@ -1263,40 +1263,40 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               {/* Start & End Times */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-heading font-medium block mb-1">Start Time (24h):</label>
+                  <label className="text-[#f2e7d5] font-medium block mb-1">Start Time (24h):</label>
                   <input
                     type="time"
                     value={editingSlotInfo.startTime}
                     onChange={(e) => setEditingSlotInfo({ ...editingSlotInfo, startTime: e.target.value })}
-                    className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                    className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                   />
                 </div>
                 <div>
-                  <label className="text-heading font-medium block mb-1">End Time (24h):</label>
+                  <label className="text-[#f2e7d5] font-medium block mb-1">End Time (24h):</label>
                   <input
                     type="time"
                     value={editingSlotInfo.endTime}
                     onChange={(e) => setEditingSlotInfo({ ...editingSlotInfo, endTime: e.target.value })}
-                    className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                    className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                   />
                 </div>
               </div>
 
               {/* Room Location */}
               <div>
-                <label className="text-heading font-medium block mb-1">Room / Hall Location:</label>
+                <label className="text-[#f2e7d5] font-medium block mb-1">Room / Hall Location:</label>
                 <input
                   type="text"
                   value={editingSlotInfo.room}
                   onChange={(e) => setEditingSlotInfo({ ...editingSlotInfo, room: e.target.value })}
-                  className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                  className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                   placeholder="e.g. Hall A (Grand Ballroom)"
                 />
               </div>
 
               {/* Optional Paper Assignment */}
               <div>
-                <label className="text-heading font-medium block mb-1">Assign Accepted Paper (Optional):</label>
+                <label className="text-[#f2e7d5] font-medium block mb-1">Assign Accepted Paper (Optional):</label>
                 <select
                   value={editingSlotInfo.paperId === null ? "" : editingSlotInfo.paperId}
                   onChange={(e) =>
@@ -1305,7 +1305,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                       paperId: e.target.value === "" ? null : Number(e.target.value),
                     })
                   }
-                  className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                  className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                 >
                   <option value="">-- Leave as Open Slot --</option>
                   {acceptedPapers.map((p) => {
@@ -1323,12 +1323,12 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
 
               {/* Slot Notes */}
               <div>
-                <label className="text-heading font-medium block mb-1">Presentation Notes:</label>
+                <label className="text-[#f2e7d5] font-medium block mb-1">Presentation Notes:</label>
                 <input
                   type="text"
                   value={editingSlotInfo.notes}
                   onChange={(e) => setEditingSlotInfo({ ...editingSlotInfo, notes: e.target.value })}
-                  className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                  className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                   placeholder="e.g. Oral presentation (20 min) + Q&A (10 min)"
                 />
               </div>
@@ -1338,14 +1338,14 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               <button
                 type="button"
                 onClick={() => setSlotModalOpen(false)}
-                className="px-4 py-2 text-xs rounded-xl border border-white/15 text-heading hover:bg-white/5 cursor-pointer"
+                className="px-4 py-2 text-xs rounded-xl border border-white/15 text-[#f2e7d5] hover:bg-white/5 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleSaveSlot}
-                className="px-4 py-2 text-xs rounded-xl bg-primary text-canvas font-semibold hover:opacity-90 cursor-pointer"
+                className="px-4 py-2 text-xs rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90 cursor-pointer"
               >
                 Save Time Slot
               </button>
@@ -1357,25 +1357,25 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
       {/* MODAL: Assign Accepted Paper into Slot */}
       {assignPaperModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="relative w-full max-w-[560px] rounded-2xl border border-white/15 bg-panel p-6 text-muted shadow-2xl space-y-4 animate-fadeIn">
+          <div className="relative w-full max-w-[560px] rounded-2xl border border-white/15 bg-[#1e1e1f] p-6 text-[#86868b] shadow-2xl space-y-4 animate-fadeIn">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <div>
-                <h4 className="text-base font-semibold text-heading">Assign Accepted Paper to Slot</h4>
-                <p className="text-xs text-muted mt-0.5">
+                <h4 className="text-base font-semibold text-[#f2e7d5]">Assign Accepted Paper to Slot</h4>
+                <p className="text-xs text-[#86868b] mt-0.5">
                   {assignPaperModal.trackName} · {assignPaperModal.slotDay} · {assignPaperModal.slotTime} (
                   {assignPaperModal.slotRoom})
                 </p>
               </div>
               <button
                 onClick={() => setAssignPaperModal(null)}
-                className="text-lg text-muted hover:text-white cursor-pointer"
+                className="text-lg text-[#86868b] hover:text-white cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
-              <div className="text-xs text-muted mb-1">
+              <div className="text-xs text-[#86868b] mb-1">
                 Select an accepted paper to schedule into this time slot:
               </div>
 
@@ -1393,14 +1393,14 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                         p.id
                       )
                     }
-                    className="p-3 rounded-xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.06] hover:border-primary/40 transition cursor-pointer flex items-center justify-between gap-3"
+                    className="p-3 rounded-xl border border-white/10 bg-white/[0.02] hover:bg-white/[0.06] hover:border-[#fcd386]/40 transition cursor-pointer flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono text-primary font-semibold">
+                        <span className="text-[11px] font-mono text-[#fcd386] font-semibold">
                           #{p.id}
                         </span>
-                        <span className="text-xs font-semibold text-heading truncate">
+                        <span className="text-xs font-semibold text-[#f2e7d5] truncate">
                           {p.title}
                         </span>
                         {isTrackMatch && (
@@ -1409,7 +1409,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="text-[11px] text-muted mt-0.5">
+                      <div className="text-[11px] text-[#86868b] mt-0.5">
                         {p.track} · {p.authors}
                       </div>
                       {sched && (
@@ -1421,7 +1421,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
 
                     <button
                       type="button"
-                      className="px-3 py-1.5 rounded-lg bg-primary text-canvas text-xs font-semibold hover:opacity-90 shrink-0"
+                      className="px-3 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] text-xs font-semibold hover:opacity-90 shrink-0"
                     >
                       Assign →
                     </button>
@@ -1430,7 +1430,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               })}
 
               {acceptedPapers.length === 0 && (
-                <div className="py-6 text-center text-xs text-muted">
+                <div className="py-6 text-center text-xs text-[#86868b]">
                   No accepted papers available. Accept papers in Acceptance Decisions first.
                 </div>
               )}
@@ -1439,7 +1439,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
             <div className="pt-3 border-t border-white/10 flex justify-end">
               <button
                 onClick={() => setAssignPaperModal(null)}
-                className="px-4 py-1.5 text-xs rounded-xl border border-white/15 text-heading hover:bg-white/5 cursor-pointer"
+                className="px-4 py-1.5 text-xs rounded-xl border border-white/15 text-[#f2e7d5] hover:bg-white/5 cursor-pointer"
               >
                 Close
               </button>
@@ -1451,15 +1451,15 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
       {/* MODAL: Create / Edit Session */}
       {sessionEditModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="relative w-full max-w-[500px] rounded-2xl border border-white/15 bg-panel p-6 text-muted shadow-2xl space-y-4 animate-fadeIn">
+          <div className="relative w-full max-w-[500px] rounded-2xl border border-white/15 bg-[#1e1e1f] p-6 text-[#86868b] shadow-2xl space-y-4 animate-fadeIn">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h4 className="text-base font-semibold text-heading">
+              <h4 className="text-base font-semibold text-[#f2e7d5]">
                 {sessionEditModal.isNew ? "Create New Conference Session" : "Edit Session Details"}
               </h4>
               <button
                 type="button"
                 onClick={() => setSessionEditModal(null)}
-                className="text-lg text-muted hover:text-white cursor-pointer"
+                className="text-lg text-[#86868b] hover:text-white cursor-pointer"
               >
                 ✕
               </button>
@@ -1467,79 +1467,79 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
 
             <div className="space-y-3.5 text-xs">
               <div>
-                <label className="text-heading font-medium block mb-1">Session Title:</label>
+                <label className="text-[#f2e7d5] font-medium block mb-1">Session Title:</label>
                 <input
                   type="text"
                   value={sessionEditModal.sessionTitle}
                   onChange={(e) =>
                     setSessionEditModal({ ...sessionEditModal, sessionTitle: e.target.value })
                   }
-                  className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                  className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                   placeholder="e.g. Session 1: Core Database Engines"
                 />
               </div>
 
               <div>
-                <label className="text-heading font-medium block mb-1">Track Name:</label>
+                <label className="text-[#f2e7d5] font-medium block mb-1">Track Name:</label>
                 <input
                   type="text"
                   value={sessionEditModal.trackName}
                   onChange={(e) =>
                     setSessionEditModal({ ...sessionEditModal, trackName: e.target.value })
                   }
-                  className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                  className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                   placeholder="e.g. Databases, AI & ML, Distributed Systems"
                 />
               </div>
 
               <div>
-                <label className="text-heading font-medium block mb-1">Session Chair (Faculty / Reviewer):</label>
+                <label className="text-[#f2e7d5] font-medium block mb-1">Session Chair (Faculty / Reviewer):</label>
                 <input
                   type="text"
                   value={sessionEditModal.sessionChair || ""}
                   onChange={(e) =>
                     setSessionEditModal({ ...sessionEditModal, sessionChair: e.target.value })
                   }
-                  className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                  className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                   placeholder="e.g. Prof. Jennifer Widom (Stanford University)"
                 />
               </div>
 
               <div>
-                <label className="text-heading font-medium block mb-1">Room / Hall Location:</label>
+                <label className="text-[#f2e7d5] font-medium block mb-1">Room / Hall Location:</label>
                 <input
                   type="text"
                   value={sessionEditModal.room}
                   onChange={(e) =>
                     setSessionEditModal({ ...sessionEditModal, room: e.target.value })
                   }
-                  className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                  className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                   placeholder="e.g. Hall A (Grand Ballroom)"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-heading font-medium block mb-1">Session Date / Day:</label>
+                  <label className="text-[#f2e7d5] font-medium block mb-1">Session Date / Day:</label>
                   <input
                     type="text"
                     value={sessionEditModal.day || ""}
                     onChange={(e) =>
                       setSessionEditModal({ ...sessionEditModal, day: e.target.value })
                     }
-                    className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                    className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                     placeholder="e.g. Day 1 (June 21)"
                   />
                 </div>
                 <div>
-                  <label className="text-heading font-medium block mb-1">Scheduled Time Window:</label>
+                  <label className="text-[#f2e7d5] font-medium block mb-1">Scheduled Time Window:</label>
                   <input
                     type="text"
                     value={sessionEditModal.timeRange || ""}
                     onChange={(e) =>
                       setSessionEditModal({ ...sessionEditModal, timeRange: e.target.value })
                     }
-                    className="w-full bg-canvas border border-white/15 rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
+                    className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
                     placeholder="e.g. 09:30 – 12:00"
                   />
                 </div>
@@ -1550,14 +1550,14 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               <button
                 type="button"
                 onClick={() => setSessionEditModal(null)}
-                className="px-4 py-2 text-xs rounded-xl border border-white/15 text-heading hover:bg-white/5 cursor-pointer"
+                className="px-4 py-2 text-xs rounded-xl border border-white/15 text-[#f2e7d5] hover:bg-white/5 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => handleSaveSession(sessionEditModal)}
-                className="px-4 py-2 text-xs rounded-xl bg-primary text-canvas font-semibold hover:opacity-90 cursor-pointer"
+                className="px-4 py-2 text-xs rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90 cursor-pointer"
               >
                 Save Session
               </button>
