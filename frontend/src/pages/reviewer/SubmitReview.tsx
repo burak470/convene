@@ -670,7 +670,40 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
               )}
             </div>
 
+            {isReviewDeadlinePassed && activePaper.status !== "Completed" ? (
+              <div className="p-6 rounded-2xl border border-rose-500/30 bg-rose-500/[0.06] text-center space-y-3">
+                <div className="text-2xl">🔒</div>
+                <div className="text-sm font-semibold text-rose-200">
+                  Review Submission Closed
+                </div>
+                <p className="text-xs text-[#d0d0d5] max-w-md mx-auto leading-relaxed">
+                  The review deadline{" "}
+                  {formattedReviewDeadline && (
+                    <strong className="text-rose-200">({formattedReviewDeadline})</strong>
+                  )}{" "}
+                  for <strong className="text-[#f2e7d5]">{conference}</strong> has passed. New
+                  reviews and draft edits are no longer accepted. Please contact the Program Chair
+                  if an extension is required.
+                </p>
+                {activePaper.status === "Draft Saved" && (
+                  <div className="inline-block text-[11px] px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[#86868b]">
+                    An unsubmitted draft was saved before the deadline.
+                  </div>
+                )}
+              </div>
+            ) : (
             <div className="space-y-6">
+              {isReviewDeadlinePassed && activePaper.status === "Completed" && (
+                <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200 flex items-center gap-2">
+                  <span>🔒</span>
+                  <span>
+                    Review window closed ({formattedReviewDeadline}) — displaying a read-only view
+                    of your submitted evaluation.
+                  </span>
+                </div>
+              )}
+
+              <div className={isReviewDeadlinePassed || activePaper.status === "Completed" ? "space-y-6 pointer-events-none opacity-85" : "space-y-6"}>
               {/* 1. MULTI-CRITERIA SCORING (CS 353 PDF: 1.e) */}
               <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-4">
                 <div className="flex items-center justify-between border-b border-white/5 pb-2">
@@ -983,6 +1016,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   </div>
                 )}
               </div>
+              </div>
 
               {/* ACTION BUTTONS (SUBMIT REVIEW & SAVE DRAFT) */}
               <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -990,15 +1024,16 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   RELATIONAL INTEGRITY: CHECK (score &gt;= 1 AND score &lt;= 10) PASSED
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <Btn onClick={handleSaveDraft} disabled={submitting || loadingList || activePaper.status === "Completed"}>
+                  <Btn onClick={handleSaveDraft} disabled={submitting || loadingList || isReviewDeadlinePassed || activePaper.status === "Completed"}>
                     {submitting ? "Saving..." : "Save Draft"}
                   </Btn>
-                  <Btn solid onClick={handleSubmitReview} disabled={submitting || loadingList || activePaper.status === "Completed"}>
+                  <Btn solid onClick={handleSubmitReview} disabled={submitting || loadingList || isReviewDeadlinePassed || activePaper.status === "Completed"}>
                     {activePaper.status === "Completed" ? "Submitted ✓" : submitting ? "Submitting..." : "Submit Review →"}
                   </Btn>
                 </div>
               </div>
             </div>
+            )}
           </Card>
         </div>
       </div>
