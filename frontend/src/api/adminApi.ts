@@ -1,5 +1,5 @@
 import { apiClient } from "@/api/client";
-import type { UserAccount, ConferenceSummaryDTO, ConferenceReport } from "@/types/models";
+import type { UserAccount, ConferenceSummaryDTO, ConferenceReport, CreateConferenceRequest } from "@/types/models";
 import type { ResearchArea } from "@/pages/admin/AdminResearchAreas";
 
 export const adminApi = {
@@ -25,6 +25,12 @@ export const adminApi = {
   async conferences(): Promise<ConferenceSummaryDTO[]> {
     return (await apiClient.get<ConferenceSummaryDTO[]>("/admin/conferences")).data;
   },
+  async createConference(chairId: number, conference: CreateConferenceRequest) {
+    return (await apiClient.post<ConferenceSummaryDTO>("/admin/conferences", { chairId, conference })).data;
+  },
+  async deleteConference(id: number) {
+    await apiClient.delete("/admin/conferences/" + id);
+  },
   async decide(id: string, status: "Approved" | "Rejected") {
     await apiClient.patch("/admin/conferences/" + id, { status });
   },
@@ -33,6 +39,9 @@ export const adminApi = {
   },
   async createArea(name: string, description: string) {
     await apiClient.post("/admin/areas", { name, description });
+  },
+  async deleteArea(id: string) {
+    await apiClient.delete("/admin/areas/" + encodeURIComponent(id));
   },
   async getConferenceReport(id?: number) {
     return (await apiClient.get<ConferenceReport>("/admin/reports/conferences" + (id ? "/" + id : ""))).data;

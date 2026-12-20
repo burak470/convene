@@ -3,6 +3,8 @@ package com.convene.conference;
 import com.convene.auth.AccessControl;
 import com.convene.auth.AuthModels.Role;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -75,14 +77,26 @@ public class ConferenceService {
 
     @Transactional
     public Summary create(Create input) {
-        int chair = access.requireRole(Role.Chair);
+        return insert(input, access.requireRole(Role.Chair), "Pending Approval");
+    }
+
+    @Transactional
+    public Summary createAsAdmin(int chair, Create input) {
+        access.requireRole(Role.Admin);
+        if (db.queryForList("SELECT user_id FROM Chair WHERE user_id = ? FOR SHARE", Integer.class, chair).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select a valid conference chair.");
+        }
+        return insert(input, chair, "Approved");
+    }
+
+    private Summary insert(Create input, int chair, String status) {
         input.validateSchedule();
         var key = new GeneratedKeyHolder();
         db.update(connection -> {
             var ps = connection.prepareStatement("""
                 INSERT INTO Conference (name, location_city, location_country, start_date, end_date,
                     submission_deadline, review_deadline, registration_deadline, chair_id, area_id, approval_status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending Approval')
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, input.name().strip());
             ps.setString(2, input.locationCity());
@@ -94,6 +108,7 @@ public class ConferenceService {
             ps.setObject(8, input.registrationDeadline());
             ps.setInt(9, chair);
             ps.setObject(10, input.areaId());
+            ps.setString(11, status);
             return ps;
         }, key);
         int id = Objects.requireNonNull(key.getKey()).intValue();

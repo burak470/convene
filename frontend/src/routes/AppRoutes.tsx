@@ -38,6 +38,7 @@ export const AppRoutes = () => {
     activeRole,
     loginMode,
     users,
+    currentUser,
     setLoginMode,
     login,
     createAccount,
@@ -255,7 +256,7 @@ export const AppRoutes = () => {
               element={
                 <UserDirectory
                   users={users}
-                  onCreateNewUser={() => setLoginMode("register")}
+                  currentUserId={currentUser?.user_id}
                   onResetPassword={authApi.requestPasswordReset}
                   onDeleteUser={deleteUser}
                   onToggleAdmin={toggleAdmin}

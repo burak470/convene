@@ -104,7 +104,7 @@ export const roleScreens: Record<Role, Screen[]> = {
     },
     {
       id: "approvals",
-      label: "Conference approvals",
+      label: "Conferences",
       role: "Admin",
       path: "/admin/approvals",
     },

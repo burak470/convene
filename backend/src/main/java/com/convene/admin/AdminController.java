@@ -3,6 +3,8 @@ package com.convene.admin;
 import com.convene.auth.*;
 import com.convene.auth.AuthModels.*;
 import com.convene.conference.ConferenceModels.Summary;
+import com.convene.conference.ConferenceModels.Create;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.convene.conference.ConferenceService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -79,6 +81,44 @@ public class AdminController {
     @GetMapping("/conferences")
     public List<Summary> conferences() { return conferences.all(); }
 
+    record AdminConference(@Positive int chairId, @NotNull @Valid Create conference) {}
+
+    @PostMapping("/conferences")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Summary createConference(@Valid @RequestBody AdminConference input) {
+        return conferences.createAsAdmin(input.chairId(), input.conference());
+    }
+
+    @DeleteMapping("/conferences/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void deleteConference(@PathVariable int id) {
+        access.requireRole(Role.Admin);
+        var attendees = db.queryForList("SELECT attendee_count FROM Conference WHERE conference_id = ? FOR UPDATE", Integer.class, id);
+        if (attendees.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Conference not found.");
+        if (attendees.getFirst() > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This conference has attendees and cannot be deleted.");
+        }
+        db.queryForList("SELECT track_id FROM Track WHERE conference_id = ? FOR UPDATE", Integer.class, id);
+        // Preserve research and sponsorship data, including cross-conference track references.
+        int linkedSponsorships = Objects.requireNonNull(db.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM Sponsorship s JOIN Track t ON t.track_id = s.assigned_track_id WHERE t.conference_id = ?)
+                 OR EXISTS(SELECT 1 FROM SponsorshipPreferredTrack s JOIN Track t USING (track_id) WHERE t.conference_id = ?)
+            """, Integer.class, id, id));
+        if (linkedSponsorships != 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This conference has sponsorship data and cannot be deleted.");
+        }
+        try {
+            db.update("DELETE FROM Report WHERE conference_id = ?", id);
+            db.update("DELETE FROM Track WHERE conference_id = ?", id);
+            db.update("DELETE FROM Conference WHERE conference_id = ?", id);
+        } catch (DataIntegrityViolationException ex) {
+            // The transaction also rolls back track and report removal if a dependent record exists.
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "This conference has linked submissions, sessions, sponsorships or awards and cannot be deleted.");
+        }
+    }
+
     record Decision(@NotBlank @Pattern(regexp="Approved|Rejected") String status) {}
 
     @PatchMapping("/conferences/{id}")
@@ -102,6 +142,20 @@ public class AdminController {
             LEFT JOIN Track t ON t.conference_id = c.conference_id LEFT JOIN Paper p ON p.track_id = t.track_id
             GROUP BY a.area_id ORDER BY a.name
             """);
+    }
+
+    @DeleteMapping("/areas/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void deleteArea(@PathVariable int id) {
+        access.requireRole(Role.Admin);
+        try {
+            if (db.update("DELETE FROM ResearchArea WHERE area_id = ?", id) == 0) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Research area not found.");
+            }
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This area is used by a conference and cannot be deleted.");
+        }
     }
 
     record Area(@NotBlank @Size(max=150) String name, @Size(max=10000) String description) {}

@@ -123,4 +123,61 @@ class ConferenceWorkflowTests {
         }
         assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM Report WHERE conference_id = ?", Integer.class, conf));
     }
+
+    @Test
+    void adminCreatesPublishedConferenceAndDeletesEmptyConferenceAndArea() throws Exception {
+        db.update("INSERT INTO Reviewer VALUES (?)", id);
+        var admin = login("admin");
+        var academic = login("academic");
+        String areaName = "Test area " + UUID.randomUUID();
+        db.update("INSERT INTO ResearchArea (name) VALUES (?)", areaName);
+        int area = db.queryForObject("SELECT area_id FROM ResearchArea WHERE name = ?", Integer.class, areaName);
+        String conference = payload(id).replaceFirst("\\{", "{\"areaId\":" + area + ",");
+        String request = "{\"chairId\":" + id + ",\"conference\":" + conference + "}";
+        mvc.perform(post("/api/admin/conferences").session(academic).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content(request))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/conferences").session(admin).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content(request))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("Approved"))
+            .andExpect(jsonPath("$.chairId").value(id));
+        int conf = db.queryForObject("SELECT conference_id FROM Conference WHERE chair_id = ?", Integer.class, id);
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM OpenConferences WHERE conference_id = ?", Integer.class, conf));
+
+        mvc.perform(delete("/api/admin/conferences/" + conf).session(academic).header(HEADER, AJAX))
+            .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/admin/conferences/" + conf).session(admin).header(HEADER, AJAX))
+            .andExpect(status().isNoContent());
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM Track WHERE conference_id = ?", Integer.class, conf));
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM Serves_On WHERE conference_id = ?", Integer.class, conf));
+
+        mvc.perform(delete("/api/admin/areas/" + area).session(admin).header(HEADER, AJAX))
+            .andExpect(status().isNoContent());
+        assertEquals(0, db.queryForObject("SELECT COUNT(*) FROM ResearchArea WHERE area_id = ?", Integer.class, area));
+    }
+
+    @Test
+    void adminCannotDeleteConferenceWithPapersOrAreaInUse() throws Exception {
+        db.update("INSERT INTO Reviewer VALUES (?)", id);
+        var admin = login("admin");
+        String areaName = "Protected area " + UUID.randomUUID();
+        db.update("INSERT INTO ResearchArea (name) VALUES (?)", areaName);
+        int area = db.queryForObject("SELECT area_id FROM ResearchArea WHERE name = ?", Integer.class, areaName);
+        String conference = payload(id).replaceFirst("\\{", "{\"areaId\":" + area + ",");
+        String request = "{\"chairId\":" + id + ",\"conference\":" + conference + "}";
+        mvc.perform(post("/api/admin/conferences").session(admin).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content(request))
+            .andExpect(status().isCreated());
+        int conf = db.queryForObject("SELECT conference_id FROM Conference WHERE chair_id = ?", Integer.class, id);
+        db.update("""
+            INSERT INTO Paper (title, submission_date, status, track_id, decision_chair_id)
+            SELECT 'Protected paper', NOW(), 'Accepted', track_id, ? FROM Track WHERE conference_id = ? AND name = 'Storage'
+            """, id, conf);
+        mvc.perform(delete("/api/admin/areas/" + area).session(admin).header(HEADER, AJAX))
+            .andExpect(status().isConflict());
+        mvc.perform(delete("/api/admin/conferences/" + conf).session(admin).header(HEADER, AJAX))
+            .andExpect(status().isConflict());
+        assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM Track WHERE conference_id = ?", Integer.class, conf));
+        assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM Conference WHERE conference_id = ?", Integer.class, conf));
+    }
 }

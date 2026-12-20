@@ -52,7 +52,12 @@ function Orbit() {
             style={{ width: size + "%" }} />
         ))}
         <div className="relative grid aspect-square w-[28%] place-items-center rounded-full text-3xl font-semibold text-white shadow-[0_0_60px_rgba(45,212,191,.15)]"
-          style={{ background: "radial-gradient(circle at 30% 30%, #123c69, #0e7490, #4f46e5)" }}>DB</div>
+          style={{ background: "radial-gradient(circle at 30% 30%, #123c69, #0e7490, #4f46e5)" }}>
+          <svg viewBox="0 0 32 32" className="w-[56%] h-[56%]" fill="none" aria-hidden="true">
+            <path stroke="#7dd3fc" strokeWidth="5" d="M23 9a10 10 0 1 0 0 14" />
+            <path stroke="#2dd4bf" strokeWidth="5" d="M9 23a10 10 0 0 0 14 0" />
+          </svg>
+        </div>
       </div>
     </div>
   );

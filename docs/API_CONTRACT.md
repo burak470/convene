@@ -190,7 +190,10 @@ for the seeded chair and reviewer.
 |---|---|---|
 | PUT | `/api/admin/users/{id}/roles/{role}` | Grant Chair or Reviewer |
 | GET, POST | `/api/admin/areas` | List activity counts or add an area with name and description |
+| DELETE | `/api/admin/areas/{id}` | Delete an unused research area; reject if linked to a conference |
 | GET | `/api/admin/conferences` | List all conferences and approval status |
+| POST | `/api/admin/conferences` | Create and approve a conference using `{chairId, conference}`, where conference is the existing create payload |
+| DELETE | `/api/admin/conferences/{id}` | Delete a conference and its tracks, reviewer memberships and generated report; reject if linked data would be lost |
 | PATCH | `/api/admin/conferences/{id}` | Set pending status to Approved or Rejected using the status field |
 | GET | `/api/admin/reports/conferences` | Live statistics across all conferences |
 
