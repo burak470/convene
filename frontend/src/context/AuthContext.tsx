@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { adminApi, authApi, USE_MOCK } from "@/api";
-import type { AuthLoginRequest, AuthSessionResponse, LoginMode, Role, UserAccount } from "@/types/models";
+import type { AuthLoginRequest, AuthSessionResponse, LoginMode, Registration, Role, UserAccount } from "@/types/models";
 import { initialMockUsers } from "@/pages/auth/CreateAccount";
 
 function useSession() {
@@ -89,6 +89,11 @@ function useSession() {
     sponsorId: session?.sponsor?.sponsor_id,
     setActiveRole: (role: Role) => { if (roles.includes(role)) selectRole(role); },
     login, logout, deleteUser, toggleAdmin, grantRole,
+    createUser: async (input: Registration) => {
+      const created = await authApi.registerAcademic(input);
+      setUsers(list => [created, ...list.filter(user => user.user_id !== created.user_id)]);
+      return created;
+    },
     createAccount: authApi.registerAcademic,
     createSponsor: authApi.registerSponsor,
   };

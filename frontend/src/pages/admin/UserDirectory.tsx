@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { UserAccount } from "@/types/models";
 import { Dialog } from "@/components/Dialog";
-import { AdminButton, AdminCell, AdminDetails, AdminFilters, AdminNotice, AdminSearch, AdminTable } from "./AdminUI";
+import { AdminButton, AdminCell, AdminDetails, AdminFilters, AdminNotice, DirectoryToolbar, ConfirmAction, AdminTable } from "./AdminUI";
+
+import { CreateUser } from "./CreateUser";
 
 interface UserDirectoryProps {
   users: UserAccount[];
@@ -26,6 +28,7 @@ const filters = [
 
 export function UserDirectory(props: UserDirectoryProps) {
   const { users, currentUserId } = props;
+  const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]["id"]>("all");
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -39,10 +42,16 @@ export function UserDirectory(props: UserDirectoryProps) {
 
   return <div className="admin-page">
     {notice && <AdminNotice onDismiss={() => setNotice("")}>{notice}</AdminNotice>}
-    <div className="admin-toolbar">
-      <AdminSearch value={search} onChange={setSearch} label="Search users" />
+    <DirectoryToolbar label="Search users" search={search} onSearch={setSearch}
+      action="Create user" onCreate={() => setCreating(true)}>
       <AdminFilters label="Account type" options={filters} value={filter} onChange={setFilter} />
-    </div>
+    </DirectoryToolbar>
+    {creating && <CreateUser onDismiss={() => setCreating(false)} onCreated={() => {
+      setCreating(false);
+      setSearch("");
+      setFilter("all");
+      setNotice("Academic user created.");
+    }} />}
     <AdminTable label="Users" columns={[
       { label: "User", width: "38%" },
       { label: "Affiliation", width: "25%" },
@@ -78,13 +87,11 @@ function UserInspector({ user, isSelf, onDismiss, onDeleted, onDeleteUser, onRes
   const [confirm, setConfirm] = useState<"admin" | "delete" | null>(null);
   const availableRoles = (["Chair", "Reviewer"] as const).filter(role => !user.roles.includes(role));
 
-  async function run(action: () => Promise<void>, success: string, deleted = false) {
+  async function run(action: () => Promise<void>, success: string) {
     setBusy(true);
     setMessage(null);
     try {
       await action();
-      if (deleted) { onDeleted(); return; }
-      setConfirm(null);
       setMessage({ text: success });
     } catch (error) {
       setMessage({ text: error instanceof Error ? error.message : "Operation failed. Please try again.", error: true });
@@ -92,6 +99,20 @@ function UserInspector({ user, isSelf, onDismiss, onDeleted, onDeleteUser, onRes
       setBusy(false);
     }
   }
+
+  if (confirm === "delete") return <ConfirmAction title="Delete account?" action="Delete account"
+    onCancel={() => setConfirm(null)} onConfirm={async () => { await onDeleteUser(user.user_id); onDeleted(); }}>
+    Delete <strong>{user.email}</strong>? This cannot be undone.
+  </ConfirmAction>;
+  if (confirm === "admin") return <ConfirmAction title={user.is_admin ? "Remove admin access?" : "Grant admin access?"}
+    action={user.is_admin ? "Remove access" : "Grant access"} danger={user.is_admin}
+    onCancel={() => setConfirm(null)} onConfirm={async () => {
+      await onToggleAdmin(user.user_id);
+      setConfirm(null);
+      setMessage({ text: user.is_admin ? "Admin access removed." : "Admin access granted." });
+    }}>
+    <strong>{user.email}</strong> will {user.is_admin ? "lose" : "gain"} permission to manage the platform.
+  </ConfirmAction>;
 
   return <Dialog title={fullName(user)} onDismiss={onDismiss} busy={busy}>
     <AdminDetails items={[
@@ -102,7 +123,7 @@ function UserInspector({ user, isSelf, onDismiss, onDeleted, onDeleteUser, onRes
     ]} />
     <section className="admin-section">
       <AdminDetails items={[{ label: "Roles", value: userRoles(user) }]} />
-      {!isSelf && !confirm && <div className="admin-actions">
+      {!isSelf && <div className="admin-actions">
         {availableRoles.map(role => <AdminButton key={role} disabled={busy}
           onClick={() => void run(() => onGrantRole(user.user_id, role), role + " role granted.")}>Grant {role}</AdminButton>)}
         <AdminButton disabled={busy} onClick={() => { setMessage(null); setConfirm("admin"); }}>
@@ -111,19 +132,9 @@ function UserInspector({ user, isSelf, onDismiss, onDeleted, onDeleteUser, onRes
       </div>}
     </section>
     {message && <AdminNotice error={message.error} onDismiss={() => setMessage(null)}>{message.text}</AdminNotice>}
-    {confirm ? <section className="admin-confirm">
-      <h3>{confirm === "delete" ? "Delete this account?" : user.is_admin ? "Remove admin access?" : "Grant admin access?"}</h3>
-      <p className="admin-muted">{confirm === "delete" ? "This action cannot be undone." : user.is_admin ? "The user will no longer have administrative permissions." : "The user will be able to manage the platform."}</p>
-      <div className="admin-actions">
-        <AdminButton disabled={busy} onClick={() => setConfirm(null)}>Cancel</AdminButton>
-        <AdminButton disabled={busy} variant={confirm === "delete" ? "danger" : "primary"} onClick={() => {
-          if (confirm === "delete") void run(() => onDeleteUser(user.user_id), "User deleted.", true);
-          else void run(() => onToggleAdmin(user.user_id), user.is_admin ? "Admin access removed." : "Admin access granted.");
-        }}>{busy ? "Saving…" : confirm === "delete" ? "Delete account" : user.is_admin ? "Remove access" : "Grant access"}</AdminButton>
-      </div>
-    </section> : <footer className="admin-dialog-actions" style={{ justifyContent: "space-between" }}>
-      <AdminButton disabled={busy} onClick={() => void run(() => onResetPassword(user.email), "Password reset requested.")}>Reset password</AdminButton>
+    <footer className="admin-dialog-actions">
       {!isSelf && <AdminButton variant="danger" disabled={busy} onClick={() => { setMessage(null); setConfirm("delete"); }}>Delete account</AdminButton>}
-    </footer>}
+      <AdminButton disabled={busy} onClick={() => void run(() => onResetPassword(user.email), "Password reset requested.")}>Reset password</AdminButton>
+    </footer>
   </Dialog>;
 }

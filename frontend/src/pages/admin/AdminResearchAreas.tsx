@@ -1,10 +1,9 @@
 import { adminApi } from "@/api/adminApi";
 import type { ConferenceSummaryDTO } from "@/types/models";
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
 import { Dialog } from "@/components/Dialog";
 import { CreateAdminConference } from "./CreateAdminConference";
-import { AdminButton, AdminCell, AdminDetails, AdminFilters, AdminNotice, AdminStatus, AdminTable } from "./AdminUI";
+import { AdminButton, AdminCell, AdminDetails, AdminFilters, AdminNotice, AdminStatus, AdminTable, DirectoryToolbar, ConfirmAction, FormActions } from "./AdminUI";
 
 export interface ResearchArea {
   id: string;
@@ -24,7 +23,15 @@ export function AdminResearchAreas({ mode = "areas" }: AdminResearchAreasProps) 
   return mode === "areas" ? <ResearchAreas /> : <ConferenceApprovals />;
 }
 
+const areaFilters = [
+  { id: "all", label: "All" },
+  { id: "active", label: "Active" },
+  { id: "inactive", label: "Inactive" },
+] as const;
+
 function ResearchAreas() {
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<(typeof areaFilters)[number]["id"]>("all");
   const [areas, setAreas] = useState<ResearchArea[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -41,6 +48,8 @@ function ResearchAreas() {
 
   async function refresh() {
     setShowAdd(false);
+    setSearch("");
+    setFilter("all");
     setNotice("Research area added.");
     try {
       setAreas(await adminApi.areas());
@@ -50,56 +59,42 @@ function ResearchAreas() {
     }
   }
 
+  const query = search.trim().toLowerCase();
+  const visible = areas.filter(area =>
+    (filter === "all" || (filter === "active") === (area.activeConferencesCount > 0)) &&
+    [area.name, area.description].some(value => value?.toLowerCase().includes(query)),
+  );
   return <div className="admin-page">
     {error && <AdminNotice error onDismiss={() => setError("")}>{error}</AdminNotice>}
     {notice && <AdminNotice onDismiss={() => setNotice("")}>{notice}</AdminNotice>}
-    <div className="admin-toolbar">
-      <span className="admin-muted">{loading ? "" : areas.length + (areas.length === 1 ? " area" : " areas")}</span>
-      <AdminButton variant="primary" onClick={() => setShowAdd(true)}><Plus size={16} /> Add area</AdminButton>
-    </div>
+    <DirectoryToolbar label="Search research areas" search={search} onSearch={setSearch}
+      action="Add area" disabled={loading} onCreate={() => setShowAdd(true)}>
+      <AdminFilters label="Conference activity" options={areaFilters} value={filter} onChange={setFilter} />
+    </DirectoryToolbar>
     <AdminTable label="Research areas" columns={[
-      { label: "Area", width: "46%" },
-      { label: "Active conferences", width: "20%", align: "right" },
-      { label: "Submissions", width: "17%", align: "right" },
-      { label: "Actions", width: "17%", action: true },
-    ]} rows={areas.map(area => ({
+      { label: "Area", width: "38%" },
+      { label: "Active conferences", width: "25%", align: "right" },
+      { label: "Submissions", width: "19%", align: "right" },
+      { label: "Actions", width: "18%", action: true },
+    ]} rows={visible.map(area => ({
       key: area.id, cells: [
         <AdminCell title={area.name} detail={area.description} />,
         area.activeConferencesCount,
         area.totalSubmissionsCount,
         <AdminButton variant="danger" onClick={() => setDeleteArea(area)}>Delete area</AdminButton>,
       ],
-    }))} empty={loading ? "Loading research areas…" : error ? "Research areas unavailable." : "No research areas yet."} />
+    }))} empty={loading ? "Loading research areas…" : error ? "Research areas unavailable." : query || filter !== "all" ? "No matching areas." : "No research areas yet."} />
     {showAdd && <AddArea onDismiss={() => setShowAdd(false)} onSaved={refresh} />}
-    {deleteArea && <DeleteArea area={deleteArea} onDismiss={() => setDeleteArea(null)} onDeleted={() => {
-      setAreas(rows => rows.filter(area => area.id !== deleteArea.id));
-      setDeleteArea(null);
-      setNotice("Research area deleted.");
-    }} />}
+    {deleteArea && <ConfirmAction title="Delete research area?" action="Delete area"
+      onCancel={() => setDeleteArea(null)} onConfirm={async () => {
+        await adminApi.deleteArea(deleteArea.id);
+        setAreas(rows => rows.filter(area => area.id !== deleteArea.id));
+        setDeleteArea(null);
+        setNotice("Research area deleted.");
+      }}>
+      Delete <strong>{deleteArea.name}</strong>? This cannot be undone. Areas used by conferences cannot be deleted.
+    </ConfirmAction>}
   </div>;
-}
-
-function DeleteArea({ area, onDismiss, onDeleted }: { area: ResearchArea; onDismiss: () => void; onDeleted: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  return <Dialog title="Delete research area?" onDismiss={onDismiss} busy={busy}>
-    <p>Delete <strong>{area.name}</strong>? This action cannot be undone. Areas used by conferences cannot be deleted.</p>
-    {error && <AdminNotice error>{error}</AdminNotice>}
-    <footer>
-      <AdminButton disabled={busy} onClick={onDismiss}>Cancel</AdminButton>
-      <AdminButton disabled={busy} variant="danger" onClick={async () => {
-        setBusy(true);
-        setError("");
-        try {
-          await adminApi.deleteArea(area.id);
-          onDeleted();
-        } catch (error) {
-          setError(errorText(error, "Could not delete area."));
-          setBusy(false);
-        }
-      }}>{busy ? "Deleting..." : "Delete area"}</AdminButton>
-    </footer>
-  </Dialog>;
 }
 
 function AddArea({ onDismiss, onSaved }: { onDismiss: () => void; onSaved: () => Promise<void> }) {
@@ -128,10 +123,7 @@ function AddArea({ onDismiss, onSaved }: { onDismiss: () => void; onSaved: () =>
         <textarea rows={3} maxLength={10000} value={description} onChange={event => setDescription(event.target.value)} disabled={busy} />
       </label>
       {error && <AdminNotice error>{error}</AdminNotice>}
-      <footer>
-        <AdminButton disabled={busy} onClick={onDismiss}>Cancel</AdminButton>
-        <AdminButton type="submit" variant="primary" disabled={busy || !name.trim()}>{busy ? "Saving…" : "Add area"}</AdminButton>
-      </footer>
+      <FormActions action="Add area" busy={busy} disabled={!name.trim()} onDismiss={onDismiss} />
     </form>
   </Dialog>;
 }
@@ -144,6 +136,7 @@ const statusFilters = [
 ] as const;
 
 function ConferenceApprovals() {
+  const [search, setSearch] = useState("");
   const [requests, setRequests] = useState<ConferenceSummaryDTO[]>([]);
   const [filter, setFilter] = useState<(typeof statusFilters)[number]["id"]>("all");
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -158,23 +151,23 @@ function ConferenceApprovals() {
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, []);
-  const visible = requests.filter(request => filter === "all" || request.status === filter)
+  const query = search.trim().toLowerCase();
+  const visible = requests.filter(request => (filter === "all" || request.status === filter) &&
+    [request.name, request.chairName, location(request), request.researchArea, ...request.tracks.map(t => t.name)]
+      .some(value => value?.toLowerCase().includes(query)))
     .sort((a, b) => Number(b.status === "Pending Approval") - Number(a.status === "Pending Approval"));
   const selected = requests.find(request => request.conferenceId === selectedId);
   return <div className="admin-page">
     {error && <AdminNotice error onDismiss={() => setError("")}>{error}</AdminNotice>}
     {notice && <AdminNotice onDismiss={() => setNotice("")}>{notice}</AdminNotice>}
-    <div className="admin-toolbar">
+    <DirectoryToolbar label="Search conferences" search={search} onSearch={setSearch}
+      action="Create conference" disabled={loading} onCreate={() => setShowCreate(true)}>
       <AdminFilters label="Conference status" options={statusFilters} value={filter} onChange={setFilter} />
-      <div className="admin-actions">
-        <span className="admin-muted">{loading ? "" : visible.length + (visible.length === 1 ? " conference" : " conferences")}</span>
-        <AdminButton variant="primary" disabled={loading} onClick={() => setShowCreate(true)}><Plus size={16} /> Create conference</AdminButton>
-      </div>
-    </div>
+    </DirectoryToolbar>
     <AdminTable label="Conferences" columns={[
-      { label: "Conference", width: "36%" },
-      { label: "Dates", width: "26%" },
-      { label: "Status", width: "20%" },
+      { label: "Conference", width: "38%" },
+      { label: "Dates", width: "25%" },
+      { label: "Status", width: "19%" },
       { label: "Actions", width: "18%", action: true },
     ]} rows={visible.map(request => ({
       key: request.conferenceId, cells: [
@@ -183,10 +176,11 @@ function ConferenceApprovals() {
         <AdminStatus status={request.status} />,
         <AdminButton onClick={() => { setNotice(""); setSelectedId(request.conferenceId); }}>{request.status === "Pending Approval" ? "Review" : "View details"}</AdminButton>,
       ],
-    }))} empty={loading ? "Loading conferences…" : error ? "Conferences unavailable." : "No conferences found."} />
+    }))} empty={loading ? "Loading conferences…" : error ? "Conferences unavailable." : query || filter !== "all" ? "No matching conferences." : "No conferences found."} />
     {showCreate && <CreateAdminConference onDismiss={() => setShowCreate(false)} onCreated={conference => {
       setRequests(rows => [...rows, conference]);
       setFilter("all");
+      setSearch("");
       setShowCreate(false);
       setNotice("Conference created and published.");
     }} />}
@@ -225,6 +219,20 @@ function ConferenceInspector({ request, onDismiss, onDecided, onDeleted }: {
       setBusy(false);
     }
   }
+  if (confirmDelete) return <ConfirmAction title="Delete conference?" action="Delete conference"
+    onCancel={() => setConfirmDelete(false)} onConfirm={async () => {
+      await adminApi.deleteConference(request.conferenceId);
+      onDeleted();
+    }}>
+    Delete <strong>{request.name}</strong>, its tracks, reviewer assignments and generated report? This cannot be undone.
+  </ConfirmAction>;
+  if (confirmReject) return <ConfirmAction title="Reject conference?" action="Reject conference"
+    onCancel={() => setConfirmReject(false)} onConfirm={async () => {
+      await adminApi.decide(String(request.conferenceId), "Rejected");
+      onDecided("Rejected");
+    }}>
+    Reject the request for <strong>{request.name}</strong>? It will no longer be pending.
+  </ConfirmAction>;
   return <Dialog title={request.name} onDismiss={onDismiss} busy={busy}>
     <AdminDetails items={[
       { label: "Status", value: <AdminStatus status={request.status} /> },
@@ -234,40 +242,17 @@ function ConferenceInspector({ request, onDismiss, onDecided, onDeleted }: {
       { label: "Submission deadline", value: request.submissionDeadline },
       ...(request.reviewDeadline ? [{ label: "Review deadline", value: request.reviewDeadline }] : []),
       ...(request.registrationDeadline ? [{ label: "Registration deadline", value: request.registrationDeadline }] : []),
-      { label: "Research area", value: request.researchArea },
+      { label: "Research area", value: request.researchArea || "General" },
       { label: "Tracks", value: request.tracks.map(track => track.name).join(", ") },
     ]} />
     {error && <AdminNotice error>{error}</AdminNotice>}
-    {confirmDelete ? <section className="admin-confirm">
-      <h3>Delete this conference?</h3>
-      <p className="admin-muted">The conference, its tracks, reviewer assignments and generated report will be removed permanently. Conferences with linked submissions, sessions, attendees or sponsorship data cannot be deleted.</p>
-      <div className="admin-actions">
-        <AdminButton disabled={busy} onClick={() => { setConfirmDelete(false); setError(""); }}>Cancel</AdminButton>
-        <AdminButton disabled={busy} variant="danger" onClick={async () => {
-          setBusy(true);
-          setError("");
-          try {
-            await adminApi.deleteConference(request.conferenceId);
-            onDeleted();
-          } catch (error) {
-            setError(errorText(error, "Could not delete conference."));
-            setBusy(false);
-          }
-        }}>{busy ? "Deleting..." : "Delete conference"}</AdminButton>
-      </div>
-    </section> : request.status === "Pending Approval" && confirmReject ? <section className="admin-confirm">
-      <h3>Reject this conference?</h3>
-      <div className="admin-actions">
-        <AdminButton disabled={busy} onClick={() => setConfirmReject(false)}>Cancel</AdminButton>
-        <AdminButton disabled={busy} variant="danger" onClick={() => void decide("Rejected")}>{busy ? "Saving…" : "Reject conference"}</AdminButton>
-      </div>
-    </section> : <footer className="admin-dialog-actions" style={{ justifyContent: "space-between" }}>
+    <footer className="admin-dialog-actions">
       <AdminButton disabled={busy} variant="danger" onClick={() => { setConfirmDelete(true); setError(""); }}>Delete conference</AdminButton>
       {request.status === "Pending Approval" && <div className="admin-actions">
         <AdminButton disabled={busy} onClick={() => { setConfirmReject(true); setError(""); }}>Reject</AdminButton>
         <AdminButton disabled={busy} variant="primary" onClick={() => void decide("Approved")}>{busy ? "Saving..." : "Approve"}</AdminButton>
       </div>}
-    </footer>}
+    </footer>
   </Dialog>;
 }
 
