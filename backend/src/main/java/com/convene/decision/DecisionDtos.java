@@ -36,7 +36,17 @@ public final class DecisionDtos {
             int decisionChairId,
             LocalDate decisionDate,
             List<ConferenceCriterionResponse> criteria,
-            List<ReviewDetailResponse> reviews
+            List<ReviewDetailResponse> reviews,
+            List<PendingReviewerResponse> pendingReviewers
+    ) {
+    }
+
+    /** An assigned reviewer who has not submitted their review yet. */
+    public record PendingReviewerResponse(
+            int reviewerId,
+            String name,
+            String affiliation,
+            String email
     ) {
     }
 }

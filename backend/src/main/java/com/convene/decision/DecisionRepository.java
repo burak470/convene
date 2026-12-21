@@ -1,5 +1,6 @@
 package com.convene.decision;
 
+import com.convene.decision.DecisionDtos.PendingReviewerResponse;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -103,6 +104,25 @@ public class DecisionRepository {
 
         List<PaperSummaryRow> rows = jdbc.query(sql, (rs, rowNum) -> mapRow(rs), chairId, paperId);
         return rows.stream().findFirst();
+    }
+
+    /** Assigned reviewers of the paper who have not submitted a review yet. */
+    public List<PendingReviewerResponse> findPendingReviewers(int paperId) {
+        return jdbc.query("""
+                SELECT a.reviewer_id,
+                       CONCAT(u.first_name, ' ', u.last_name) AS name,
+                       u.affiliation,
+                       u.email
+                FROM `Assigned` a
+                         JOIN `User` u ON u.user_id = a.reviewer_id
+                WHERE a.paper_id = ?
+                  AND NOT EXISTS (SELECT 1
+                                  FROM `Review` rv
+                                  WHERE rv.paper_id = a.paper_id
+                                    AND rv.reviewer_id = a.reviewer_id)
+                ORDER BY u.last_name, u.first_name
+                """, (rs, n) -> new PendingReviewerResponse(rs.getInt("reviewer_id"), rs.getString("name"),
+                rs.getString("affiliation"), rs.getString("email")), paperId);
     }
 
     public int updatePaperDecision(int paperId, String status, int chairId, LocalDate decisionDate) {

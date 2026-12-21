@@ -5,6 +5,7 @@ import com.convene.assignment.dto.ChairPaperDto;
 import com.convene.assignment.dto.AssignmentStatsDto;
 import com.convene.assignment.dto.BiddingPaperDto;
 import com.convene.assignment.dto.BiddingSummaryDto;
+import com.convene.assignment.dto.CommitteeInvitationDto;
 import com.convene.assignment.dto.CommitteeMemberDto;
 import com.convene.assignment.dto.ConferenceRefDto;
 import com.convene.assignment.dto.ReviewerCandidateDto;
@@ -784,12 +785,68 @@ public class AssignmentRepository {
         jdbc.update("INSERT IGNORE INTO `Reviewer` (user_id) VALUES (:userId)", Map.of("userId", userId));
     }
 
-    public int insertServesOn(int chairId, int conferenceId, int reviewerId) {
+    /** Status of the user's PC invitation for the conference, if one was ever sent. */
+    public Optional<String> findInvitationStatus(int conferenceId, int reviewerId) {
+        return jdbc.queryForList("""
+                        SELECT status FROM `PC_Invitation`
+                        WHERE conference_id = :conferenceId AND reviewer_id = :reviewerId
+                        """, Map.of("conferenceId", conferenceId, "reviewerId", reviewerId), String.class)
+                .stream().findFirst();
+    }
+
+    /**
+     * Sends (or re-sends after a decline or removal) a PC invitation. The reviewer joins Serves_On only
+     * when they accept it (ConferenceService.respond).
+     */
+    public int upsertInvitation(int chairId, int conferenceId, int reviewerId) {
         return jdbc.update("""
-                        INSERT INTO `Serves_On` (reviewer_id, conference_id)
-                        SELECT :reviewerId, c.conference_id
+                        INSERT INTO `PC_Invitation` (conference_id, reviewer_id, status, invited_at, responded_at)
+                        SELECT c.conference_id, :reviewerId, 'Pending', NOW(), NULL
                         FROM `Conference` c
                         WHERE c.conference_id = :conferenceId
+                          AND c.chair_id = :chairId
+                        ON DUPLICATE KEY UPDATE status = 'Pending', invited_at = NOW(), responded_at = NULL
+                        """,
+                Map.of("chairId", chairId, "conferenceId", conferenceId, "reviewerId", reviewerId));
+    }
+
+    /** Invitations of the conference that are still open or were declined (accepted ones are in Serves_On). */
+    public List<CommitteeInvitationDto> findCommitteeInvitations(int chairId, int conferenceId) {
+        return jdbc.query("""
+                        SELECT i.reviewer_id, u.first_name, u.last_name, u.email, u.affiliation,
+                               i.status, i.invited_at, i.responded_at
+                        FROM `PC_Invitation` i
+                        JOIN `Conference` c ON c.conference_id = i.conference_id
+                        JOIN `User` u ON u.user_id = i.reviewer_id
+                        WHERE i.conference_id = :conferenceId
+                          AND c.chair_id = :chairId
+                          AND i.status IN ('Pending', 'Declined')
+                          AND NOT EXISTS (SELECT 1 FROM `Serves_On` so
+                                          WHERE so.conference_id = i.conference_id
+                                            AND so.reviewer_id = i.reviewer_id)
+                        ORDER BY i.status DESC, i.invited_at DESC, u.last_name
+                        """,
+                Map.of("chairId", chairId, "conferenceId", conferenceId),
+                (rs, n) -> new CommitteeInvitationDto(
+                        rs.getInt("reviewer_id"),
+                        rs.getString("first_name"),
+                        rs.getString("last_name"),
+                        rs.getString("email"),
+                        rs.getString("affiliation"),
+                        rs.getString("status"),
+                        rs.getObject("invited_at", java.time.LocalDateTime.class),
+                        rs.getObject("responded_at", java.time.LocalDateTime.class)));
+    }
+
+    /** Withdraws an invitation the reviewer has not answered yet. */
+    public int deletePendingInvitation(int chairId, int conferenceId, int reviewerId) {
+        return jdbc.update("""
+                        DELETE i
+                        FROM `PC_Invitation` i
+                        JOIN `Conference` c ON c.conference_id = i.conference_id
+                        WHERE i.conference_id = :conferenceId
+                          AND i.reviewer_id = :reviewerId
+                          AND i.status = 'Pending'
                           AND c.chair_id = :chairId
                         """,
                 Map.of("chairId", chairId, "conferenceId", conferenceId, "reviewerId", reviewerId));

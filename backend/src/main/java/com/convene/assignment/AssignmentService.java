@@ -5,6 +5,7 @@ import com.convene.assignment.dto.AssignmentStatsDto;
 import com.convene.assignment.dto.BidChoiceRequest;
 import com.convene.assignment.dto.BiddingOverviewDto;
 import com.convene.assignment.dto.BiddingSummaryDto;
+import com.convene.assignment.dto.CommitteeInvitationDto;
 import com.convene.assignment.dto.CommitteeMemberDto;
 import com.convene.assignment.dto.ConferenceRefDto;
 import com.convene.assignment.dto.ReviewerCandidateDto;
@@ -252,8 +253,12 @@ public class AssignmentService {
         return repo.findCommittee(chairId, conferenceId);
     }
 
+    /**
+     * Invites a registered user to the program committee. They do not join it yet: they accept or decline
+     * the invitation on their Invitations page, and only an accepted invitation adds them to Serves_On.
+     */
     @Transactional
-    public List<CommitteeMemberDto> addCommitteeMember(int chairId, int conferenceId, String email) {
+    public List<CommitteeInvitationDto> inviteCommitteeMember(int chairId, int conferenceId, String email) {
         requireChairOfConference(chairId, conferenceId);
 
         String cleanEmail = email.trim().toLowerCase();
@@ -265,10 +270,29 @@ public class AssignmentService {
             throw new AssignmentException(HttpStatus.CONFLICT,
                     cleanEmail + " already serves on this program committee.");
         }
+        if (repo.findInvitationStatus(conferenceId, userId).filter("Pending"::equals).isPresent()) {
+            throw new AssignmentException(HttpStatus.CONFLICT,
+                    cleanEmail + " already has a pending invitation to this program committee.");
+        }
 
         repo.ensureReviewer(userId);
-        repo.insertServesOn(chairId, conferenceId, userId);
-        return repo.findCommittee(chairId, conferenceId);
+        repo.upsertInvitation(chairId, conferenceId, userId);
+        return repo.findCommitteeInvitations(chairId, conferenceId);
+    }
+
+    public List<CommitteeInvitationDto> listCommitteeInvitations(int chairId, int conferenceId) {
+        requireChairOfConference(chairId, conferenceId);
+        return repo.findCommitteeInvitations(chairId, conferenceId);
+    }
+
+    @Transactional
+    public List<CommitteeInvitationDto> withdrawCommitteeInvitation(int chairId, int conferenceId, int reviewerId) {
+        requireChairOfConference(chairId, conferenceId);
+        if (repo.deletePendingInvitation(chairId, conferenceId, reviewerId) == 0) {
+            throw new AssignmentException(HttpStatus.NOT_FOUND,
+                    "There is no pending invitation for reviewer " + reviewerId + " in this conference.");
+        }
+        return repo.findCommitteeInvitations(chairId, conferenceId);
     }
 
     @Transactional

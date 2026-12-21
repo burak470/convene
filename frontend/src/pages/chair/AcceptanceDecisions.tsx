@@ -30,6 +30,8 @@ export interface PaperDecideItem {
   requiredReviews?: number;
   isChairAuthor?: boolean;
   criteria?: ConferenceCriterionDTO[];
+  /** Assigned reviewers who have not submitted their review yet. */
+  pendingReviewers?: { reviewerId: number; name: string; affiliation?: string | null; email?: string | null }[];
   reviews: {
     reviewer: string;
     inst: string;
@@ -1311,6 +1313,15 @@ export const Decide = ({
                     <strong className="text-amber-300">Waiting on reviews:</strong>{" "}
                     {selectedPaper.reviews.length} of {selectedStats.required} assigned reviews
                     completed. All assigned reviews are required before deciding.
+                    {(selectedPaper.pendingReviewers?.length ?? 0) > 0 && (
+                      <>
+                        {" "}Still waiting on{" "}
+                        <strong className="text-amber-300">
+                          {selectedPaper.pendingReviewers!.map((r) => r.name).join(", ")}
+                        </strong>
+                        .
+                      </>
+                    )}
                   </div>
                 )}
               </div>
@@ -1416,6 +1427,34 @@ export const Decide = ({
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {/* Assigned reviewers who have not submitted yet */}
+                {!selectedStats.isChairAuthor && (selectedPaper.pendingReviewers?.length ?? 0) > 0 && (
+                  <div className="space-y-2 pt-1">
+                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+                      Awaiting Review ({selectedPaper.pendingReviewers!.length})
+                    </h4>
+                    <div className="divide-y divide-line border border-amber-500/25 rounded-xl overflow-hidden bg-amber-500/5">
+                      {selectedPaper.pendingReviewers!.map((r) => (
+                        <div
+                          key={r.reviewerId}
+                          className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-sm font-semibold text-heading">{r.name}</div>
+                            <div className="text-xs text-muted truncate">
+                              {[r.affiliation, r.email].filter(Boolean).join(" · ") || "Program Committee"}
+                            </div>
+                          </div>
+                          <span className="inline-flex items-center gap-1.5 text-[11px] text-amber-300 shrink-0">
+                            <Clock className="w-3.5 h-3.5" />
+                            Review not submitted
+                          </span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>

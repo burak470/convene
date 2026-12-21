@@ -4,6 +4,7 @@ import type {
   AssignmentBoardDto,
   BidChoiceRequest,
   BiddingOverviewDto,
+  CommitteeInvitationDto,
   CommitteeMemberDto,
   ConferenceRefDto,
   ReviewerCandidateDto,
@@ -129,11 +130,28 @@ export const assignmentApi = {
     return data;
   },
 
-  async addCommitteeMember(conferenceId: number, email: string): Promise<CommitteeMemberDto[]> {
-    if (USE_MOCK) return assignmentMock.addCommitteeMember(conferenceId, email);
-    const { data } = await apiClient.post<CommitteeMemberDto[]>(
-      `/conferences/${conferenceId}/committee`,
+  // An invited user joins the committee only after accepting on their Invitations page.
+  async listCommitteeInvitations(conferenceId: number): Promise<CommitteeInvitationDto[]> {
+    if (USE_MOCK) return assignmentMock.listCommitteeInvitations(conferenceId);
+    const { data } = await apiClient.get<CommitteeInvitationDto[]>(
+      `/conferences/${conferenceId}/committee/invitations`,
+    );
+    return data;
+  },
+
+  async inviteCommitteeMember(conferenceId: number, email: string): Promise<CommitteeInvitationDto[]> {
+    if (USE_MOCK) return assignmentMock.inviteCommitteeMember(conferenceId, email);
+    const { data } = await apiClient.post<CommitteeInvitationDto[]>(
+      `/conferences/${conferenceId}/committee/invitations`,
       { email },
+    );
+    return data;
+  },
+
+  async withdrawCommitteeInvitation(conferenceId: number, reviewerId: number): Promise<CommitteeInvitationDto[]> {
+    if (USE_MOCK) return assignmentMock.withdrawCommitteeInvitation(conferenceId, reviewerId);
+    const { data } = await apiClient.delete<CommitteeInvitationDto[]>(
+      `/conferences/${conferenceId}/committee/invitations/${reviewerId}`,
     );
     return data;
   },

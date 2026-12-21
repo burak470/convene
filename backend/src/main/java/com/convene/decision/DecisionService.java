@@ -82,7 +82,9 @@ public class DecisionService {
                 row.decisionChairId(),
                 row.decisionDate(),
                 criteria,
-                hidden ? List.of() : reviews
+                hidden ? List.of() : reviews,
+                // who still owes a review; hidden from a chair-author like the reviews themselves
+                hidden ? List.of() : decisionRepository.findPendingReviewers(row.paperId())
         );
     }
 }

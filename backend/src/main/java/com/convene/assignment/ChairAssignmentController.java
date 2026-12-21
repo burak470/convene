@@ -3,6 +3,7 @@ package com.convene.assignment;
 import com.convene.assignment.dto.AddCommitteeMemberRequest;
 import com.convene.assignment.dto.AssignReviewerRequest;
 import com.convene.assignment.dto.AssignmentBoardDto;
+import com.convene.assignment.dto.CommitteeInvitationDto;
 import com.convene.assignment.dto.CommitteeMemberDto;
 import com.convene.assignment.dto.ConferenceRefDto;
 import com.convene.assignment.dto.ReviewerCandidateDto;
@@ -90,13 +91,27 @@ public class ChairAssignmentController {
         return service.listCommittee(currentUserId(), conferenceId);
     }
 
-    @PostMapping("/conferences/{conferenceId}/committee")
+    /** Sends a PC invitation; the user joins the committee only after accepting it. */
+    @PostMapping("/conferences/{conferenceId}/committee/invitations")
     @ResponseStatus(HttpStatus.CREATED)
-    public List<CommitteeMemberDto> addCommitteeMember(
+    public List<CommitteeInvitationDto> inviteCommitteeMember(
             @PathVariable int conferenceId,
             @Valid @RequestBody AddCommitteeMemberRequest request
     ) {
-        return service.addCommitteeMember(currentUserId(), conferenceId, request.email());
+        return service.inviteCommitteeMember(currentUserId(), conferenceId, request.email());
+    }
+
+    @GetMapping("/conferences/{conferenceId}/committee/invitations")
+    public List<CommitteeInvitationDto> listCommitteeInvitations(@PathVariable int conferenceId) {
+        return service.listCommitteeInvitations(currentUserId(), conferenceId);
+    }
+
+    @DeleteMapping("/conferences/{conferenceId}/committee/invitations/{reviewerId}")
+    public List<CommitteeInvitationDto> withdrawCommitteeInvitation(
+            @PathVariable int conferenceId,
+            @PathVariable int reviewerId
+    ) {
+        return service.withdrawCommitteeInvitation(currentUserId(), conferenceId, reviewerId);
     }
 
     @DeleteMapping("/conferences/{conferenceId}/committee/{reviewerId}")

@@ -48,6 +48,7 @@ interface BackendPaperDecisionDTO {
   scoreDisagreement: number | null;
   criteria?: ConferenceCriterionDTO[];
   reviews: BackendReviewDetailDTO[];
+  pendingReviewers?: { reviewerId: number; name: string; affiliation?: string | null; email?: string | null }[];
 }
 
 function unpackReviewComments(comments?: string | null) {
@@ -82,6 +83,7 @@ function mapBackendPaperToDecideItem(dto: BackendPaperDecisionDTO): PaperDecideI
     requiredReviews: dto.assignedReviewerCount || 0,
     isChairAuthor: dto.isChairAuthor,
     criteria: dto.criteria || [],
+    pendingReviewers: dto.pendingReviewers || [],
     reviews: (dto.reviews || []).map((r) => {
       const parsed = unpackReviewComments(r.comments);
       return {

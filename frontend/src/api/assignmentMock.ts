@@ -10,6 +10,7 @@ import type {
   BidChoice,
   BidChoiceRequest,
   BiddingOverviewDto,
+  CommitteeInvitationDto,
   CommitteeMemberDto,
   ConferenceRefDto,
   ConflictType,
@@ -123,6 +124,8 @@ const servesOn = new Set([
 ]);
 
 const key = (a: number, b: number) => `${a}:${b}`;
+// Pending PC invitations, "reviewerId:conferenceId" -> invited at (ISO)
+const invitations = new Map<string, string>();
 
 // Bids as "reviewerId:paperId" -> preference
 const bids = new Map<string, number>([
@@ -473,15 +476,39 @@ export const assignmentMock = {
       .sort((a, b) => a.lastName.localeCompare(b.lastName));
   },
 
-  async addCommitteeMember(conferenceId: number, email: string): Promise<CommitteeMemberDto[]> {
+  async listCommitteeInvitations(conferenceId: number): Promise<CommitteeInvitationDto[]> {
+    requireChair(conferenceId);
+    return [...invitations.entries()]
+      .filter(([k]) => Number(k.split(":")[1]) === conferenceId)
+      .map(([k, inv]) => {
+        const user = users.find((x) => x.id === Number(k.split(":")[0]))!;
+        return {
+          reviewerId: user.id, firstName: user.first, lastName: user.last, email: user.email,
+          affiliation: user.affiliation, status: "Pending" as const, invitedAt: inv, respondedAt: null,
+        };
+      });
+  },
+
+  async inviteCommitteeMember(conferenceId: number, email: string): Promise<CommitteeInvitationDto[]> {
     requireChair(conferenceId);
     const clean = email.trim().toLowerCase();
     const user = users.find((x) => x.email === clean);
     if (!user) fail(`No registered Convene user with e-mail ${clean}.`);
     if (servesOn.has(key(user!.id, conferenceId))) fail(`${clean} already serves on this program committee.`);
+    if (invitations.has(key(user!.id, conferenceId))) {
+      fail(`${clean} already has a pending invitation to this program committee.`);
+    }
     reviewers.add(user!.id);
-    servesOn.add(key(user!.id, conferenceId));
-    return this.listCommittee(conferenceId);
+    invitations.set(key(user!.id, conferenceId), new Date().toISOString());
+    return this.listCommitteeInvitations(conferenceId);
+  },
+
+  async withdrawCommitteeInvitation(conferenceId: number, reviewerId: number): Promise<CommitteeInvitationDto[]> {
+    requireChair(conferenceId);
+    if (!invitations.delete(key(reviewerId, conferenceId))) {
+      fail(`There is no pending invitation for reviewer ${reviewerId} in this conference.`);
+    }
+    return this.listCommitteeInvitations(conferenceId);
   },
 
   async removeCommitteeMember(conferenceId: number, reviewerId: number): Promise<CommitteeMemberDto[]> {

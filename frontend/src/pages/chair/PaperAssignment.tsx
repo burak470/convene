@@ -3,6 +3,7 @@ import { Btn, Tag, Card, Stat, Bar } from "@/components/ui";
 import { assignmentApi, resolveConference } from "@/api/assignmentApi";
 import type {
   AssignmentBoardDto,
+  CommitteeInvitationDto,
   CommitteeMemberDto,
   ReviewerCandidateDto,
 } from "@/types/assignment";
@@ -35,6 +36,7 @@ const AssignPage = ({ conference }: { conference: string }) => {
   // Candidates are stored with the paper they belong to, so a stale list is never shown
   const [candidateState, setCandidateState] = useState<{ paperId: number; list: ReviewerCandidateDto[] } | null>(null);
   const [committee, setCommittee] = useState<CommitteeMemberDto[]>([]);
+  const [invitations, setInvitations] = useState<CommitteeInvitationDto[]>([]);
   const [selectedPaperId, setSelectedPaperId] = useState<number | null>(null);
   const [filterTrackId, setFilterTrackId] = useState<number | null>(null);
   const [showCommittee, setShowCommittee] = useState(false);
@@ -64,14 +66,16 @@ const AssignPage = ({ conference }: { conference: string }) => {
       .then(async (list) => {
         const conf = resolveConference(conference, list);
         if (!conf) throw new Error(`You are not the chair of ${conference}.`);
-        const [data, members] = await Promise.all([
+        const [data, members, invites] = await Promise.all([
           assignmentApi.getAssignmentBoard(conf.conferenceId),
           assignmentApi.listCommittee(conf.conferenceId),
+          assignmentApi.listCommitteeInvitations(conf.conferenceId),
         ]);
         if (cancelled) return;
         setConferenceId(conf.conferenceId);
         setBoard(data);
         setCommittee(members);
+        setInvitations(invites);
         setSelectedPaperId(data.papers[0]?.paperId ?? null);
       })
       .catch((err: Error) => {
@@ -154,17 +158,29 @@ const AssignPage = ({ conference }: { conference: string }) => {
     }
   };
 
-  const handleAddMember = async () => {
+  const handleInviteMember = async () => {
     if (conferenceId === null || !newMemberEmail.trim()) return;
+    const email = newMemberEmail.trim();
     try {
-      setCommittee(await assignmentApi.addCommitteeMember(conferenceId, newMemberEmail.trim()));
+      setInvitations(await assignmentApi.inviteCommitteeMember(conferenceId, email));
       setNewMemberEmail("");
-      showToast("ok", `${newMemberEmail.trim()} joined the program committee.`);
-      if (selectedPaperId !== null) setCandidates(await assignmentApi.listCandidates(selectedPaperId));
+      showToast("ok", `Invitation sent to ${email}. They join the committee once they accept it.`);
     } catch (err) {
       showToast("error", (err as Error).message);
     }
   };
+
+  const handleWithdrawInvitation = async (inv: CommitteeInvitationDto) => {
+    if (conferenceId === null) return;
+    try {
+      setInvitations(await assignmentApi.withdrawCommitteeInvitation(conferenceId, inv.reviewerId));
+      showToast("ok", `Invitation to ${inv.firstName} ${inv.lastName} withdrawn.`);
+    } catch (err) {
+      showToast("error", (err as Error).message);
+    }
+  };
+
+  const pendingInvites = invitations.filter((i) => i.status === "Pending");
 
   const handleRemoveMember = async (member: CommitteeMemberDto) => {
     if (conferenceId === null) return;
@@ -233,7 +249,7 @@ const AssignPage = ({ conference }: { conference: string }) => {
 
       {/* Program Committee (Serves_On) */}
       <Card
-        title={`Program Committee · ${committee.length} Members`}
+        title={`Program Committee · ${committee.length} Members${pendingInvites.length ? ` · ${pendingInvites.length} Invited` : ""}`}
         action={
           <Btn onClick={() => setShowCommittee((v) => !v)}>{showCommittee ? "Hide" : "Manage"}</Btn>
         }
@@ -245,9 +261,14 @@ const AssignPage = ({ conference }: { conference: string }) => {
                 {displayName(m)} · {m.assignedCount}/{m.workloadCap}
               </Tag>
             ))}
+            {pendingInvites.map((i) => (
+              <Tag key={`inv-${i.reviewerId}`}>
+                {i.firstName} {i.lastName} · invited
+              </Tag>
+            ))}
             {committee.length === 0 && (
               <span className="text-xs text-[#e35d5b] italic">
-                No reviewers on the committee yet. Add members to open bidding.
+                No reviewers on the committee yet. Invite members to open bidding.
               </span>
             )}
           </div>
@@ -257,7 +278,7 @@ const AssignPage = ({ conference }: { conference: string }) => {
               className="flex flex-col sm:flex-row gap-2"
               onSubmit={(ev) => {
                 ev.preventDefault();
-                void handleAddMember();
+                void handleInviteMember();
               }}
             >
               <input
@@ -271,9 +292,60 @@ const AssignPage = ({ conference }: { conference: string }) => {
                 type="submit"
                 className="px-4 py-2 text-sm rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90 cursor-pointer"
               >
-                + Add to Committee
+                + Send Invitation
               </button>
             </form>
+            <p className="text-xs text-[#86868b] -mt-2">
+              The user gets an invitation on their Invitations page and joins the committee only after accepting it.
+            </p>
+            {invitations.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#86868b]">
+                  Invitations
+                </div>
+                <div className="divide-y divide-white/10 rounded-xl border border-white/10">
+                  {invitations.map((i) => (
+                    <div key={i.reviewerId} className="px-3 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+                      <div className="min-w-0">
+                        <div className="text-sm text-[#f2e7d5]">
+                          {i.firstName} {i.lastName}{" "}
+                          <span className="text-xs text-[#86868b]">· {i.affiliation ?? "—"}</span>
+                        </div>
+                        <div className="text-xs text-[#86868b] truncate">
+                          {i.email} · invited {i.invitedAt.slice(0, 10)}
+                          {i.respondedAt ? ` · answered ${i.respondedAt.slice(0, 10)}` : ""}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs shrink-0">
+                        <span className={i.status === "Pending" ? "text-amber-300" : "text-rose-300"}>
+                          {i.status === "Pending" ? "Awaiting response" : "Declined"}
+                        </span>
+                        {i.status === "Pending" ? (
+                          <button
+                            type="button"
+                            onClick={() => void handleWithdrawInvitation(i)}
+                            className="px-2.5 py-1 rounded-lg border border-white/10 text-[#86868b] hover:border-rose-500/50 hover:text-rose-200 cursor-pointer"
+                          >
+                            Withdraw
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewMemberEmail(i.email);
+                            }}
+                            className="px-2.5 py-1 rounded-lg border border-white/10 text-[#86868b] hover:border-[#fcd386] hover:text-[#f2e7d5] cursor-pointer"
+                            title="Put the e-mail in the form to invite them again"
+                          >
+                            Invite again
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="divide-y divide-white/10">
               {committee.map((m) => (
                 <div key={m.reviewerId} className="py-2.5 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">

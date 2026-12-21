@@ -129,6 +129,18 @@ export interface CommitteeMemberDto {
   bidCount: number;
 }
 
+/** A PC invitation that is still pending or was declined; accepted ones become committee members. */
+export interface CommitteeInvitationDto {
+  reviewerId: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  affiliation: string | null;
+  status: "Pending" | "Declined";
+  invitedAt: string;
+  respondedAt: string | null;
+}
+
 // --- Chair conflict of interest: papers written by their own conference chair (admin side) ---
 
 export type ChairPaperDecision = "Accepted" | "Rejected" | "Under Review";
