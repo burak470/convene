@@ -36,6 +36,7 @@ services:
         if [ "$$ready" = 0 ]; then
           mysql -h mysql -u root convene_db < /migrations/10_conference_settings.sql
         fi
+        mysql -h mysql -u root convene_db < /migrations/13_assignment_workload.sql
 
   backend:
     image: maven:3.9-eclipse-temurin-25

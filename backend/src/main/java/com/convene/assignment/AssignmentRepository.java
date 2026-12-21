@@ -32,8 +32,25 @@ import java.util.Optional;
 @Repository
 public class AssignmentRepository {
 
-    /** Maximum number of papers per reviewer; the same limit is hard-coded in trigger check_assignment and view ReviewerSuggestions. */
-    public static final int WORKLOAD_CAP = 5;
+    /*
+     * Workload limits come from Conference.max_papers_per_reviewer and are counted per conference,
+     * the same way trigger check_assignment and view ReviewerSuggestions count them.
+     */
+
+    /**
+     * Joined as "cl": per reviewer and conference, the assigned papers and those with a submitted review.
+     * Join on cl.reviewer_id and cl.conference_id with a LEFT JOIN and wrap the counts in COALESCE.
+     */
+    private static final String CONFERENCE_LOAD = """
+            (SELECT a.reviewer_id, t.conference_id,
+                    COUNT(*) AS assigned_count,
+                    SUM(EXISTS (SELECT 1 FROM `Review` rv
+                                WHERE rv.paper_id = a.paper_id
+                                  AND rv.reviewer_id = a.reviewer_id)) AS completed_count
+             FROM `Assigned` a
+             JOIN `Paper` p ON p.paper_id = a.paper_id
+             JOIN `Track` t ON t.track_id = p.track_id
+             GROUP BY a.reviewer_id, t.conference_id) cl""";
 
     /** A paper counts as fully assigned with this many reviewers (design report 4.1.9). */
     public static final int REQUIRED_REVIEWERS = 3;
@@ -152,10 +169,15 @@ public class AssignmentRepository {
     // ---------------------------------------------------------------------
 
     public Optional<ReviewerWorkloadDto> findWorkload(int reviewerId) {
-        // Design report 4.1.4.2, statement 1
+        // Design report 4.1.4.2, statement 1. Counts cover every conference, so the cap is the sum
+        // of the per-conference limits of the committees the reviewer serves on.
         String sql = """
                 SELECT wl.reviewer_id, wl.first_name, wl.last_name,
-                       wl.assigned_count, wl.completed_count, wl.pending_count
+                       wl.assigned_count, wl.completed_count, wl.pending_count,
+                       (SELECT COALESCE(SUM(c.max_papers_per_reviewer), 0)
+                        FROM `Serves_On` so
+                        JOIN `Conference` c ON c.conference_id = so.conference_id
+                        WHERE so.reviewer_id = wl.reviewer_id) AS workload_cap
                 FROM ReviewerWorkload wl
                 WHERE wl.reviewer_id = :reviewerId
                 """;
@@ -166,7 +188,7 @@ public class AssignmentRepository {
                 rs.getInt("assigned_count"),
                 rs.getInt("completed_count"),
                 rs.getInt("pending_count"),
-                WORKLOAD_CAP
+                rs.getInt("workload_cap")
         )).stream().findFirst();
     }
 
@@ -177,7 +199,8 @@ public class AssignmentRepository {
     public Optional<BiddingSummaryDto> findBiddingSummary(int reviewerId, int conferenceId) {
         // Statement 1: header with conference, workload cap and bidding counters
         String sql = """
-                SELECT c.name AS conference_name, wl.assigned_count,
+                SELECT c.name AS conference_name, c.max_papers_per_reviewer AS workload_cap,
+                       COALESCE(cl.assigned_count, 0) AS assigned_count,
                        COUNT(CASE WHEN b.preference = 2 THEN 1 END) AS eager_count,
                        COUNT(CASE WHEN b.preference = 1 THEN 1 END) AS willing_count,
                        COUNT(CASE WHEN b.preference = 0 THEN 1 END) AS not_willing_count,
@@ -189,21 +212,21 @@ public class AssignmentRepository {
                           AND t2.conference_id = so.conference_id) AS conflict_count
                 FROM `Serves_On` so
                 JOIN `Conference` c ON c.conference_id = so.conference_id
-                JOIN ReviewerWorkload wl ON wl.reviewer_id = so.reviewer_id
+                LEFT JOIN %s ON cl.reviewer_id = so.reviewer_id AND cl.conference_id = so.conference_id
                 LEFT JOIN (`Bids` b
                     JOIN `Paper` p ON p.paper_id = b.paper_id
                     JOIN `Track` t ON t.track_id = p.track_id)
                     ON b.reviewer_id = so.reviewer_id AND t.conference_id = so.conference_id
                 WHERE so.reviewer_id = :reviewerId
                   AND so.conference_id = :conferenceId
-                GROUP BY so.reviewer_id, so.conference_id, c.name, wl.assigned_count
-                """;
+                GROUP BY so.reviewer_id, so.conference_id, c.name, c.max_papers_per_reviewer, cl.assigned_count
+                """.formatted(CONFERENCE_LOAD);
         return jdbc.query(sql, Map.of("reviewerId", reviewerId, "conferenceId", conferenceId),
                 (rs, rowNum) -> new BiddingSummaryDto(
                         conferenceId,
                         rs.getString("conference_name"),
                         rs.getInt("assigned_count"),
-                        WORKLOAD_CAP,
+                        rs.getInt("workload_cap"),
                         rs.getInt("eager_count"),
                         rs.getInt("willing_count"),
                         rs.getInt("not_willing_count"),
@@ -429,7 +452,8 @@ public class AssignmentRepository {
                         FROM `ReviewerExpertise` re
                         WHERE re.reviewer_id = so.reviewer_id) AS expertise,
                        b.preference,
-                       wl.assigned_count,
+                       COALESCE(cl.assigned_count, 0) AS assigned_count,
+                       c.max_papers_per_reviewer AS workload_cap,
                        (a.reviewer_id IS NOT NULL) AS is_assigned,
                        EXISTS (SELECT 1 FROM `Review` rv
                                WHERE rv.paper_id = p.paper_id
@@ -446,7 +470,7 @@ public class AssignmentRepository {
                 JOIN `Conference` c ON c.conference_id = t.conference_id
                 JOIN `Serves_On` so ON so.conference_id = t.conference_id
                 JOIN `User` u ON u.user_id = so.reviewer_id
-                JOIN ReviewerWorkload wl ON wl.reviewer_id = so.reviewer_id
+                LEFT JOIN %s ON cl.reviewer_id = so.reviewer_id AND cl.conference_id = so.conference_id
                 LEFT JOIN `Bids` b ON b.paper_id = p.paper_id AND b.reviewer_id = so.reviewer_id
                 LEFT JOIN `Assigned` a ON a.paper_id = p.paper_id AND a.reviewer_id = so.reviewer_id
                 LEFT JOIN ReviewerSuggestions rs ON rs.paper_id = p.paper_id AND rs.reviewer_id = so.reviewer_id
@@ -456,9 +480,9 @@ public class AssignmentRepository {
                          (conflict_type IS NOT NULL),
                          COALESCE(rs.priority, 3),
                          COALESCE(b.preference, -1) DESC,
-                         wl.assigned_count,
+                         assigned_count,
                          u.last_name
-                """;
+                """.formatted(CONFERENCE_LOAD);
         return jdbc.query(sql, Map.of("chairId", chairId, "paperId", paperId), (rs, rowNum) -> {
             Integer preference = nullableInt(rs, "preference");
             Integer priority = nullableInt(rs, "suggestion_priority");
@@ -471,7 +495,7 @@ public class AssignmentRepository {
                     rs.getString("expertise"),
                     bidLevel(preference),
                     rs.getInt("assigned_count"),
-                    WORKLOAD_CAP,
+                    rs.getInt("workload_cap"),
                     rs.getBoolean("is_assigned"),
                     rs.getBoolean("review_submitted"),
                     rs.getString("conflict_type"),
@@ -488,7 +512,8 @@ public class AssignmentRepository {
         String sql = """
                 SELECT rs.paper_id, rs.paper_title, rs.conference_id, rs.reviewer_id,
                        rs.first_name, rs.last_name, u.affiliation,
-                       rs.preference, rs.bid_level, rs.priority, rs.current_load
+                       rs.preference, rs.bid_level, rs.priority, rs.current_load,
+                       c.max_papers_per_reviewer AS workload_cap
                 FROM ReviewerSuggestions rs
                 JOIN `User` u ON u.user_id = rs.reviewer_id
                 JOIN `Conference` c ON c.conference_id = rs.conference_id
@@ -513,7 +538,7 @@ public class AssignmentRepository {
                 rs.getString("bid_level"),
                 rs.getInt("priority"),
                 rs.getInt("current_load"),
-                WORKLOAD_CAP
+                rs.getInt("workload_cap")
         ));
     }
 
@@ -554,10 +579,26 @@ public class AssignmentRepository {
                 Map.of("reviewerId", reviewerId, "paperId", paperId), String.class).stream().findFirst();
     }
 
-    public int countAssignments(int reviewerId) {
-        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM `Assigned` WHERE reviewer_id = :reviewerId",
-                Map.of("reviewerId", reviewerId), Integer.class);
-        return count == null ? 0 : count;
+    /**
+     * The reviewer's load in the conference of the paper, next to that conference's limit,
+     * exactly as trigger check_assignment counts it. Index 0: assigned papers, index 1: limit.
+     */
+    public int[] findConferenceLoadForPaper(int reviewerId, int paperId) {
+        return jdbc.queryForObject("""
+                        SELECT (SELECT COUNT(*)
+                                FROM `Assigned` a
+                                JOIN `Paper` other_p ON other_p.paper_id = a.paper_id
+                                JOIN `Track` other_t ON other_t.track_id = other_p.track_id
+                                WHERE a.reviewer_id = :reviewerId
+                                  AND other_t.conference_id = c.conference_id) AS assigned_count,
+                               c.max_papers_per_reviewer AS workload_cap
+                        FROM `Paper` p
+                        JOIN `Track` t ON t.track_id = p.track_id
+                        JOIN `Conference` c ON c.conference_id = t.conference_id
+                        WHERE p.paper_id = :paperId
+                        """,
+                Map.of("reviewerId", reviewerId, "paperId", paperId),
+                (rs, rowNum) -> new int[]{rs.getInt("assigned_count"), rs.getInt("workload_cap")});
     }
 
     public boolean hasReview(int paperId, int reviewerId) {
@@ -596,7 +637,10 @@ public class AssignmentRepository {
                        (SELECT GROUP_CONCAT(re.expertise ORDER BY re.expertise SEPARATOR ', ')
                         FROM `ReviewerExpertise` re
                         WHERE re.reviewer_id = so.reviewer_id) AS expertise,
-                       wl.assigned_count, wl.completed_count, wl.pending_count,
+                       COALESCE(cl.assigned_count, 0) AS assigned_count,
+                       COALESCE(cl.completed_count, 0) AS completed_count,
+                       COALESCE(cl.assigned_count, 0) - COALESCE(cl.completed_count, 0) AS pending_count,
+                       c.max_papers_per_reviewer AS workload_cap,
                        (SELECT COUNT(*)
                         FROM `Bids` b
                         JOIN `Paper` p ON p.paper_id = b.paper_id
@@ -606,11 +650,11 @@ public class AssignmentRepository {
                 FROM `Serves_On` so
                 JOIN `Conference` c ON c.conference_id = so.conference_id
                 JOIN `User` u ON u.user_id = so.reviewer_id
-                JOIN ReviewerWorkload wl ON wl.reviewer_id = so.reviewer_id
+                LEFT JOIN %s ON cl.reviewer_id = so.reviewer_id AND cl.conference_id = so.conference_id
                 WHERE so.conference_id = :conferenceId
                   AND c.chair_id = :chairId
                 ORDER BY u.last_name, u.first_name
-                """;
+                """.formatted(CONFERENCE_LOAD);
         return jdbc.query(sql, Map.of("chairId", chairId, "conferenceId", conferenceId),
                 (rs, rowNum) -> new CommitteeMemberDto(
                         rs.getInt("reviewer_id"),
@@ -623,7 +667,7 @@ public class AssignmentRepository {
                         rs.getInt("assigned_count"),
                         rs.getInt("completed_count"),
                         rs.getInt("pending_count"),
-                        WORKLOAD_CAP,
+                        rs.getInt("workload_cap"),
                         rs.getInt("bid_count")
                 ));
     }

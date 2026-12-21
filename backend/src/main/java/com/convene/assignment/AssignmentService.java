@@ -197,9 +197,13 @@ public class AssignmentService {
             // check_assignment nulls reviewer_id on a conflict of interest or a full workload
             String why = repo.findConflictReason(reviewerId, paperId)
                     .map(reason -> "conflict of interest (" + reason + ")")
-                    .orElseGet(() -> repo.countAssignments(reviewerId) >= AssignmentRepository.WORKLOAD_CAP
-                            ? "the reviewer already has " + AssignmentRepository.WORKLOAD_CAP + " assigned papers"
-                            : "database constraint violation");
+                    .orElseGet(() -> {
+                        int[] load = repo.findConferenceLoadForPaper(reviewerId, paperId);
+                        return load[0] >= load[1]
+                                ? "the reviewer already has " + load[0] + " assigned papers in this conference (limit "
+                                        + load[1] + ")"
+                                : "database constraint violation";
+                    });
             throw new AssignmentException(HttpStatus.CONFLICT,
                     "Assignment rejected by trigger check_assignment: " + why + ".");
         }
