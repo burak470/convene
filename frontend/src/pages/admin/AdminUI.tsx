@@ -69,8 +69,8 @@ export function AdminDetails({ items }: { items: { label: string; value: ReactNo
   </div>)}</dl>;
 }
 
-export function AdminStatus({ status }: { status: "Pending Approval" | "Approved" | "Rejected" }) {
-  return <span className="admin-status" data-status={status}><span aria-hidden="true" />{status === "Pending Approval" ? "Pending" : status}</span>;
+export function AdminStatus({ status }: { status: "Pending Approval" | "Pending" | "Approved" | "Rejected" }) {
+  return <span className="admin-status" data-status={status === "Pending" ? "Pending Approval" : status}><span aria-hidden="true" />{status === "Pending Approval" ? "Pending" : status}</span>;
 }
 
 export function DirectoryToolbar({ search, onSearch, label, children, action, onCreate, disabled }: {

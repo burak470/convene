@@ -34,7 +34,7 @@ export const AppRoutes = () => {
   const {
     authed,
     isSponsor,
-    sponsorCompany,
+    sponsorId,
     activeRole,
     loginMode,
     users,
@@ -62,7 +62,6 @@ export const AppRoutes = () => {
     setSponsorshipPackages,
     sponsorshipApplications,
     setSponsorshipApplications,
-    addSponsorshipApplication,
   } = useConference();
 
   const homePath = !authed
@@ -229,9 +228,7 @@ export const AppRoutes = () => {
                   onTabChange={(nextTab) =>
                     navigate(nextTab === "apply" ? "/sponsor/apply" : "/sponsor/my-sponsorships")
                   }
-                  companyName={sponsorCompany}
-                  sharedApplications={sponsorshipApplications}
-                  onAddApplication={addSponsorshipApplication}
+                  key={sponsorId}
                 />
               }
             />
@@ -243,9 +240,7 @@ export const AppRoutes = () => {
                   onTabChange={(nextTab) =>
                     navigate(nextTab === "apply" ? "/sponsor/apply" : "/sponsor/my-sponsorships")
                   }
-                  companyName={sponsorCompany}
-                  sharedApplications={sponsorshipApplications}
-                  onAddApplication={addSponsorshipApplication}
+                  key={sponsorId}
                 />
               }
             />

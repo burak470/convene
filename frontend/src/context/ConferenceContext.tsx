@@ -100,7 +100,7 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
   }, [currentUser]);
 
   useEffect(() => {
-    if (USE_MOCK || (!activeChairId && !isSponsor)) return;
+    if (USE_MOCK || isSponsor || !activeChairId) return;
     let live = true;
     const failed = () => { if (live) setError("Some conference data is unavailable."); };
     if (activeChairId) {

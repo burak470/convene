@@ -8,6 +8,7 @@ async function list(scope: string): Promise<ConferenceSummaryDTO[]> {
 }
 
 export const conferenceApi = {
+  listSponsorable: () => list("sponsorable"),
   listChairConferences: () => list("chair"),
   listReviewerConferences: () => list("reviewer"),
   listOpenConferences: () => list("open"),

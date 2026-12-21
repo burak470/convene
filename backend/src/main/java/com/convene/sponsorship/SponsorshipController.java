@@ -8,8 +8,10 @@ import com.convene.sponsorship.dto.SponsorPortfolioResponse;
 import com.convene.sponsorship.dto.SponsorshipDecisionRequest;
 import com.convene.sponsorship.dto.SponsorshipOverviewDto;
 import com.convene.sponsorship.dto.TrackOptionDto;
+import com.convene.auth.AccessControl;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,8 +30,10 @@ import java.util.List;
 public class SponsorshipController {
 
     private final SponsorshipService service;
+    private final AccessControl access;
 
-    public SponsorshipController(SponsorshipService service) {
+    public SponsorshipController(SponsorshipService service, AccessControl access) {
+        this.access = access;
         this.service = service;
     }
 
@@ -73,20 +77,29 @@ public class SponsorshipController {
         return service.listApplicationsForChair(conferenceId, chairId);
     }
 
+    @PostMapping("/conferences/{conferenceId}/offers")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SponsorshipOverviewDto offer(@PathVariable int conferenceId,
+            @Valid @RequestBody GeneralOffer offer) {
+        return service.submitGeneralOffer(access.requireSponsor(), conferenceId, offer);
+    }
+
+    @DeleteMapping("/mine/{sponsorshipId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void withdraw(@PathVariable int sponsorshipId) {
+        service.withdraw(access.requireSponsor(), sponsorshipId);
+    }
+
     @GetMapping("/mine")
-    public SponsorPortfolioResponse getMySponsorships(
-            @RequestHeader(value = "X-Sponsor-Id", defaultValue = "2") int sponsorId
-    ) {
-        return service.getSponsorPortfolio(sponsorId);
+    public SponsorPortfolioResponse getMySponsorships() {
+        return service.getSponsorPortfolio(access.requireSponsor());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public SponsorshipOverviewDto submitApplication(
-            @Valid @RequestBody CreateSponsorshipRequest request,
-            @RequestHeader(value = "X-Sponsor-Id", defaultValue = "2") int sponsorId
-    ) {
-        return service.submitApplication(sponsorId, request);
+            @Valid @RequestBody CreateSponsorshipRequest request) {
+        return service.submitApplication(access.requireSponsor(), request);
     }
 
     @GetMapping("/{sponsorshipId}/track-options")

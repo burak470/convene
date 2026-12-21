@@ -7,6 +7,7 @@ import com.convene.sponsorship.dto.SponsorPortfolioSummaryDto;
 import com.convene.sponsorship.dto.SponsorProfileDto;
 import com.convene.sponsorship.dto.SponsorshipOverviewDto;
 import com.convene.sponsorship.dto.TrackOptionDto;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -155,6 +156,7 @@ public class SponsorshipRepository {
                        has_naming_rights, benefits, approved_sponsors, spots_remaining
                 FROM PackageCatalog
                 WHERE end_date >= CURDATE()
+                  AND conference_id IN (SELECT conference_id FROM Conference WHERE approval_status = 'Approved')
                   AND (:conferenceId IS NULL OR conference_id = :conferenceId)
                 ORDER BY conference_name, package_cost DESC
                 """;
@@ -261,6 +263,64 @@ public class SponsorshipRepository {
                         rs.getString("name"),
                         rs.getBoolean("naming_taken")
                 ));
+    }
+
+    // Serialize the first general offer per conference. Browsing never writes packages.
+    public int generalPackage(int conferenceId) {
+        var params = Map.of("id", conferenceId);
+        if (jdbc.queryForList("""
+                SELECT conference_id FROM Conference WHERE conference_id = :id
+                AND approval_status = 'Approved' AND end_date >= CURDATE() FOR UPDATE
+                """, params, Integer.class).isEmpty()) {
+            throw new SponsorshipException(HttpStatus.CONFLICT, "Conference no longer available.");
+        }
+        var packages = jdbc.queryForList("""
+                SELECT package_id FROM Sponsorship_Package WHERE conference_id = :id FOR UPDATE
+                """, params, Integer.class);
+        if (!packages.isEmpty()) {
+            var general = jdbc.queryForList("""
+                    SELECT package_id FROM Sponsorship_Package WHERE conference_id = :id
+                    AND package_type = 'General' AND package_cost = 0 FOR UPDATE
+                    """, params, Integer.class);
+            if (!general.isEmpty()) return general.getFirst();
+            throw new SponsorshipException(HttpStatus.CONFLICT, "Packages are now available. Refresh and select a package.");
+        }
+        KeyHolder keys = new GeneratedKeyHolder();
+        jdbc.update("""
+                INSERT INTO Sponsorship_Package (conference_id, package_type, package_cost)
+                VALUES (:id, 'General', 0)
+                """, new MapSqlParameterSource(params), keys);
+        return java.util.Objects.requireNonNull(keys.getKey()).intValue();
+    }
+
+    public void lockSponsor(int sponsorId) {
+        // Serialize submissions from the same sponsor, even when no application exists yet.
+        jdbc.queryForObject("SELECT sponsor_id FROM Sponsor WHERE sponsor_id = :id FOR UPDATE",
+                Map.of("id", sponsorId), Integer.class);
+    }
+
+    public boolean hasPendingOffer(int sponsorId, int conferenceId) {
+        return !jdbc.queryForList("""
+                SELECT s.sponsorship_id FROM Sponsorship s
+                JOIN Sponsorship_Package p ON p.package_id = s.package_id
+                WHERE s.sponsor_id = :sponsor AND p.conference_id = :conference
+                  AND s.status = 'Pending' LIMIT 1 FOR UPDATE
+                """, Map.of("sponsor", sponsorId, "conference", conferenceId), Integer.class).isEmpty();
+    }
+
+    public boolean withdrawPending(int sponsorId, int sponsorshipId) {
+        return jdbc.update("""
+                DELETE FROM Sponsorship
+                WHERE sponsorship_id = :id AND sponsor_id = :sponsor AND status = 'Pending'
+                """, Map.of("id", sponsorshipId, "sponsor", sponsorId)) == 1;
+    }
+
+    public boolean availablePackage(int packageId) {
+        return !jdbc.queryForList("""
+                SELECT p.package_id FROM Sponsorship_Package p JOIN Conference c USING (conference_id)
+                WHERE p.package_id = :id AND c.approval_status = 'Approved' AND c.end_date >= CURDATE()
+                FOR SHARE
+                """, Map.of("id", packageId), Integer.class).isEmpty();
     }
 
     public int insertSponsorship(int sponsorId, int packageId, BigDecimal offeredAmount,

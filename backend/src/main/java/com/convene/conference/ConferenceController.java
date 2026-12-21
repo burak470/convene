@@ -25,6 +25,9 @@ class ConferenceController {
     @GetMapping("/open")
     List<Summary> open() { return conferences.open(); }
 
+    @GetMapping("/sponsorable")
+    List<Summary> sponsorable() { return conferences.sponsorable(); }
+
     @GetMapping("/chair")
     List<Summary> chaired() { return conferences.chaired(); }
 

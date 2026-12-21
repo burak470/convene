@@ -180,4 +180,77 @@ class ConferenceWorkflowTests {
         assertEquals(2, db.queryForObject("SELECT COUNT(*) FROM Track WHERE conference_id = ?", Integer.class, conf));
         assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM Conference WHERE conference_id = ?", Integer.class, conf));
     }
+
+    @Test
+    void sponsorAppliesForPublishedConferenceUsingOnlyTheirSession() throws Exception {
+        db.update("INSERT INTO Reviewer VALUES (?)", id);
+        var chair = login("academic");
+        mvc.perform(post("/api/conferences").session(chair).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content(payload(id)))
+            .andExpect(status().isCreated());
+        int conference = db.queryForObject("SELECT conference_id FROM Conference WHERE chair_id = ?", Integer.class, id);
+        int track = db.queryForObject("SELECT MIN(track_id) FROM Track WHERE conference_id = ?", Integer.class, conference);
+        String address = UUID.randomUUID() + "@example.test";
+        int sponsor = auth.registerSponsor(new SponsorRegistration("Test sponsor", "Company",
+                List.of(address), List.of("111"), password)).sponsor_id();
+        var session = (MockHttpSession) mvc.perform(post("/api/auth/login").header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"email":"%s","password":"%s","accountType":"sponsor"}
+                    """.formatted(address, password)))
+            .andExpect(status().isOk()).andReturn().getRequest().getSession(false);
+        String path = "/api/sponsorships/conferences/" + conference + "/offers";
+        String offer = """
+                {"offeredAmount":500,"contactName":"Test","contactEmail":"%s","preferredTrackIds":[%d]}
+                """.formatted(address, track);
+        String matchesConference = "$[?(@.conferenceId == " + conference + ")]";
+        mvc.perform(get("/api/conferences/sponsorable").session(session))
+            .andExpect(status().isOk()).andExpect(jsonPath(matchesConference).isEmpty());
+        mvc.perform(post(path).session(session).header(HEADER, AJAX).contentType(MediaType.APPLICATION_JSON).content(offer))
+            .andExpect(status().isConflict());
+        db.update("UPDATE Conference SET approval_status = 'Approved' WHERE conference_id = ?", conference);
+        mvc.perform(get("/api/conferences/sponsorable").session(session))
+            .andExpect(status().isOk()).andExpect(jsonPath(matchesConference).isNotEmpty());
+        mvc.perform(post(path).session(chair).header(HEADER, AJAX).contentType(MediaType.APPLICATION_JSON).content(offer))
+            .andExpect(status().isForbidden());
+        mvc.perform(post(path).session(session).header(HEADER, AJAX).header("X-Sponsor-Id", sponsor + 1)
+                .contentType(MediaType.APPLICATION_JSON).content(offer))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.sponsorId").value(sponsor))
+            .andExpect(jsonPath("$.conferenceId").value(conference)).andExpect(jsonPath("$.status").value("Pending"));
+        mvc.perform(get("/api/sponsorships/mine").session(session).header("X-Sponsor-Id", sponsor + 1))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.applications.length()").value(1))
+            .andExpect(jsonPath("$.applications[0].preferredTracks[0]").value("Storage"))
+            .andExpect(jsonPath("$.summary.pendingDecisions").value(1));
+        int pkg = db.queryForObject("SELECT package_id FROM Sponsorship_Package WHERE conference_id = ?", Integer.class, conference);
+        mvc.perform(get("/api/sponsorships/packages").param("conferenceId", String.valueOf(conference)).session(session))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].packageId").value(pkg));
+        int application = db.queryForObject("SELECT sponsorship_id FROM Sponsorship WHERE sponsor_id = ?", Integer.class, sponsor);
+        String withdraw = "/api/sponsorships/mine/" + application;
+        mvc.perform(post(path).session(session).header(HEADER, AJAX).contentType(MediaType.APPLICATION_JSON).content(offer))
+            .andExpect(status().isConflict());
+        db.update("INSERT INTO Sponsorship_Package (conference_id, package_type, package_cost) VALUES (?, 'Silver', 100)", conference);
+        int other = db.queryForObject("SELECT package_id FROM Sponsorship_Package WHERE conference_id = ? AND package_type = 'Silver'",
+                Integer.class, conference);
+        mvc.perform(post("/api/sponsorships").session(session).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content(offer.replace("{", "{\"packageId\":" + other + ",")))
+            .andExpect(status().isConflict());
+        mvc.perform(delete(withdraw).session(chair).header(HEADER, AJAX)).andExpect(status().isForbidden());
+        String secondEmail = UUID.randomUUID() + "@example.test";
+        auth.registerSponsor(new SponsorRegistration("Other sponsor", "Company", List.of(secondEmail), List.of("222"), password));
+        var second = (MockHttpSession) mvc.perform(post("/api/auth/login").header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                    {"email":"%s","password":"%s","accountType":"sponsor"}
+                    """.formatted(secondEmail, password)))
+            .andExpect(status().isOk()).andReturn().getRequest().getSession(false);
+        mvc.perform(delete(withdraw).session(second).header(HEADER, AJAX)).andExpect(status().isConflict());
+        mvc.perform(delete(withdraw).session(session).header(HEADER, AJAX)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/sponsorships/mine").session(session))
+            .andExpect(jsonPath("$.applications").isEmpty()).andExpect(jsonPath("$.summary.pendingDecisions").value(0));
+        mvc.perform(post("/api/sponsorships").session(session).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content(offer.replace("{", "{\"packageId\":" + pkg + ",")))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.sponsorId").value(sponsor));
+        int replacement = db.queryForObject("SELECT sponsorship_id FROM Sponsorship WHERE sponsor_id = ?", Integer.class, sponsor);
+        db.update("UPDATE Sponsorship SET status = 'Rejected' WHERE sponsorship_id = ?", replacement);
+        mvc.perform(delete("/api/sponsorships/mine/" + replacement).session(session).header(HEADER, AJAX))
+            .andExpect(status().isConflict());
+    }
 }

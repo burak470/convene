@@ -27,10 +27,6 @@ const chairHeaders = () => ({
   "X-User-Id": localStorage.getItem("convene_user_id") || "1",
 });
 
-const sponsorHeaders = () => ({
-  "X-Sponsor-Id": localStorage.getItem("convene_sponsor_id") || "2",
-});
-
 export const sponsorshipApi = {
   // --- Live Spring Boot DTO methods (Role 5) ---
 
@@ -44,7 +40,7 @@ export const sponsorshipApi = {
       conferenceId?: number,
       chairOnly = false,
   ): Promise<PackageCatalogDto[]> {
-    if (USE_MOCK) return [];
+    if (chairOnly && USE_MOCK) return [];
     const { data } = await apiClient.get<PackageCatalogDto[]>("/sponsorships/packages", {
       params: {
         ...(conferenceId !== undefined ? { conferenceId } : {}),
@@ -65,7 +61,6 @@ export const sponsorshipApi = {
   },
 
   async getPackageTracks(packageId: number): Promise<TrackOptionDto[]> {
-    if (USE_MOCK) return [];
     const { data } = await apiClient.get<TrackOptionDto[]>(
         `/sponsorships/packages/${packageId}/tracks`,
     );
@@ -81,10 +76,18 @@ export const sponsorshipApi = {
     return data;
   },
 
+  async submitGeneralOffer(conferenceId: number, offer: Omit<CreateSponsorshipRequest, "packageId">) {
+    return (await apiClient.post<SponsorshipOverviewDto>(
+      "/sponsorships/conferences/" + conferenceId + "/offers", offer,
+    )).data;
+  },
+
+  async withdrawApplication(sponsorshipId: number): Promise<void> {
+    await apiClient.delete("/sponsorships/mine/" + sponsorshipId);
+  },
+
   async getMyPortfolio(): Promise<SponsorPortfolioResponse> {
-    const { data } = await apiClient.get<SponsorPortfolioResponse>("/sponsorships/mine", {
-      headers: sponsorHeaders(),
-    });
+    const { data } = await apiClient.get<SponsorPortfolioResponse>("/sponsorships/mine");
     return data;
   },
 
@@ -94,7 +97,6 @@ export const sponsorshipApi = {
     const { data } = await apiClient.post<SponsorshipOverviewDto>(
         "/sponsorships",
         payload,
-        { headers: sponsorHeaders() },
     );
     return data;
   },
@@ -136,9 +138,7 @@ export const sponsorshipApi = {
   },
 
   async getSponsorProfile(): Promise<SponsorProfileDto> {
-    const { data } = await apiClient.get<SponsorProfileDto>("/sponsors/me", {
-      headers: sponsorHeaders(),
-    });
+    const { data } = await apiClient.get<SponsorProfileDto>("/sponsors/me");
     return data;
   },
 

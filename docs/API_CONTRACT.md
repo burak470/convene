@@ -164,10 +164,16 @@ for the seeded chair and reviewer.
 
 | Method | Endpoint | Açıklama | İlgili Tablolar / View'lar / Trigger'lar |
 |---|---|---|---|
+| `GET` | `/api/conferences/sponsorable` | Approved conferences through their end date, including tracks and conferences without packages | `Conference`, `Track` |
+| `GET` | `/api/sponsors/me` | Signed-in sponsor's profile and contact addresses | Sponsor session |
+| `DELETE` | `/api/sponsorships/mine/{sponsorshipId}` | Withdraw an owned pending application. Only one pending offer per sponsor and conference is allowed across packages. | Sponsor session |
+| `GET` | `/api/sponsorships/mine` | Signed-in sponsor's summary and application history | `SponsorshipOverview` |
+| `GET` | `/api/sponsorships/packages/{packageId}/tracks` | Package tracks and naming-rights availability | `Track`, `SponsorshipOverview` |
+| `POST` | `/api/sponsorships/conferences/{conferenceId}/offers` | Submit a positive offer when no package exists. Creates a General package on first submission. Same fields as a package application except packageId. | Sponsor session, `Sponsorship_Package`, `Sponsorship` |
 | `GET` | `/api/sponsorships/packages` | Paket kataloğu ve kalan kontenjan (`?conferenceId=`) | `PackageCatalog` (View) |
 | `POST` | `/api/sponsorships/packages` | Chair yeni sponsorluk paketi tanımlar | `Sponsorship_Package`, `Benefit`, `Includes` |
 | `GET` | `/api/sponsorships` | Sponsorluk başvuruları (`?conferenceId=`) | `SponsorshipOverview` (View) |
-| `POST` | `/api/sponsorships` | Sponsor başvuru oluşturur (`preferredTracks` dahil) | `Sponsorship`, `SponsorshipPreferredTrack` · Trigger: `check_sponsorship_application` |
+| `POST` | `/api/sponsorships` | Sponsor başvuru oluşturur (`preferredTrackIds` dahil) | `Sponsorship`, `SponsorshipPreferredTrack` · Trigger: `check_sponsorship_application` |
 | `PATCH` | `/api/sponsorships/{sponsorshipId}/status` | Chair onay/red + track ataması (`{ status, assignedTrackId }`) | `Sponsorship` · Trigger: `check_sponsorship_approval` |
 
 ---

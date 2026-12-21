@@ -151,7 +151,44 @@ public class SponsorshipService {
     // Sponsorship Applications & Portfolio
 
     @Transactional
+    public SponsorshipOverviewDto submitGeneralOffer(int sponsorId, int conferenceId, GeneralOffer offer) {
+        repo.lockSponsor(sponsorId);
+        int packageId = repo.generalPackage(conferenceId);
+        return insertApplication(sponsorId, new CreateSponsorshipRequest(packageId, offer.offeredAmount(),
+                offer.contactName(), offer.contactEmail(), offer.notes(), offer.preferredTrackIds()));
+    }
+
+    @Transactional
     public SponsorshipOverviewDto submitApplication(int sponsorId, CreateSponsorshipRequest req) {
+        repo.lockSponsor(sponsorId);
+        return insertApplication(sponsorId, req);
+    }
+
+    @Transactional
+    public void withdraw(int sponsorId, int sponsorshipId) {
+        if (!repo.withdrawPending(sponsorId, sponsorshipId)) {
+            throw new SponsorshipException(HttpStatus.CONFLICT, "Only your own pending applications can be withdrawn.");
+        }
+    }
+
+    private SponsorshipOverviewDto insertApplication(int sponsorId, CreateSponsorshipRequest req) {
+        if (!repo.availablePackage(req.packageId())) {
+            throw new SponsorshipException(HttpStatus.CONFLICT, "This package is no longer available.");
+        }
+        var pkg = repo.findPackageById(req.packageId()).orElseThrow();
+        if (repo.hasPendingOffer(sponsorId, pkg.conferenceId())) {
+            throw new SponsorshipException(HttpStatus.CONFLICT,
+                    "You already have a pending application for this conference. Withdraw it in My sponsorships first.");
+        }
+        if (req.offeredAmount().signum() <= 0 || req.offeredAmount().compareTo(pkg.packageCost()) < 0) {
+            throw new SponsorshipException(HttpStatus.CONFLICT, "Enter a positive offer at least equal to the package minimum.");
+        }
+        var available = repo.findTracksForPackage(req.packageId()).stream()
+                .filter(track -> !pkg.hasNamingRights() || !track.namingTaken())
+                .map(TrackOptionDto::trackId).toList();
+        if (!available.containsAll(req.preferredTrackIds())) {
+            throw new SponsorshipException(HttpStatus.BAD_REQUEST, "Select available tracks from this conference.");
+        }
         int sponsorshipId;
         try {
             sponsorshipId = repo.insertSponsorship(

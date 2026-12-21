@@ -29,6 +29,11 @@ public class ConferenceService {
         return list("JOIN OpenConferences o ON o.conference_id = c.conference_id");
     }
 
+    public List<Summary> sponsorable() {
+        access.requireSponsor();
+        return list("WHERE c.approval_status = 'Approved' AND c.end_date >= CURDATE()");
+    }
+
     public List<Summary> chaired() {
         return list("WHERE c.chair_id = ?", access.requireRole(Role.Chair));
     }
