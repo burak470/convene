@@ -7,7 +7,7 @@ import type { useInvitations } from "@/context/useInvitations";
 import { ConferenceInspector } from "./admin/AdminResearchAreas";
 import { AdminButton, AdminCell, AdminNotice, AdminTable, ConfirmAction, type AdminRow } from "./admin/AdminUI";
 
-const date = (value: string) => value.slice(0, 16).replace("T", " ") + " UTC";
+const date = (value?: string | null) => value ? value.slice(0, 16).replace("T", " ") + " UTC" : "Not set";
 
 export function Invitations() {
   const inbox = useOutletContext<ReturnType<typeof useInvitations>>();
@@ -41,7 +41,14 @@ export function Invitations() {
   const rows: AdminRow[] = inbox.invitations.map(invitation => ({
     key: "pc-" + invitation.conferenceId,
     cells: [
-      <AdminCell title={invitation.name} detail="Program committee invitation" />,
+      <AdminCell
+        title={invitation.name}
+        detail={
+          invitation.status === "Pending Approval"
+            ? "Program committee invitation · Pending admin approval"
+            : "Program committee invitation"
+        }
+      />,
       <AdminCell title="Review deadline" detail={date(invitation.reviewDeadline)} />,
       <div className="flex flex-wrap justify-end gap-2">
         <AdminButton disabled={busy} onClick={() => setDeclining(invitation)}>Decline</AdminButton>

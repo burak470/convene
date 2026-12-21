@@ -90,7 +90,7 @@ public final class ConferenceModels {
     public record Criterion(int criterionId, String name, int minScore, int maxScore) {}
     public enum Decision { Accepted, Declined }
     public record InvitationResponse(@NotNull Decision decision) {}
-    public record Invitation(int conferenceId, String name, LocalDateTime reviewDeadline, LocalDateTime invitedAt) {}
+    public record Invitation(int conferenceId, String name, LocalDateTime reviewDeadline, LocalDateTime invitedAt, String status) {}
     public record Track(int trackId, String name, String description, int submissions) {}
     public record Summary(int conferenceId, String name, String locationCity, String locationCountry,
                           LocalDate startDate, LocalDate endDate, LocalDateTime submissionDeadline,
