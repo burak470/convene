@@ -1,5 +1,20 @@
 import { useEffect, useState } from "react";
-import { Btn, Tag, Card, Stat } from "@/components/ui";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  Eye,
+  Lock,
+  RotateCcw,
+  Send,
+  ShieldCheck,
+  UserPlus,
+  X,
+  XCircle,
+} from "lucide-react";
+import { Btn, Tag } from "@/components/ui";
 import { assignmentApi, chairApi, USE_MOCK } from "@/api";
 import type { ReviewerCandidateDto } from "@/types/assignment";
 
@@ -289,6 +304,31 @@ export interface DecideProps {
   onNavigateToSchedule?: () => void;
 }
 
+const DecisionBadge = ({ decision }: { decision: PaperDecideItem["decision"] }) => {
+  if (decision === "Accept") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+        <CheckCircle2 className="w-3 h-3" />
+        Accepted
+      </span>
+    );
+  }
+  if (decision === "Reject") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30">
+        <XCircle className="w-3 h-3" />
+        Rejected
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
+      <Clock className="w-3 h-3" />
+      Pending
+    </span>
+  );
+};
+
 export const Decide = ({
   conference = "SIGMOD 2026",
   papers: externalPapers,
@@ -315,7 +355,7 @@ export const Decide = ({
       })
       .catch((err: Error) => {
         if (!cancelled) {
-          setToastMsg(`✕ Failed to load conference papers: ${err.message}`);
+          setToastMsg(`Failed to load conference papers: ${err.message}`);
         }
       });
     return () => {
@@ -325,6 +365,7 @@ export const Decide = ({
 
   const [activeReviewDetail, setActiveReviewDetail] = useState<{
     paperTitle: string;
+    scaleMax: number;
     reviewer: string;
     inst: string;
     score: number;
@@ -335,9 +376,11 @@ export const Decide = ({
     rubric: { novelty: number; rigor: number; evaluation: number; clarity: number };
   } | null>(null);
 
-  // Tie-breaker assignment modal state (CS 353 PDF: 1.2.b)
+  // Tie-breaker assignment modal state
   const [tieBreakerModalPaper, setTieBreakerModalPaper] = useState<PaperDecideItem | null>(null);
-  const [selectedTieBreakerReviewer, setSelectedTieBreakerReviewer] = useState("Dr. Elif Kaya (METU)");
+  const [selectedTieBreakerReviewer, setSelectedTieBreakerReviewer] = useState(
+    "Dr. Elif Kaya (METU)",
+  );
   const [tieBreakerCandidates, setTieBreakerCandidates] = useState<ReviewerCandidateDto[]>([]);
   const [selectedTieBreakerId, setSelectedTieBreakerId] = useState<number | null>(null);
   const [loadingCandidates, setLoadingCandidates] = useState(false);
@@ -391,7 +434,6 @@ export const Decide = ({
 
   const selectedPaper = papers.find((p) => p.id === selectedPaperId) || papers[0];
 
-  // Helper to compute paper statistics and check relational integrity (CS 353 PDF: 2.b & 2.c)
   const getPaperStats = (p?: PaperDecideItem) => {
     if (!p) {
       return {
@@ -433,26 +475,26 @@ export const Decide = ({
     if (!target) return;
     const stats = getPaperStats(target);
 
-    // Policy 2.c: Check if chair is an author
     if (stats.isChairAuthor) {
-      showToast("❌ Blocked: Chair cannot make decisions on papers where they are an author.");
+      showToast("Blocked: Chair cannot make decisions on papers where they are an author.");
       return;
     }
 
-    // Policy 2.c: Check if all assigned reviews are completed
     if (!stats.isCompleted) {
-      showToast(`❌ Blocked: All assigned reviews must be completed before making a decision (${target.reviews.length}/${stats.required} done).`);
+      showToast(
+        `Blocked: All assigned reviews must be completed before deciding (${target.reviews.length}/${stats.required} done).`,
+      );
       return;
     }
 
     try {
       const updated = await chairApi.updatePaperDecision(paperId, { status: "Accepted" });
       setPapers((prev) =>
-        prev.map((p) => (p.id === paperId ? (updated || { ...p, decision: "Accept" }) : p))
+        prev.map((p) => (p.id === paperId ? updated || { ...p, decision: "Accept" } : p)),
       );
-      showToast(`✓ Paper #${paperId} accepted for conference publication. Ready for Session Schedule.`);
+      showToast(`Paper #${paperId} accepted for conference publication. Ready for Session Schedule.`);
     } catch (err) {
-      showToast(`❌ Blocked by database policy: ${(err as Error).message}`);
+      showToast(`Blocked by database policy: ${(err as Error).message}`);
     }
   };
 
@@ -462,23 +504,25 @@ export const Decide = ({
     const stats = getPaperStats(target);
 
     if (stats.isChairAuthor) {
-      showToast("❌ Blocked: Chair cannot make decisions on papers where they are an author.");
+      showToast("Blocked: Chair cannot make decisions on papers where they are an author.");
       return;
     }
 
     if (!stats.isCompleted) {
-      showToast(`❌ Blocked: All assigned reviews must be completed before making a decision (${target.reviews.length}/${stats.required} done).`);
+      showToast(
+        `Blocked: All assigned reviews must be completed before deciding (${target.reviews.length}/${stats.required} done).`,
+      );
       return;
     }
 
     try {
       const updated = await chairApi.updatePaperDecision(paperId, { status: "Rejected" });
       setPapers((prev) =>
-        prev.map((p) => (p.id === paperId ? (updated || { ...p, decision: "Reject" }) : p))
+        prev.map((p) => (p.id === paperId ? updated || { ...p, decision: "Reject" } : p)),
       );
-      showToast(`✕ Paper #${paperId} rejected. Review feedback queued for author notification.`);
+      showToast(`Paper #${paperId} rejected. Review feedback queued for author notification.`);
     } catch (err) {
-      showToast(`❌ Blocked by database policy: ${(err as Error).message}`);
+      showToast(`Blocked by database policy: ${(err as Error).message}`);
     }
   };
 
@@ -486,22 +530,21 @@ export const Decide = ({
     try {
       const updated = await chairApi.updatePaperDecision(paperId, { status: "Under Review" });
       setPapers((prev) =>
-        prev.map((p) => (p.id === paperId ? (updated || { ...p, decision: "Pending" }) : p))
+        prev.map((p) => (p.id === paperId ? updated || { ...p, decision: "Pending" } : p)),
       );
       showToast(`Decision reset to Pending for Paper #${paperId}.`);
     } catch (err) {
-      showToast(`✕ Failed to reset decision: ${(err as Error).message}`);
+      showToast(`Failed to reset decision: ${(err as Error).message}`);
     }
   };
 
-  // Assign additional tie-breaker reviewer when disagreement is high (CS 353 PDF: 1.2.b)
   const handleConfirmTieBreaker = async () => {
     if (!tieBreakerModalPaper) return;
     const paperId = tieBreakerModalPaper.id;
 
     if (!USE_MOCK) {
       if (selectedTieBreakerId == null) {
-        showToast("❌ Select an eligible reviewer to assign as tie-breaker.");
+        showToast("Select an eligible reviewer to assign as tie-breaker.");
         return;
       }
       const chosen = tieBreakerCandidates.find((c) => c.reviewerId === selectedTieBreakerId);
@@ -515,11 +558,11 @@ export const Decide = ({
         const refreshed = await chairApi.listConferencePapers(conference);
         setPapers(refreshed);
         showToast(
-          `✓ Additional reviewer ${chosenName} assigned as tie-breaker for Paper #${paperId}. Decision will unlock once all assigned reviews are submitted.`
+          `Assigned ${chosenName} as tie-breaker for Paper #${paperId}. Decision unlocks once all assigned reviews are submitted.`,
         );
         setTieBreakerModalPaper(null);
       } catch (err) {
-        showToast(`❌ Could not assign tie-breaker reviewer: ${(err as Error).message}`);
+        showToast(`Could not assign tie-breaker reviewer: ${(err as Error).message}`);
       } finally {
         setAssigningTieBreaker(false);
       }
@@ -553,10 +596,10 @@ export const Decide = ({
           reviews: allReviews,
           avgScore: newAvg,
         };
-      })
+      }),
     );
     showToast(
-      `✓ Additional reviewer ${revName} assigned as tie-breaker for Paper #${paperId}. Score updated with 4 committee evaluations.`
+      `Assigned ${revName} as tie-breaker for Paper #${paperId}. Composite score updated.`,
     );
     setTieBreakerModalPaper(null);
   };
@@ -570,73 +613,80 @@ export const Decide = ({
     return p.decision === filterStatus;
   });
 
+  const decisionBlocked = selectedStats.isChairAuthor || !selectedStats.isCompleted;
+  const blockReason = selectedStats.isChairAuthor
+    ? "Chair is an author on this paper"
+    : !selectedStats.isCompleted
+      ? "All assigned reviews must be completed first"
+      : undefined;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="p-4 rounded-xl border border-[#fcd386]/40 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between shadow-lg backdrop-blur-sm animate-fade-in">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-sm">ℹ</span>
-            <span>{toastMsg}</span>
-          </div>
+        <div className="px-4 py-3 rounded-xl border border-primary/40 bg-primary/10 text-xs text-primary flex items-center justify-between shadow-lg">
+          <span>{toastMsg}</span>
           <button
             onClick={() => setToastMsg(null)}
-            className="cursor-pointer font-bold ml-4 hover:opacity-80 text-sm"
+            className="cursor-pointer ml-4 text-primary hover:opacity-80"
+            aria-label="Dismiss notification"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Tie-Breaker Assignment Modal (CS 353 PDF: 2.b) */}
+      {/* Tie-Breaker Assignment Modal */}
       {tieBreakerModalPaper && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="relative w-full max-w-[620px] rounded-2xl border border-white/10 bg-[#1e1e1f] p-6 text-[#86868b] shadow-2xl space-y-4">
-            <div className="flex items-start justify-between border-b border-white/10 pb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="relative w-full max-w-[580px] rounded-2xl border border-outline bg-panel p-6 text-copy shadow-2xl space-y-5">
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
               <div>
-                <div className="text-xs uppercase tracking-widest text-[#fcd386] font-semibold flex items-center gap-2">
-                  <span>Assign Additional Reviewer (Tie-Breaker)</span>
+                <div className="text-[11px] uppercase tracking-wider text-primary font-semibold">
+                  Assign Tie-Breaker Reviewer
                 </div>
-                <div className="text-base font-medium text-[#f2e7d5] mt-1">
-                  Paper #{tieBreakerModalPaper.id}: {tieBreakerModalPaper.title}
+                <div className="text-base font-semibold text-heading mt-1">
+                  #{tieBreakerModalPaper.id} · {tieBreakerModalPaper.title}
                 </div>
               </div>
               <button
                 onClick={() => setTieBreakerModalPaper(null)}
-                className="text-[#86868b] hover:text-white cursor-pointer text-lg p-1"
+                className="text-muted hover:text-heading cursor-pointer p-1 rounded-lg hover:bg-raised transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-200">
-              <strong className="block mb-1 text-rose-300">High Reviewer Disagreement Detected</strong>
-              {(() => {
-                const modalStats = getPaperStats(tieBreakerModalPaper);
-                return (
-                  <>
-                    Current committee ratings span from{" "}
+            {(() => {
+              const modalStats = getPaperStats(tieBreakerModalPaper);
+              return (
+                <div className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-200 flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold text-rose-300 mb-0.5">
+                      High Reviewer Disagreement (Δ = {modalStats.disagreement.toFixed(1)})
+                    </div>
+                    Scores range from{" "}
                     <strong>
                       {modalStats.minScore}/{modalStats.scaleMax}
                     </strong>{" "}
                     to{" "}
                     <strong>
                       {modalStats.maxScore}/{modalStats.scaleMax}
-                    </strong>{" "}
-                    (Score disagreement Δ = {modalStats.disagreement.toFixed(2)}). Under conference
-                    policy, you may assign an additional conflict-free PC member to break the tie.
-                  </>
-                );
-              })()}
-            </div>
+                    </strong>
+                    . Assign an additional conflict-free PC member to break the tie.
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="space-y-2">
-              <span className="block text-xs font-medium text-[#f2e7d5]">
-                Select Additional Expert Reviewer from Program Committee:
-              </span>
+              <label className="block text-xs font-medium text-heading">
+                Select Conflict-Free Reviewer
+              </label>
               {!USE_MOCK ? (
                 loadingCandidates ? (
-                  <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-3 text-xs text-[#86868b]">
+                  <div className="rounded-xl border border-line bg-subtle px-3.5 py-3 text-xs text-muted">
                     Loading conflict-free Program Committee candidates...
                   </div>
                 ) : candidateError ? (
@@ -644,8 +694,9 @@ export const Decide = ({
                     Failed to load candidates: {candidateError}
                   </div>
                 ) : tieBreakerCandidates.length === 0 ? (
-                  <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-3 text-xs text-[#86868b]">
-                    No Program Committee members found for this conference. Add reviewers on the Paper Assignment page first.
+                  <div className="rounded-xl border border-line bg-subtle px-3.5 py-3 text-xs text-muted">
+                    No Program Committee members found for this conference. Add reviewers on the
+                    Paper Assignment page first.
                   </div>
                 ) : (
                   <select
@@ -653,15 +704,17 @@ export const Decide = ({
                     onChange={(e) =>
                       setSelectedTieBreakerId(e.target.value ? Number(e.target.value) : null)
                     }
-                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+                    className="w-full rounded-xl border border-outline bg-raised text-heading px-3.5 py-2.5 text-xs outline-none focus:border-primary cursor-pointer"
                   >
                     {!tieBreakerCandidates.some(
-                      (c) => !c.assigned && c.conflictType === null && c.assignedCount < c.workloadCap,
+                      (c) =>
+                        !c.assigned && c.conflictType === null && c.assignedCount < c.workloadCap,
                     ) && (
                       <option value="">-- No eligible conflict-free reviewer available --</option>
                     )}
                     {tieBreakerCandidates.map((c) => {
-                      const fullName = `${c.title ? `${c.title} ` : ""}${c.firstName} ${c.lastName}`.trim();
+                      const fullName =
+                        `${c.title ? `${c.title} ` : ""}${c.firstName} ${c.lastName}`.trim();
                       const aff = c.affiliation ? ` (${c.affiliation})` : "";
                       const bid = c.bidLevel ? c.bidLevel.replace("_", " ") : "No bid";
                       const ineligibleReason = c.assigned
@@ -689,27 +742,29 @@ export const Decide = ({
                 <select
                   value={selectedTieBreakerReviewer}
                   onChange={(e) => setSelectedTieBreakerReviewer(e.target.value)}
-                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+                  className="w-full rounded-xl border border-outline bg-raised text-heading px-3.5 py-2.5 text-xs outline-none focus:border-primary cursor-pointer"
                 >
-                  <option value="Dr. Elif Kaya (METU)">Dr. Elif Kaya (METU) · Bidding: Willing · Workload: 3/5</option>
-                  <option value="Prof. David DeWitt (MIT)">Prof. David DeWitt (MIT) · Bidding: Willing · Workload: 2/5</option>
-                  <option value="Dr. Elena Rostova (Stanford University)">Dr. Elena Rostova (Stanford University) · Bidding: Eager · Workload: 2/5</option>
-                  <option value="Dr. Kemal Lindholm (KTH)">Dr. Kemal Lindholm (KTH) · Bidding: Willing · Workload: 1/5</option>
+                  <option value="Dr. Elif Kaya (METU)">
+                    Dr. Elif Kaya (METU) · Bidding: Willing · Workload: 3/5
+                  </option>
+                  <option value="Prof. David DeWitt (MIT)">
+                    Prof. David DeWitt (MIT) · Bidding: Willing · Workload: 2/5
+                  </option>
+                  <option value="Dr. Elena Rostova (Stanford University)">
+                    Dr. Elena Rostova (Stanford University) · Bidding: Eager · Workload: 2/5
+                  </option>
+                  <option value="Dr. Kemal Lindholm (KTH)">
+                    Dr. Kemal Lindholm (KTH) · Bidding: Willing · Workload: 1/5
+                  </option>
                 </select>
               )}
-              <p className="text-[11px] text-[#86868b]">
-                Reviewer must have no declared or co-authorship conflict of interest and must be under the conference workload cap.
+              <p className="text-[11px] text-muted">
+                Reviewer must have no conflict of interest and be under the conference workload cap.
               </p>
             </div>
 
-            <div className="pt-3 border-t border-white/10 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setTieBreakerModalPaper(null)}
-                className="px-4 py-2 text-xs rounded-xl border border-white/10 text-[#86868b] hover:text-white hover:bg-white/5 transition cursor-pointer"
-              >
-                Cancel
-              </button>
+            <div className="pt-3 border-t border-line flex items-center justify-end gap-2.5">
+              <Btn onClick={() => setTieBreakerModalPaper(null)}>Cancel</Btn>
               <Btn
                 solid
                 onClick={handleConfirmTieBreaker}
@@ -718,7 +773,7 @@ export const Decide = ({
                   (!USE_MOCK && (loadingCandidates || selectedTieBreakerId === null))
                 }
               >
-                {assigningTieBreaker ? "Assigning..." : "Confirm Tie-Breaker Assignment →"}
+                {assigningTieBreaker ? "Assigning..." : "Confirm Assignment"}
               </Btn>
             </div>
           </div>
@@ -728,595 +783,558 @@ export const Decide = ({
       {/* Detailed Review Report Modal */}
       {activeReviewDetail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-          <div className="relative w-full max-w-[680px] rounded-2xl border border-white/10 bg-[#1e1e1f] p-6 text-[#86868b] shadow-2xl space-y-4">
-            <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+          <div className="relative w-full max-w-[640px] rounded-2xl border border-outline bg-panel p-6 text-copy shadow-2xl space-y-5">
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-4">
               <div>
-                <div className="text-xs uppercase tracking-widest text-[#fcd386] font-semibold flex items-center gap-2">
-                  <span>Detailed Committee Review Report</span>
-                  <Tag dark>Chair Assessment</Tag>
+                <div className="text-[11px] uppercase tracking-wider text-primary font-semibold">
+                  Committee Review Report
                 </div>
-                <div className="text-lg font-medium text-[#f2e7d5] mt-1">
+                <div className="text-base font-semibold text-heading mt-1">
                   {activeReviewDetail.paperTitle}
                 </div>
-                <div className="text-xs text-[#86868b] mt-0.5">
-                  Evaluated by:{" "}
-                  <span className="text-[#f2e7d5] font-medium">{activeReviewDetail.reviewer}</span> (
-                  {activeReviewDetail.inst})
+                <div className="text-xs text-muted mt-0.5">
+                  {activeReviewDetail.reviewer} · {activeReviewDetail.inst}
                 </div>
               </div>
               <button
                 onClick={() => setActiveReviewDetail(null)}
-                className="text-[#86868b] hover:text-white cursor-pointer text-lg p-1.5 rounded-lg hover:bg-white/5 transition"
+                className="text-muted hover:text-heading cursor-pointer p-1 rounded-lg hover:bg-raised transition"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
-              <div className="text-sm">
-                <span className="text-[#86868b]">Reviewer Score:</span>{" "}
-                <span className="text-2xl font-light text-[#fcd386] ml-1">
-                  {activeReviewDetail.score}/10
+            <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-subtle border border-line">
+              <div className="flex items-baseline gap-2">
+                <span className="text-xs text-muted">Score</span>
+                <span className="text-2xl font-semibold text-primary">
+                  {activeReviewDetail.score}
+                  <span className="text-xs font-normal text-muted">
+                    /{activeReviewDetail.scaleMax}
+                  </span>
                 </span>
               </div>
-              <Tag dark={activeReviewDetail.score >= 8}>{activeReviewDetail.recommendation}</Tag>
+              <Tag dark={activeReviewDetail.score >= (activeReviewDetail.scaleMax === 5 ? 4 : 8)}>
+                {activeReviewDetail.recommendation}
+              </Tag>
             </div>
 
-            <div className="grid grid-cols-4 gap-2 text-center text-xs">
-              <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Novelty</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.novelty}/10
+            <div className="grid grid-cols-4 gap-2.5 text-center">
+              {(
+                [
+                  ["Novelty", activeReviewDetail.rubric.novelty],
+                  ["Rigor", activeReviewDetail.rubric.rigor],
+                  ["Evaluation", activeReviewDetail.rubric.evaluation],
+                  ["Clarity", activeReviewDetail.rubric.clarity],
+                ] as const
+              ).map(([label, val]) => (
+                <div
+                  key={label}
+                  className="py-2.5 px-2 rounded-xl bg-subtle border border-line"
+                >
+                  <div className="text-[10px] text-muted uppercase tracking-wider">{label}</div>
+                  <div className="text-sm font-semibold text-heading mt-0.5">
+                    {val}/{activeReviewDetail.scaleMax}
+                  </div>
                 </div>
-              </div>
-              <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Rigor</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.rigor}/10
-                </div>
-              </div>
-              <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Evaluation</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.evaluation}/10
-                </div>
-              </div>
-              <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Clarity</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.clarity}/10
-                </div>
-              </div>
+              ))}
             </div>
 
-            <div className="space-y-3 text-xs leading-relaxed max-h-[220px] overflow-y-auto pr-1">
+            <div className="space-y-3 text-xs leading-relaxed max-h-[240px] overflow-y-auto pr-1">
               <div>
-                <span className="font-semibold text-[#f2e7d5] block mb-1">Qualitative Summary:</span>
-                <p className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 text-[#d0d0d5]">
+                <div className="font-semibold text-heading mb-1">Summary</div>
+                <p className="bg-subtle p-3 rounded-xl border border-line text-copy">
                   {activeReviewDetail.summary}
                 </p>
               </div>
               <div>
-                <span className="font-semibold text-[#f2e7d5] block mb-1">Key Strengths:</span>
-                <p className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 text-[#a0d2b0]">
+                <div className="font-semibold text-heading mb-1">Strengths</div>
+                <p className="bg-subtle p-3 rounded-xl border border-line text-emerald-300/90">
                   {activeReviewDetail.strengths}
                 </p>
               </div>
               <div>
-                <span className="font-semibold text-[#f2e7d5] block mb-1">Areas for Improvement:</span>
-                <p className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 text-[#e5a09b]">
+                <div className="font-semibold text-heading mb-1">Weaknesses</div>
+                <p className="bg-subtle p-3 rounded-xl border border-line text-rose-300/90">
                   {activeReviewDetail.weaknesses}
                 </p>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-white/10 flex justify-end">
+            <div className="pt-3 border-t border-line flex justify-end">
               <Btn solid onClick={() => setActiveReviewDetail(null)}>
-                Close Review Report
+                Close
               </Btn>
             </div>
           </div>
         </div>
       )}
 
-      {/* Decision Summary Stats */}
-      <div className="grid sm:grid-cols-4 gap-4">
-        <Stat
-          k="Evaluated Submissions"
-          v={`${papers.length}`}
-          s="Listed with average review scores"
-        />
-        <Stat
-          k="Accepted Papers"
-          v={`${acceptedCount}`}
-          s="Approved for conference publication"
-        />
-        <Stat
-          k="Rejected Submissions"
-          v={`${rejectedCount}`}
-          s="Reviews queued for author feedback"
-        />
-        <Stat
-          k="Pending Decisions"
-          v={`${pendingCount}`}
-          s="Awaiting chair review & action"
-        />
+      {/* Compact Summary Bar + Publish Action */}
+      <div className="rounded-2xl border border-line bg-panel px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6 flex-1">
+          <div>
+            <div className="text-[11px] uppercase tracking-wider text-muted">Total Papers</div>
+            <div className="text-2xl font-semibold text-heading mt-0.5">{papers.length}</div>
+          </div>
+          <div>
+            <div className="text-[11px] uppercase tracking-wider text-muted">Pending</div>
+            <div className="text-2xl font-semibold text-amber-300 mt-0.5">{pendingCount}</div>
+          </div>
+          <div>
+            <div className="text-[11px] uppercase tracking-wider text-muted">Accepted</div>
+            <div className="text-2xl font-semibold text-emerald-300 mt-0.5">{acceptedCount}</div>
+          </div>
+          <div>
+            <div className="text-[11px] uppercase tracking-wider text-muted">Rejected</div>
+            <div className="text-2xl font-semibold text-rose-300 mt-0.5">{rejectedCount}</div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 lg:border-l lg:border-line lg:pl-5 shrink-0">
+          <Btn
+            solid
+            onClick={() =>
+              showToast("Decisions saved and queued for formal author dispatch.")
+            }
+            className="inline-flex items-center gap-2 text-xs py-2.5"
+          >
+            <Send className="w-3.5 h-3.5" />
+            Publish All Decisions
+          </Btn>
+        </div>
       </div>
 
-      {/* Main Grid: Papers list & Selected Paper Reviews */}
-      <div className="grid lg:grid-cols-12 gap-6">
-        {/* Left: Papers list with filters */}
-        <div className="lg:col-span-5 space-y-4">
-          <Card
-            title="Papers Under Review"
-            action={<Tag dark>{papers.length} Papers</Tag>}
-          >
-            <p className="text-xs text-[#86868b] mb-3">
-              Lists papers with average review scores, completed reviews count, and reviewer disagreement (Δ = max - min score).
-            </p>
+      {/* Main Master-Detail Workspace */}
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
+        {/* Left: Compact Paper Queue */}
+        <section className="lg:col-span-4 rounded-2xl border border-line bg-panel overflow-hidden">
+          <div className="p-3.5 border-b border-line space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-heading">
+                Submissions
+              </h3>
+              <span className="text-xs text-muted">{filteredPapers.length} shown</span>
+            </div>
 
-            {/* Filter Chips */}
-            <div className="flex items-center gap-1.5 mb-3 overflow-x-auto pb-1 text-xs">
+            {/* Segmented Filter Tabs */}
+            <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-subtle border border-line text-[11px]">
               {(
                 [
-                  { label: "All", count: papers.length },
-                  { label: "Pending", count: pendingCount },
-                  { label: "Accept", count: acceptedCount },
-                  { label: "Reject", count: rejectedCount },
+                  { key: "All", label: "All", count: papers.length },
+                  { key: "Pending", label: "Pending", count: pendingCount },
+                  { key: "Accept", label: "Acc.", count: acceptedCount },
+                  { key: "Reject", label: "Rej.", count: rejectedCount },
                 ] as const
-              ).map(({ label, count }) => {
-                const isActive = filterStatus === label;
+              ).map(({ key, label, count }) => {
+                const active = filterStatus === key;
                 return (
                   <button
-                    key={label}
-                    onClick={() => setFilterStatus(label)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer shrink-0 ${
-                      isActive
-                        ? "bg-[#fcd386] text-[#1d1d1f] font-semibold"
-                        : "bg-white/[0.04] text-[#86868b] hover:text-white hover:bg-white/[0.08]"
+                    key={key}
+                    onClick={() => setFilterStatus(key)}
+                    className={`py-1.5 px-1 rounded-lg font-medium transition cursor-pointer text-center ${
+                      active
+                        ? "bg-primary text-canvas font-semibold"
+                        : "text-muted hover:text-heading"
                     }`}
                   >
-                    {label === "Accept" ? "Accepted" : label === "Reject" ? "Rejected" : label} ({count})
+                    {label} ({count})
                   </button>
                 );
               })}
             </div>
+          </div>
 
-            <div className="divide-y divide-white/10 max-h-[640px] overflow-y-auto pr-1">
-              {filteredPapers.map((p) => {
-                const isSelected = p.id === selectedPaper?.id;
-                const stats = getPaperStats(p);
-                return (
-                  <div
-                    key={p.id}
-                    onClick={() => setSelectedPaperId(p.id)}
-                    className={`py-3.5 px-3 rounded-xl transition cursor-pointer ${
-                      isSelected
-                        ? "bg-white/[0.07] border border-[#fcd386]/50 shadow-md"
-                        : "hover:bg-white/[0.03] border border-transparent"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono text-[#86868b]">#{p.id}</span>
-                          <span className="font-medium text-sm text-[#f2e7d5] truncate">{p.title}</span>
-                        </div>
-                        <div className="text-xs text-[#86868b] mt-0.5 truncate">
-                          {p.track} · {p.authors}
-                        </div>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <span className="text-sm font-semibold text-[#fcd386]">{p.avgScore}</span>
-                        <div className="text-[10px] text-[#86868b]">avg score</div>
-                      </div>
-                    </div>
-
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[11px] text-[#86868b]">
-                          {p.reviews.length}/{stats.required} reviews
+          <div className="divide-y divide-line max-h-[680px] overflow-y-auto">
+            {filteredPapers.map((p) => {
+              const isSelected = p.id === selectedPaper?.id;
+              const stats = getPaperStats(p);
+              return (
+                <button
+                  type="button"
+                  key={p.id}
+                  onClick={() => setSelectedPaperId(p.id)}
+                  className={`w-full text-left px-4 py-3.5 transition cursor-pointer block border-l-2 ${
+                    isSelected
+                      ? "bg-raised border-l-primary"
+                      : "border-l-transparent hover:bg-subtle/60"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[11px] font-mono text-muted">#{p.id}</span>
+                        <span className="font-medium text-sm text-heading truncate">
+                          {p.title}
                         </span>
-                        {stats.isHighDisagreement && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                            High Δ {stats.disagreement.toFixed(1)}
-                          </span>
-                        )}
-                        {!stats.isHighDisagreement && stats.disagreement > 0 && (
-                          <span className="text-[10px] text-[#86868b]">
-                            Δ {stats.disagreement.toFixed(1)}
-                          </span>
-                        )}
-                        {stats.isChairAuthor && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                            Chair COI
-                          </span>
-                        )}
                       </div>
-                      <div>
-                        {p.decision === "Accept" ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                            ✓ Accepted
-                          </span>
-                        ) : p.decision === "Reject" ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
-                            ✕ Rejected
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-[#fcd386] border border-amber-500/30">
-                            ⏳ Pending Decision
-                          </span>
-                        )}
+                      <div className="text-xs text-muted mt-0.5 truncate">
+                        {p.track} · {p.authors}
                       </div>
                     </div>
+                    <div className="text-right shrink-0">
+                      <span className="text-sm font-semibold text-primary">{p.avgScore}</span>
+                      <span className="text-[10px] text-muted">/{stats.scaleMax}</span>
+                    </div>
                   </div>
-                );
-              })}
-              {filteredPapers.length === 0 && (
-                <div className="py-8 text-center text-xs text-[#86868b]">
-                  No papers found in the "{filterStatus}" list.
-                </div>
-              )}
-            </div>
-          </Card>
-        </div>
 
-        {/* Right: Selected Paper Review Details & Pure Acceptance Decision */}
-        <div className="lg:col-span-7 space-y-6">
+                  <div className="mt-2.5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[11px] text-muted">
+                        {p.reviews.length}/{stats.required} reviews
+                      </span>
+                      {stats.isHighDisagreement ? (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                          Δ {stats.disagreement.toFixed(1)}
+                        </span>
+                      ) : stats.disagreement > 0 ? (
+                        <span className="text-[11px] text-muted">
+                          · Δ {stats.disagreement.toFixed(1)}
+                        </span>
+                      ) : null}
+                      {stats.isChairAuthor && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                          COI
+                        </span>
+                      )}
+                    </div>
+                    <DecisionBadge decision={p.decision} />
+                  </div>
+                </button>
+              );
+            })}
+            {filteredPapers.length === 0 && (
+              <div className="py-10 text-center text-xs text-muted">
+                No papers match this filter.
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Right: Unified Selected Paper Detail */}
+        <section className="lg:col-span-8 rounded-2xl border border-line bg-panel overflow-hidden">
           {!selectedPaper ? (
-            <Card title="Paper Evaluation & Decision">
-              <div className="py-12 text-center text-xs text-[#86868b]">
-                No papers found for this conference yet.
-              </div>
-            </Card>
+            <div className="py-16 text-center text-xs text-muted">
+              No papers found for this conference yet.
+            </div>
           ) : (
-          <Card
-            title={`Paper Evaluation & Decision · ID #${selectedPaper.id}`}
-            action={
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-[#86868b]">Decision:</span>
-                {selectedPaper.decision === "Accept" ? (
-                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                    ✓ Accepted
-                  </span>
-                ) : selectedPaper.decision === "Reject" ? (
-                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                    ✕ Rejected
-                  </span>
-                ) : (
-                  <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-[#fcd386] border border-amber-500/40">
-                    ⏳ Pending Decision
-                  </span>
-                )}
-              </div>
-            }
-          >
-            {/* Header: Paper Information Banner */}
-            <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] mb-6">
-              <div className="text-base font-semibold text-[#f2e7d5]">{selectedPaper.title}</div>
-              <div className="text-xs text-[#86868b] mt-1.5 flex flex-wrap items-center gap-2">
-                <Tag>{selectedPaper.track}</Tag>
-                <span>
-                  Authors: <strong className="text-[#f2e7d5]">{selectedPaper.authors}</strong>
-                </span>
-                <span>·</span>
-                <span className="text-[#fcd386] font-semibold">
-                  Composite Review Score: {selectedPaper.avgScore} / 10
-                </span>
-              </div>
-            </div>
-
-            {/* RELATIONAL INTEGRITY CHECKS */}
-            <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-3 mb-6">
-              <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                <span className="text-[11px] uppercase tracking-widest text-[#fcd386] font-semibold flex items-center gap-1.5">
-                  <span>🛡 Relational & Policy Checks</span>
-                </span>
-                <span className="text-[10px] text-[#86868b] font-mono">ENFORCED</span>
-              </div>
-
-              <div className="grid sm:grid-cols-3 gap-3 text-xs">
-                {/* 1. Review Completeness */}
-                <div
-                  className={`p-3 rounded-lg border ${
-                    selectedStats.isCompleted
-                      ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-300"
-                      : "border-amber-500/30 bg-amber-500/10 text-amber-200"
-                  }`}
-                >
-                  <div className="text-[10px] text-[#86868b] uppercase font-medium">Assigned Reviews</div>
-                  <div className="font-semibold mt-1">
-                    {selectedStats.isCompleted
-                      ? `✓ ${selectedPaper.reviews.length}/${selectedStats.required} Completed`
-                      : `⚠️ ${selectedPaper.reviews.length}/${selectedStats.required} (Incomplete)`}
+            <div className="divide-y divide-line">
+              {/* 1. Paper Header + Immediate Decision Controls */}
+              <div className="p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-mono text-muted">Paper #{selectedPaper.id}</span>
+                      <Tag>{selectedPaper.track}</Tag>
+                      <DecisionBadge decision={selectedPaper.decision} />
+                    </div>
+                    <h2 className="text-lg font-semibold text-heading leading-snug">
+                      {selectedPaper.title}
+                    </h2>
+                    <div className="text-xs text-muted">
+                      Authors: <span className="text-copy">{selectedPaper.authors}</span>
+                    </div>
                   </div>
-                </div>
 
-                {/* 2. Disagreement Metric */}
-                <div
-                  className={`p-3 rounded-lg border ${
-                    selectedStats.isHighDisagreement
-                      ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
-                      : "border-white/10 bg-white/[0.02] text-[#f2e7d5]"
-                  }`}
-                >
-                  <div className="text-[10px] text-[#86868b] uppercase font-medium">Score Disagreement</div>
-                  <div className="font-semibold mt-1">
-                    Δ = {selectedStats.disagreement.toFixed(1)} ({selectedStats.minScore} - {selectedStats.maxScore})
-                  </div>
-                </div>
-
-                {/* 3. Chair Authorship COI */}
-                <div
-                  className={`p-3 rounded-lg border ${
-                    selectedStats.isChairAuthor
-                      ? "border-amber-500/30 bg-amber-500/10 text-amber-200"
-                      : "border-emerald-500/20 bg-emerald-500/5 text-emerald-300"
-                  }`}
-                >
-                  <div className="text-[10px] text-[#86868b] uppercase font-medium">Chair Authorship</div>
-                  <div className="font-semibold mt-1">
-                    {selectedStats.isChairAuthor ? "🔒 Author (COI Lock)" : "✓ Independent (No COI)"}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* HIGH DISAGREEMENT BANNER & TIE-BREAKER ACTION */}
-            {selectedStats.isHighDisagreement && (
-              <div className="p-4 rounded-xl border border-rose-500/30 bg-rose-500/[0.08] text-xs space-y-2 mb-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-rose-300 font-semibold text-sm">
-                    <span>⚠️</span>
-                    <span>High Reviewer Disagreement Detected (Δ = {selectedStats.disagreement.toFixed(1)})</span>
-                  </div>
-                  <button
-                    onClick={() => setTieBreakerModalPaper(selectedPaper)}
-                    className="px-3.5 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] hover:opacity-90 font-semibold transition cursor-pointer text-xs whitespace-nowrap shadow-sm"
-                  >
-                    + Assign Additional Reviewer (Tie-Breaker)
-                  </button>
-                </div>
-                <p className="text-[#d0d0d5] leading-relaxed">
-                  The difference between maximum ({selectedStats.maxScore}/{selectedStats.scaleMax}) and minimum ({selectedStats.minScore}/{selectedStats.scaleMax}) review scores is high. The Program Committee Chair may assign an additional tie-breaker reviewer to resolve conflicting recommendations.
-                </p>
-              </div>
-            )}
-
-            {/* CHAIR AUTHORSHIP CONFLICT BANNER */}
-            {selectedStats.isChairAuthor && (
-              <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/[0.08] text-xs space-y-1.5 mb-6">
-                <div className="flex items-center gap-2 text-amber-300 font-semibold text-sm">
-                  <span>🔒</span>
-                  <span>Chair Authorship Conflict of Interest</span>
-                </div>
-                <p className="text-amber-100/90 leading-relaxed">
-                  As an author on this paper (<em>{selectedPaper.authors}</em>), you are strictly prohibited from recording an acceptance or rejection decision. The final decision is delegated to independent Co-Chair Dr. Elena Rostova.
-                </p>
-              </div>
-            )}
-
-            {/* INCOMPLETE REVIEWS WARNING */}
-            {!selectedStats.isCompleted && (
-              <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/[0.08] text-xs space-y-1.5 mb-6">
-                <div className="flex items-center gap-2 text-amber-300 font-semibold text-sm">
-                  <span>⏳</span>
-                  <span>Pending Committee Reviews</span>
-                </div>
-                <p className="text-amber-100/90 leading-relaxed">
-                  Only <strong>{selectedPaper.reviews.length} of {selectedStats.required}</strong> assigned committee reviews have been completed. All assigned reviews must be completed before recording a formal decision.
-                </p>
-              </div>
-            )}
-
-            {/* PAPER ACCEPTANCE DECISION ACTIONS */}
-            <div className="p-5 rounded-2xl border border-white/15 bg-white/[0.03] space-y-4 mb-6 shadow-sm">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <div>
-                  <h4 className="text-sm font-semibold text-[#f2e7d5] flex items-center gap-2">
-                    <span>Chair Acceptance Decision</span>
-                  </h4>
-                  <p className="text-xs text-[#86868b] mt-0.5">
-                    Record formal conference acceptance or rejection. Decisions require completed reviews and zero chair authorship conflict.
-                  </p>
-                </div>
-                {selectedPaper.decision !== "Pending" && !selectedStats.isChairAuthor && (
-                  <button
-                    onClick={() => handleResetDecision(selectedPaper.id)}
-                    className="text-xs text-[#86868b] hover:text-white cursor-pointer px-2 py-1 rounded hover:bg-white/5 transition"
-                    title="Reset to Pending"
-                  >
-                    ↺ Reset Decision
-                  </button>
-                )}
-              </div>
-
-              {selectedPaper.decision === "Pending" ? (
-                /* PENDING DECISION */
-                <div className="space-y-3 pt-1">
-                  <p className="text-xs text-[#d0d0d5]">
-                    Review the {selectedPaper.reviews.length} committee evaluations below. Once satisfied, submit the final acceptance or rejection decision for this paper:
-                  </p>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/10">
-                    <span className="text-xs text-[#86868b]">
-                      Average reviewer score: <strong className="text-[#fcd386]">{selectedPaper.avgScore} / 10</strong>
-                    </span>
-                    <div className="flex items-center gap-2.5">
-                      <button
-                        onClick={() => handleRejectPaper(selectedPaper.id)}
-                        disabled={selectedStats.isChairAuthor || !selectedStats.isCompleted}
-                        className={`px-4 py-2 text-xs rounded-xl border font-medium transition ${
-                          selectedStats.isChairAuthor || !selectedStats.isCompleted
-                            ? "border-white/10 text-[#86868b] opacity-40 cursor-not-allowed"
-                            : "border-rose-500/40 text-rose-300 hover:bg-rose-500/10 cursor-pointer"
-                        }`}
-                        title={
-                          selectedStats.isChairAuthor
-                            ? "Chair is an author on this paper"
-                            : !selectedStats.isCompleted
-                            ? "All assigned reviews must be completed first"
-                            : "Reject paper"
-                        }
-                      >
-                        ✕ Reject Paper
-                      </button>
-                      <button
-                        onClick={() => handleAcceptPaper(selectedPaper.id)}
-                        disabled={selectedStats.isChairAuthor || !selectedStats.isCompleted}
-                        className={`px-5 py-2 text-xs rounded-xl font-semibold transition shadow-sm ${
-                          selectedStats.isChairAuthor || !selectedStats.isCompleted
-                            ? "bg-white/10 text-[#86868b] opacity-40 cursor-not-allowed"
-                            : "bg-[#fcd386] text-[#1d1d1f] hover:opacity-90 cursor-pointer"
-                        }`}
-                        title={
-                          selectedStats.isChairAuthor
-                            ? "Chair is an author on this paper"
-                            : !selectedStats.isCompleted
-                            ? "All assigned reviews must be completed first"
-                            : "Accept paper into conference"
-                        }
-                      >
-                        ✓ Accept Paper
-                      </button>
+                  <div className="sm:text-right shrink-0 bg-subtle border border-line rounded-xl px-4 py-2.5">
+                    <div className="text-[10px] uppercase tracking-wider text-muted">
+                      Avg Score
+                    </div>
+                    <div className="text-2xl font-semibold text-primary leading-tight mt-0.5">
+                      {selectedPaper.avgScore}
+                      <span className="text-xs font-normal text-muted">
+                        /{selectedStats.scaleMax}
+                      </span>
                     </div>
                   </div>
                 </div>
-              ) : selectedPaper.decision === "Accept" ? (
-                /* ACCEPTED STATUS */
-                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+
+                {/* Action Row */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  {selectedPaper.decision === "Pending" ? (
+                    <>
+                      <span className="text-xs text-muted">
+                        {decisionBlocked
+                          ? blockReason
+                          : `Ready for decision based on ${selectedPaper.reviews.length} completed reviews.`}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleRejectPaper(selectedPaper.id)}
+                          disabled={decisionBlocked}
+                          title={blockReason || "Reject paper"}
+                          className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs rounded-xl border font-medium transition ${
+                            decisionBlocked
+                              ? "border-line text-muted opacity-40 cursor-not-allowed"
+                              : "border-rose-500/40 text-rose-300 hover:bg-rose-500/10 cursor-pointer"
+                          }`}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          Reject
+                        </button>
+                        <button
+                          onClick={() => handleAcceptPaper(selectedPaper.id)}
+                          disabled={decisionBlocked}
+                          title={blockReason || "Accept paper into conference"}
+                          className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs rounded-xl font-semibold transition ${
+                            decisionBlocked
+                              ? "bg-raised text-muted opacity-40 cursor-not-allowed"
+                              : "bg-primary text-canvas hover:opacity-90 cursor-pointer"
+                          }`}
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          Accept Paper
+                        </button>
+                      </div>
+                    </>
+                  ) : selectedPaper.decision === "Accept" ? (
+                    <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                      <div className="text-xs text-emerald-200">
+                        <span className="font-semibold text-emerald-300">
+                          Accepted into {selectedPaper.track}.
+                        </span>{" "}
+                        Ready for time-slot allocation in Session Schedule.
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {onNavigateToSchedule && (
+                          <button
+                            onClick={onNavigateToSchedule}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-canvas text-xs font-semibold hover:opacity-90 transition cursor-pointer"
+                          >
+                            Session Schedule
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        {!selectedStats.isChairAuthor && (
+                          <>
+                            <button
+                              onClick={() => handleRejectPaper(selectedPaper.id)}
+                              className="px-2.5 py-1.5 rounded-lg text-xs text-rose-300 hover:bg-rose-500/10 transition cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                            <button
+                              onClick={() => handleResetDecision(selectedPaper.id)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-muted hover:text-heading hover:bg-raised transition cursor-pointer"
+                              title="Reset to Pending"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              Reset
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/25">
+                      <div className="text-xs text-rose-200">
+                        <span className="font-semibold text-rose-300">Paper Rejected.</span>{" "}
+                        Reviewer feedback will be sent upon publishing decisions.
+                      </div>
+                      {!selectedStats.isChairAuthor && (
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            onClick={() => handleAcceptPaper(selectedPaper.id)}
+                            className="px-3 py-1.5 rounded-lg border border-outline text-heading hover:bg-raised text-xs font-medium transition cursor-pointer"
+                          >
+                            Reconsider & Accept
+                          </button>
+                          <button
+                            onClick={() => handleResetDecision(selectedPaper.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-muted hover:text-heading hover:bg-raised transition cursor-pointer"
+                            title="Reset to Pending"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            Reset
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* 2. Compact Policy Strip + Contextual Alerts */}
+              <div className="px-5 py-4 bg-subtle/40 space-y-3">
+                <div className="grid sm:grid-cols-3 gap-3 text-xs">
+                  <div className="flex items-center gap-2.5">
+                    {selectedStats.isCompleted ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    ) : (
+                      <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                    )}
                     <div>
-                      <div className="text-emerald-300 font-semibold text-sm flex items-center gap-2">
-                        <span>✓ Paper Accepted for Conference Publication</span>
-                        <Tag dark>Approved</Tag>
+                      <div className="text-[11px] text-muted">Reviews</div>
+                      <div
+                        className={`font-medium ${
+                          selectedStats.isCompleted ? "text-emerald-300" : "text-amber-300"
+                        }`}
+                      >
+                        {selectedPaper.reviews.length}/{selectedStats.required}{" "}
+                        {selectedStats.isCompleted ? "Completed" : "Incomplete"}
                       </div>
-                      <p className="text-xs text-[#d0d0d5] mt-1">
-                        This paper is accepted into <strong>{selectedPaper.track}</strong>. It is now placed in the <strong>Session Schedule</strong> tab for time slot allocation.
-                      </p>
                     </div>
-                    {onNavigateToSchedule && (
-                      <button
-                        onClick={onNavigateToSchedule}
-                        className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] text-xs font-semibold hover:opacity-90 transition cursor-pointer whitespace-nowrap shrink-0 shadow-sm"
-                      >
-                        Go to Session Schedule (03) →
-                      </button>
-                    )}
                   </div>
-                  <div className="pt-2 border-t border-emerald-500/20 flex items-center justify-between text-xs">
-                    <span className="text-[#86868b]">Authors will receive camera-ready instructions upon publication.</span>
-                    {!selectedStats.isChairAuthor && (
-                      <button
-                        onClick={() => handleRejectPaper(selectedPaper.id)}
-                        className="text-rose-300 hover:underline cursor-pointer"
-                      >
-                        Change to Reject
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                /* REJECTED STATUS */
-                <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/25 space-y-2">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+
+                  <div className="flex items-center gap-2.5">
+                    <AlertTriangle
+                      className={`w-4 h-4 shrink-0 ${
+                        selectedStats.isHighDisagreement ? "text-rose-400" : "text-muted"
+                      }`}
+                    />
                     <div>
-                      <div className="text-rose-300 font-semibold text-xs flex items-center gap-1.5">
-                        <span>✕ Paper Rejected</span>
-                        <span className="text-[#86868b]">· Will not be published</span>
-                      </div>
-                      <p className="text-xs text-[#86868b] mt-1">
-                        Authors will receive constructive reviewer comments and rubric scores upon notification dispatch.
-                      </p>
-                    </div>
-                    {!selectedStats.isChairAuthor && (
-                      <button
-                        onClick={() => handleAcceptPaper(selectedPaper.id)}
-                        className="px-3.5 py-1.5 rounded-lg border border-white/20 text-[#f2e7d5] hover:bg-white/10 transition cursor-pointer text-xs shrink-0"
+                      <div className="text-[11px] text-muted">Score Spread</div>
+                      <div
+                        className={`font-medium ${
+                          selectedStats.isHighDisagreement ? "text-rose-300" : "text-heading"
+                        }`}
                       >
-                        Reconsider & Accept Paper
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* List of Reviewers & Scores with "Go to Review" Button */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="text-xs uppercase tracking-wider text-[#86868b] font-semibold">
-                  Assigned Committee Evaluations ({selectedPaper.reviews.length} Completed)
-                </div>
-                <div className="text-xs text-[#86868b]">
-                  Read reviewer evaluations before making decision
-                </div>
-              </div>
-
-              {selectedPaper.reviews.map((rev, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-xl border border-white/10 bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-white/20 transition"
-                >
-                  <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-sm text-[#f2e7d5]">{rev.reviewer}</span>
-                      <span className="text-xs text-[#86868b]">({rev.inst})</span>
-                      <Tag dark={rev.score >= 8}>{rev.recommendation}</Tag>
-                    </div>
-
-                    <p className="text-xs text-[#86868b] line-clamp-2 italic">"{rev.summary}"</p>
-
-                    <div className="flex items-center gap-4 text-xs pt-1">
-                      <span className="text-[#86868b]">
-                        Novelty: <strong className="text-[#f2e7d5]">{rev.rubric.novelty}/10</strong>
-                      </span>
-                      <span className="text-[#86868b]">
-                        Rigor: <strong className="text-[#f2e7d5]">{rev.rubric.rigor}/10</strong>
-                      </span>
-                      <span className="text-[#86868b]">
-                        Evaluation:{" "}
-                        <strong className="text-[#f2e7d5]">{rev.rubric.evaluation}/10</strong>
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
-                    <div className="text-right">
-                      <div className="text-3xl font-light text-[#fcd386] tracking-tight">
-                        {rev.score}
-                        <span className="text-xs text-[#86868b]">/10</span>
+                        Δ = {selectedStats.disagreement.toFixed(1)} ({selectedStats.minScore}–
+                        {selectedStats.maxScore})
                       </div>
-                      <div className="text-[10px] text-[#86868b]">Reviewer Score</div>
                     </div>
+                  </div>
 
-                    {/* "Go to Review" Button to view full reviewer report */}
-                    <Btn
-                      onClick={() =>
-                        setActiveReviewDetail({
-                          paperTitle: selectedPaper.title,
-                          ...rev,
-                        })
-                      }
-                      className="whitespace-nowrap"
+                  <div className="flex items-center gap-2.5">
+                    {selectedStats.isChairAuthor ? (
+                      <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+                    ) : (
+                      <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                    )}
+                    <div>
+                      <div className="text-[11px] text-muted">Chair COI</div>
+                      <div
+                        className={`font-medium ${
+                          selectedStats.isChairAuthor ? "text-amber-300" : "text-emerald-300"
+                        }`}
+                      >
+                        {selectedStats.isChairAuthor ? "Author Lock" : "Independent"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Alert: High Disagreement */}
+                {selectedStats.isHighDisagreement && (
+                  <div className="px-3.5 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                    <div className="text-rose-200">
+                      <strong className="text-rose-300">High disagreement (Δ = {selectedStats.disagreement.toFixed(1)}):</strong>{" "}
+                      Scores span {selectedStats.minScore}/{selectedStats.scaleMax} to{" "}
+                      {selectedStats.maxScore}/{selectedStats.scaleMax}. Assign an extra reviewer
+                      to break the tie.
+                    </div>
+                    <button
+                      onClick={() => setTieBreakerModalPaper(selectedPaper)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-canvas hover:opacity-90 font-semibold transition cursor-pointer text-xs whitespace-nowrap shrink-0"
                     >
-                      Go to Review →
-                    </Btn>
+                      <UserPlus className="w-3.5 h-3.5" />
+                      Assign Tie-Breaker
+                    </button>
                   </div>
-                </div>
-              ))}
-            </div>
+                )}
 
-            <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-[#86868b]">
-              <span>
-                Formal acceptance & rejection letters will be dispatched to authors upon batch publishing.
-              </span>
-              <Btn solid onClick={() => showToast("Decisions saved and queued for formal author dispatch.")}>
-                Publish All Decisions
-              </Btn>
+                {/* Alert: Chair COI */}
+                {selectedStats.isChairAuthor && (
+                  <div className="px-3.5 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200">
+                    <strong className="text-amber-300">Authorship COI Lock:</strong> You are listed
+                    as an author ({selectedPaper.authors}). Decisions are disabled and delegated to
+                    an independent Co-Chair.
+                  </div>
+                )}
+
+                {/* Alert: Incomplete Reviews */}
+                {!selectedStats.isCompleted && (
+                  <div className="px-3.5 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200">
+                    <strong className="text-amber-300">Waiting on reviews:</strong>{" "}
+                    {selectedPaper.reviews.length} of {selectedStats.required} assigned reviews
+                    completed. All assigned reviews are required before deciding.
+                  </div>
+                )}
+              </div>
+
+              {/* 3. Committee Evaluations */}
+              <div className="p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-heading">
+                    Committee Reviews ({selectedPaper.reviews.length})
+                  </h3>
+                  <span className="text-[11px] text-muted">
+                    Scale 1–{selectedStats.scaleMax}
+                  </span>
+                </div>
+
+                {selectedPaper.reviews.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-muted">
+                    No reviews submitted yet for this paper.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-line border border-line rounded-xl overflow-hidden bg-subtle/40">
+                    {selectedPaper.reviews.map((rev, idx) => (
+                      <div
+                        key={idx}
+                        className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-raised/40 transition"
+                      >
+                        <div className="space-y-1.5 flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-semibold text-sm text-heading">
+                              {rev.reviewer}
+                            </span>
+                            <span className="text-xs text-muted">{rev.inst}</span>
+                            <Tag dark={rev.score >= (selectedStats.scaleMax === 5 ? 4 : 8)}>
+                              {rev.recommendation}
+                            </Tag>
+                          </div>
+
+                          <p className="text-xs text-copy/80 line-clamp-2">"{rev.summary}"</p>
+
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted pt-0.5">
+                            <span>
+                              Novelty{" "}
+                              <strong className="text-heading">{rev.rubric.novelty}</strong>
+                            </span>
+                            <span>
+                              Rigor <strong className="text-heading">{rev.rubric.rigor}</strong>
+                            </span>
+                            <span>
+                              Evaluation{" "}
+                              <strong className="text-heading">{rev.rubric.evaluation}</strong>
+                            </span>
+                            <span>
+                              Clarity{" "}
+                              <strong className="text-heading">{rev.rubric.clarity}</strong>
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                          <div className="text-xl font-semibold text-primary">
+                            {rev.score}
+                            <span className="text-xs font-normal text-muted">
+                              /{selectedStats.scaleMax}
+                            </span>
+                          </div>
+                          <button
+                            onClick={() =>
+                              setActiveReviewDetail({
+                                paperTitle: selectedPaper.title,
+                                scaleMax: selectedStats.scaleMax,
+                                ...rev,
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-outline text-xs text-heading hover:bg-raised transition cursor-pointer whitespace-nowrap"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-muted" />
+                            Full Review
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-          </Card>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
