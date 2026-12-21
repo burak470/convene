@@ -8,23 +8,21 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { USE_MOCK, chairApi, conferenceApi, paperApi, sponsorshipApi } from "@/api";
+import { USE_MOCK, USE_PAPER_MOCK, conferenceApi, paperApi } from "@/api";
 import type {
   AuthorManuscript,
   ConferenceSummaryDTO,
-  ConfSponsorshipApplication,
-  ConfSponsorshipPackage,
   PaperDecideItem,
 } from "@/types/models";
 import {
-  defaultSponsorshipApplications,
-  defaultSponsorshipPackages,
   initialAuthorManuscripts,
 } from "@/data/mockData";
 import { defaultChairPapers } from "@/pages/chair/AcceptanceDecisions";
 
 export interface ConferenceContextValue {
   error: string;
+  loadingConferences: boolean;
+  retryConferences: () => void;
   chairCatalog: ConferenceSummaryDTO[];
   addConference: (conference: ConferenceSummaryDTO) => void;
   activeChairId?: number;
@@ -37,8 +35,6 @@ export interface ConferenceContextValue {
   activeReviewerConference: string;
   setActiveReviewerConference: (conf: string) => void;
 
-  activeAuthorConference: string;
-  activeAuthorTrack: string;
   authorManuscripts: AuthorManuscript[];
   addAuthorManuscript: (manuscript: AuthorManuscript, file?: File) => Promise<void>;
   authorManuscriptsError: string | null;
@@ -51,11 +47,6 @@ export interface ConferenceContextValue {
   chairPapers: PaperDecideItem[];
   setChairPapers: Dispatch<SetStateAction<PaperDecideItem[]>>;
 
-  sponsorshipPackages: ConfSponsorshipPackage[];
-  setSponsorshipPackages: Dispatch<SetStateAction<ConfSponsorshipPackage[]>>;
-  sponsorshipApplications: ConfSponsorshipApplication[];
-  setSponsorshipApplications: Dispatch<SetStateAction<ConfSponsorshipApplication[]>>;
-  addSponsorshipApplication: (app: ConfSponsorshipApplication) => void;
 }
 
 const ConferenceContext = createContext<ConferenceContextValue | null>(null);
@@ -63,7 +54,7 @@ const ConferenceContext = createContext<ConferenceContextValue | null>(null);
 export const conferenceLabel = (c: ConferenceSummaryDTO) => c.name + " #" + c.conferenceId;
 
 export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
-  const { currentUser, isSponsor } = useAuth();
+  const { currentUser, activeRole } = useAuth();
   const [chairCatalog, setChairCatalog] = useState<ConferenceSummaryDTO[]>([]);
   const [committee, setCommittee] = useState<ConferenceSummaryDTO[]>([]);
   const [chairChoice, setActiveChairConference] = useState("");
@@ -74,49 +65,50 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
   const activeReviewerConference = reviewerConferences.includes(reviewerChoice) ? reviewerChoice : reviewerConferences[0] ?? "";
   const activeChairId = chairCatalog[chairConferences.indexOf(activeChairConference)]?.conferenceId;
   const activeReviewerId = committee[reviewerConferences.indexOf(activeReviewerConference)]?.conferenceId;
-  const activeAuthorConference = "";
-  const activeAuthorTrack = "";
-  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [chairStatus, setChairStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [reviewerStatus, setReviewerStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const status = activeRole === "Chair" ? chairStatus : activeRole === "Reviewer" ? reviewerStatus : "ready";
+  const error = status === "failed" ? "Could not load your conferences." : "";
+  const retryConferences = () => {
+    if (activeRole === "Chair") setChairStatus("loading");
+    if (activeRole === "Reviewer") setReviewerStatus("loading");
+    setAttempt(n => n + 1);
+  };
   const [authorManuscripts, setAuthorManuscripts] =
-    useState<AuthorManuscript[]>(USE_MOCK ? initialAuthorManuscripts : []);
+    useState<AuthorManuscript[]>(USE_PAPER_MOCK ? initialAuthorManuscripts : []);
   const [authorManuscriptsError, setAuthorManuscriptsError] = useState<string | null>(null);
 
   const [chairPapers, setChairPapers] = useState<PaperDecideItem[]>(USE_MOCK ? defaultChairPapers : []);
-  const [sponsorshipPackages, setSponsorshipPackages] = useState<ConfSponsorshipPackage[]>(
-    USE_MOCK ? defaultSponsorshipPackages : [],
-  );
-  const [sponsorshipApplications, setSponsorshipApplications] = useState<
-    ConfSponsorshipApplication[]
-  >(USE_MOCK ? defaultSponsorshipApplications : []);
 
   useEffect(() => {
     let live = true;
-    const failed = () => { if (live) setError("Could not load your conferences."); };
-    if (currentUser?.roles.includes("Chair")) {
-      conferenceApi.listChairConferences().then(list => { if (live) setChairCatalog(list); }).catch(failed);
+    if (activeRole === "Chair" && currentUser?.roles.includes("Chair")) {
+      conferenceApi.listChairConferences().then(list => {
+        if (live) { setChairCatalog(list); setChairStatus("ready"); }
+      }).catch(() => { if (live) setChairStatus("failed"); });
     }
-    if (currentUser?.roles.includes("Reviewer")) {
-      conferenceApi.listReviewerConferences().then(list => { if (live) setCommittee(list); }).catch(failed);
+    if (activeRole === "Reviewer" && currentUser?.roles.includes("Reviewer")) {
+      conferenceApi.listReviewerConferences().then(list => {
+        if (live) { setCommittee(list); setReviewerStatus("ready"); }
+      }).catch(() => { if (live) setReviewerStatus("failed"); });
     }
-    if (currentUser?.roles.includes("Author") && !USE_MOCK) {
+    return () => { live = false; };
+  }, [activeRole, currentUser, attempt]);
+
+  useEffect(() => {
+    let live = true;
+    if (currentUser?.roles.includes("Author") && !USE_PAPER_MOCK) {
       paperApi.listAuthorManuscripts()
         .then(list => { if (live) { setAuthorManuscripts(list); setAuthorManuscriptsError(null); } })
-        .catch((e: Error) => { if (live) { setError("Manuscripts are unavailable."); setAuthorManuscriptsError(e.message); } });
+        .catch((e: Error) => { if (live) { setAuthorManuscriptsError(e.message); } });
     }
     return () => { live = false; };
   }, [currentUser]);
 
   useEffect(() => {
-    if (USE_MOCK || isSponsor || !activeChairId) return;
-    let live = true;
-    const failed = () => { if (live) setError("Some conference data is unavailable."); };
-    if (activeChairId) {
-      chairApi.listConferencePapers(activeChairId).then(list => { if (live) setChairPapers(list); }).catch(failed);
-    }
-    sponsorshipApi.listPackages(activeChairId).then(list => { if (live) setSponsorshipPackages(list); }).catch(failed);
-    sponsorshipApi.listApplications(activeChairId).then(list => { if (live) setSponsorshipApplications(list); }).catch(failed);
-    return () => { live = false; };
-  }, [activeChairId, isSponsor]);
+    setChairPapers(USE_MOCK ? defaultChairPapers : []);
+  }, [activeChairId]);
 
   const addAuthorManuscript = async (manuscript: AuthorManuscript, file?: File) => {
     const saved = await paperApi.submitPaper(manuscript, file);
@@ -133,16 +125,12 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
     return updated;
   };
 
-  const addSponsorshipApplication = (app: ConfSponsorshipApplication) => {
-    void sponsorshipApi.submitApplication(app);
-    setSponsorshipApplications((prev) => [app, ...prev]);
-  };
-
   return (
     <ConferenceContext.Provider
       value={{
-        error, chairCatalog, activeChairId, activeReviewerId,
+        error, loadingConferences: status === "loading", retryConferences, chairCatalog, activeChairId, activeReviewerId,
         addConference: conf => {
+          setChairStatus("ready");
           setChairCatalog(previous => [conf, ...previous.filter(c => c.conferenceId !== conf.conferenceId)]);
           setActiveChairConference(conferenceLabel(conf));
         },
@@ -152,19 +140,12 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
         reviewerConferences,
         activeReviewerConference,
         setActiveReviewerConference,
-        activeAuthorConference,
-        activeAuthorTrack,
         authorManuscripts,
         addAuthorManuscript,
         authorManuscriptsError,
         uploadAuthorManuscriptVersion,
         chairPapers,
         setChairPapers,
-        sponsorshipPackages,
-        setSponsorshipPackages,
-        sponsorshipApplications,
-        setSponsorshipApplications,
-        addSponsorshipApplication,
       }}
     >
       {children}

@@ -1,4 +1,4 @@
-import { apiClient, USE_MOCK } from "@/api/client";
+import { apiClient, USE_PAPER_MOCK } from "@/api/client";
 import { authorPaperReviewsData, initialAuthorManuscripts } from "@/data/mockData";
 import type { AuthorManuscript, AuthorReviewData } from "@/types/models";
 import type { AuthorReviewsDTO, PaperDTO, PaperVersionDTO } from "@/types/paper";
@@ -34,6 +34,8 @@ const toManuscript = ({ paper, keywords, authors }: PaperDTO): AuthorManuscript 
   submittedAt: formatDate(paper.submissionDate),
   isDeadlinePassed: !paper.canUploadRevision,
   cameraReadyUploaded: paper.cameraReadyUploaded,
+  canUploadCameraReady: paper.canUploadCameraReady,
+  cameraReadyDeadline: paper.cameraReadyDeadline?.replace("T", " ").slice(0, 16),
   reviewCount: paper.visibleReviewCount,
   versions: [],
 });
@@ -80,7 +82,7 @@ const toReviewData = ({ decision, reviews }: AuthorReviewsDTO): AuthorReviewData
 
 export const paperApi = {
   async listAuthorManuscripts(): Promise<AuthorManuscript[]> {
-    if (USE_MOCK) {
+    if (USE_PAPER_MOCK) {
       return initialAuthorManuscripts;
     }
     const { data } = await apiClient.get<PaperDTO[]>("/papers/mine");
@@ -88,7 +90,7 @@ export const paperApi = {
   },
 
   async submitPaper(manuscript: AuthorManuscript, file?: File): Promise<AuthorManuscript> {
-    if (USE_MOCK) {
+    if (USE_PAPER_MOCK) {
       return manuscript;
     }
     if (!file) {
@@ -116,7 +118,7 @@ export const paperApi = {
     file: File,
     revisionNote: string,
   ): Promise<AuthorManuscript> {
-    if (USE_MOCK) {
+    if (USE_PAPER_MOCK) {
       const version = `v${(parseInt(paper.version.replace("v", "")) || 1) + 1}`;
       const isCameraReady = paper.status === "Accepted";
       const note = revisionNote || (isCameraReady ? "Camera-ready version" : "Revision");
@@ -142,7 +144,7 @@ export const paperApi = {
   },
 
   async listVersions(paper: AuthorManuscript): Promise<AuthorManuscript["versions"]> {
-    if (USE_MOCK) {
+    if (USE_PAPER_MOCK) {
       return paper.versions;
     }
     const { data } = await apiClient.get<PaperVersionDTO[]>(`/papers/${paper.id}/versions`);
@@ -168,10 +170,10 @@ export const paperApi = {
   },
 
   async getAuthorVisibleReviews(paper: AuthorManuscript): Promise<AuthorReviewData> {
-    if (USE_MOCK) {
+    if (USE_PAPER_MOCK) {
       return authorPaperReviewsData[paper.title];
     }
     const { data } = await apiClient.get<AuthorReviewsDTO>(`/papers/${paper.id}/reviews`);
-    return toReviewData(data);
+    return { ...toReviewData(data), cameraReadyDeadline: paper.cameraReadyDeadline && paper.cameraReadyDeadline + " UTC" };
   },
 };

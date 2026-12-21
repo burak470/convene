@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { adminApi, authApi, USE_MOCK } from "@/api";
+import { adminApi, authApi } from "@/api";
 import type { AuthLoginRequest, AuthSessionResponse, LoginMode, Registration, Role, UserAccount } from "@/types/models";
-import { initialMockUsers } from "@/pages/auth/CreateAccount";
 
 function useSession() {
   const [session, setSession] = useState<AuthSessionResponse | null>(null);
@@ -83,7 +82,7 @@ function useSession() {
 
   return {
     ready, error, authed: !!session, currentUser, activeRole, loginMode, setLoginMode,
-    users: session?.accountType === "academic" && USE_MOCK ? initialMockUsers : users,
+    users,
     isSponsor: session?.accountType === "sponsor",
     sponsorCompany: session?.sponsor?.name ?? "",
     sponsorId: session?.sponsor?.sponsor_id,

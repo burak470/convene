@@ -28,7 +28,7 @@ export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
   const [confirmLogout, setConfirmLogout] = useState(false);
   const navigate = useNavigate();
   const {
-    chairConferences, activeChairConference, setActiveChairConference,
+    chairConferences, activeChairConference, setActiveChairConference, loadingConferences, error,
     reviewerConferences, activeReviewerConference, setActiveReviewerConference,
   } = useConference();
   const chair = activeRole === "Chair";
@@ -41,27 +41,34 @@ export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
         {screens.map(screen => {
           const Icon = activeRole === "Author" && screen.id === "dash" ? FileText : icons[screen.id];
           const scoped = (chair || activeRole === "Reviewer") && !["create", "dash"].includes(screen.id);
-          if (scoped && !conferences.length) return null;
+          const unavailable = scoped && !conferences.length;
+          if (unavailable && !chair) return null;
           return (
             <div key={screen.id}>
               {(screen.id === "conf-overview" || screen.id === "bid") && (
                 <label className="conference-select">
-                  <select value={chair ? activeChairConference : activeReviewerConference}
+                  <select disabled={unavailable} value={chair ? activeChairConference : activeReviewerConference}
                     aria-label="Active conference" onChange={e => {
                       if (chair) setActiveChairConference(e.target.value);
                       else setActiveReviewerConference(e.target.value);
                       navigate(screen.path);
                       close();
                     }}>
+                    {unavailable && <option value="">{loadingConferences ? "Loading conferences..." : error ? "Conferences unavailable" : "No conferences yet"}</option>}
                     {conferences.map(name => <option key={name}>{name}</option>)}
                   </select>
                   <ChevronDown size={15} />
                 </label>
               )}
-              <NavLink to={screen.path} className="nav-item" onClick={close}>
+              {unavailable ? (
+                <button type="button" disabled className="nav-item">
+                  <Icon size={18} aria-hidden="true" />
+                  {screen.label}
+                </button>
+              ) : <NavLink to={screen.path} className="nav-item" onClick={close}>
                 <Icon size={18} aria-hidden="true" />
                 {screen.label}
-              </NavLink>
+              </NavLink>}
             </div>
           );
         })}

@@ -77,6 +77,10 @@ export interface ConferenceSummaryDTO {
   submissionDeadline: string;
   reviewDeadline?: string;
   registrationDeadline?: string;
+  maxSubmissionsPerAuthor: number;
+  maxPapersPerReviewer: number;
+  cameraReadyDeadline?: string | null;
+  reviewCriteria: { criterionId: number; name: string }[];
   attendeeCount: number;
   chairId: number;
   chairName: string;
@@ -96,8 +100,12 @@ export interface CreateConferenceRequest {
   startDate: string;
   endDate: string;
   submissionDeadline: string;
-  reviewDeadline?: string;
+  reviewDeadline: string;
   registrationDeadline?: string;
+  maxSubmissionsPerAuthor: number;
+  maxPapersPerReviewer: number;
+  cameraReadyDeadline: string;
+  reviewCriteria: string[];
   areaId?: number;
   reviewerIds?: number[];
   tracks: { name: string; description?: string }[];

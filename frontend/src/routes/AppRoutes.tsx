@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import type { ConfSponsorshipApplication } from "@/types/models";
+import { sponsorshipApi } from "@/api/sponsorshipApi";
 import { authApi } from "@/api";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AppLayout } from "@/routes/AppLayout";
@@ -21,13 +24,28 @@ import { Bid, Coi } from "@/pages/reviewer/PaperBidding";
 import { Review } from "@/pages/reviewer/SubmitReview";
 
 import BrowseConferences from "@/pages/author/BrowseConferences";
-import { Submit } from "@/pages/author/SubmitPaper";
 
 import { SponsorPortal } from "@/pages/sponsor/SponsorPortal";
 
 import { UserDirectory } from "@/pages/admin/UserDirectory";
 import AdminResearchAreas from "@/pages/admin/AdminResearchAreas";
 import { Reports } from "@/pages/admin/AdminReports";
+
+function ConferenceAwards() {
+  const { activeChairId, activeChairConference } = useConference();
+  const [applications, setApplications] = useState<ConfSponsorshipApplication[]>([]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    if (activeChairId) sponsorshipApi.listApplications(activeChairId)
+      .then(list => { if (live) setApplications(list); })
+      .catch(() => { if (live) setFailed(true); });
+    return () => { live = false; };
+  }, [activeChairId]);
+  if (!activeChairId) return <p>Select a conference first.</p>;
+  if (failed) return <p role="alert">Could not load conference sponsors.</p>;
+  return <Awards conference={activeChairConference} sponsorshipApplications={applications} />;
+}
 
 export const AppRoutes = () => {
   const navigate = useNavigate();
@@ -51,18 +69,13 @@ export const AppRoutes = () => {
     activeChairConference,
     setActiveChairConference,
     activeReviewerConference,
-    activeAuthorConference,
-    activeAuthorTrack,
     authorManuscripts,
     addAuthorManuscript,
     authorManuscriptsError,
     uploadAuthorManuscriptVersion,
     chairPapers,
     setChairPapers,
-    sponsorshipPackages,
-    setSponsorshipPackages,
-    sponsorshipApplications,
-    setSponsorshipApplications,
+    activeChairId,
   } = useConference();
 
   const homePath = !authed
@@ -143,22 +156,13 @@ export const AppRoutes = () => {
             <Route
               path="/chair/sponsorships"
               element={
-                <Sponsorships
-                  conference={activeChairConference}
-                  packages={sponsorshipPackages}
-                  setPackages={setSponsorshipPackages}
-                  applications={sponsorshipApplications}
-                  setApplications={setSponsorshipApplications}
-                />
+                <Sponsorships key={activeChairId} />
               }
             />
             <Route
               path="/chair/awards"
               element={
-                <Awards
-                  conference={activeChairConference}
-                  sponsorshipApplications={sponsorshipApplications}
-                />
+                <ConferenceAwards key={activeChairId} />
               }
             />
             <Route path="/chair/create" element={<Create />} />
@@ -210,16 +214,7 @@ export const AppRoutes = () => {
                 />
               }
             />
-            <Route
-              path="/author/submit"
-              element={
-                <Submit
-                  initialConference={activeAuthorConference}
-                  initialTrack={activeAuthorTrack}
-                  registeredUsers={users}
-                />
-              }
-            />
+            <Route path="/author/submit" element={<Navigate replace to="/author/conferences" />} />
 
             {/* Sponsor Module */}
             <Route

@@ -3,8 +3,8 @@ import axios from "axios";
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
 
-// Auth, conference management and admin always use the backend.
-// Set VITE_USE_MOCK=false in frontend/.env to switch to live backend calls.
+// Only unmerged Chair / Reviewer features use the legacy mock switch.
+export const USE_PAPER_MOCK = import.meta.env.VITE_USE_PAPER_MOCK === "true";
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
 
 const CONFERENCE_NAME_TO_ID: Record<string, number> = {

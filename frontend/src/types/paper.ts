@@ -14,6 +14,8 @@ export interface PaperDTO {
     canUploadRevision: boolean;
     abstractText?: string | null;
     cameraReadyUploaded: boolean;
+    canUploadCameraReady: boolean;
+    cameraReadyDeadline?: string | null;
     visibleReviewCount: number;
   };
   keywords: string[];

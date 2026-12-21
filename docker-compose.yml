@@ -4,7 +4,7 @@ services:
     container_name: convene_mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
       MYSQL_DATABASE: convene_db
       MYSQL_USER: convene_user
       MYSQL_PASSWORD: convene_password

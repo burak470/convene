@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Btn, Tag, Card, Table, Stat } from "@/components/ui";
-import { USE_MOCK } from "@/api/client";
 import { sponsorshipApi } from "@/api/sponsorshipApi";
 import { useConference } from "@/context/ConferenceContext";
-
-import type {
-    ConfSponsorshipPackage,
-    ConfSponsorshipApplication,
-} from "@/types/app";
 
 import type {
     BenefitDto,
@@ -16,26 +10,10 @@ import type {
     TrackOptionDto,
 } from "@/types/sponsorship";
 
-import {
-    defaultSponsorshipPackages,
-    defaultSponsorshipApplications,
-} from "@/data/mockData";
-
-export interface SponsorshipsProps {
-    conference?: string;
-    packages?: ConfSponsorshipPackage[];
-    setPackages?: React.Dispatch<React.SetStateAction<ConfSponsorshipPackage[]>>;
-    applications?: ConfSponsorshipApplication[];
-    setApplications?: React.Dispatch<React.SetStateAction<ConfSponsorshipApplication[]>>;
-}
-
-export const Sponsorships = ({
-                                 conference = "SIGMOD 2027",
-                             }: SponsorshipsProps) => {
-    const { activeChairId, chairCatalog } = useConference();
-    const activeConf = chairCatalog.find((c) => c.conferenceId === activeChairId);
-    const conferenceId = USE_MOCK ? 1 : activeChairId;
-    const conferenceDisplayName = activeConf?.name || conference;
+export const Sponsorships = () => {
+    const { activeChairId: conferenceId, chairCatalog } = useConference();
+    const activeConf = chairCatalog.find(c => c.conferenceId === conferenceId);
+    const conferenceDisplayName = activeConf?.name;
 
     const [packages, setPackages] = useState<PackageCatalogDto[]>([]);
     const [applications, setApplications] = useState<SponsorshipOverviewDto[]>([]);
@@ -74,50 +52,6 @@ export const Sponsorships = ({
     };
 
     const loadData = useCallback(async () => {
-        if (USE_MOCK) {
-            const mockConfId = conferenceId ?? 1;
-            setPackages(
-                defaultSponsorshipPackages.map((p, i) => ({
-                    packageId: i + 1,
-                    packageType: p.tier,
-                    description: p.benefits,
-                    packageCost: p.minAmount,
-                    conferenceId: mockConfId,
-                    conferenceName: conferenceDisplayName,
-                    startDate: "2027-06-21",
-                    endDate: "2027-06-26",
-                    hasNamingRights: p.hasAwardNamingRight,
-                    benefits: p.benefits,
-                    approvedSponsors: p.confirmed,
-                    spotsRemaining: p.hasAwardNamingRight ? Math.max(0, p.spots - p.confirmed) : null,
-                })),
-            );
-            setApplications(
-                defaultSponsorshipApplications.map((a) => ({
-                    sponsorshipId: a.id,
-                    sponsorId: a.id,
-                    sponsorName: a.company,
-                    status: a.status === "Below Minimum" ? "Pending" : a.status,
-                    contractDate: a.date,
-                    offeredAmount: a.amountPaid,
-                    contactName: null,
-                    contactEmail: a.contact,
-                    notes: a.notes,
-                    packageId: 1,
-                    packageType: a.tier,
-                    packageCost: a.amountPaid,
-                    hasNamingRights: a.hasAwardNamingRight,
-                    conferenceId: mockConfId,
-                    conferenceName: conferenceDisplayName,
-                    assignedTrackId: a.assignedTrack ? 1 : null,
-                    assignedTrackName: a.assignedTrack || null,
-                    awardTitle: a.awardNamingCitation || null,
-                    preferredTracks: a.preferredTracks,
-                })),
-            );
-            return;
-        }
-
         if (conferenceId === undefined) {
             setPackages([]);
             setApplications([]);
@@ -140,7 +74,7 @@ export const Sponsorships = ({
         } finally {
             setLoading(false);
         }
-    }, [conferenceDisplayName, conferenceId]);
+    }, [conferenceId]);
 
     useEffect(() => {
         void loadData();
@@ -158,7 +92,6 @@ export const Sponsorships = ({
         setSelectedTrackId(app.assignedTrackId);
         setErrorMsg(null);
 
-        if (USE_MOCK) return;
 
         setLoadingTracks(true);
         try {
@@ -246,7 +179,7 @@ export const Sponsorships = ({
 
     const nonNamingBenefits = benefits.filter((b) => b.category !== "Naming Rights");
 
-    if (!USE_MOCK && conferenceId === undefined) {
+    if (conferenceId === undefined) {
         return (
             <Card title="Sponsorship Management">
                 <p className="text-xs text-[#86868b]">

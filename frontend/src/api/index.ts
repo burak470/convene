@@ -1,4 +1,4 @@
-export { apiClient, API_BASE_URL, resolveConferenceId, USE_MOCK } from "@/api/client";
+export { apiClient, API_BASE_URL, resolveConferenceId, USE_MOCK, USE_PAPER_MOCK } from "@/api/client";
 export { authApi } from "@/api/authApi";
 export { adminApi } from "@/api/adminApi";
 export { conferenceApi } from "@/api/conferenceApi";
