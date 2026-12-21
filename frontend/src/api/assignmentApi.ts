@@ -10,10 +10,7 @@ import type {
   ReviewerWorkloadDto,
 } from "@/types/assignment";
 
-// The logged-in user is sent in the X-User-Id header, like the sponsorship module.
-const userHeaders = () => ({
-  "X-User-Id": localStorage.getItem("convene_user_id") || "1",
-});
+// The backend reads the acting user from the session cookie that apiClient sends (withCredentials).
 
 /**
  * The sidebar keeps conferences by display name ("SIGMOD 2026"), while the database uses ids.
@@ -35,15 +32,13 @@ export const assignmentApi = {
 
   async listCommitteeConferences(): Promise<ConferenceRefDto[]> {
     if (USE_MOCK) return assignmentMock.listCommitteeConferences();
-    const { data } = await apiClient.get<ConferenceRefDto[]>("/committee/conferences", {
-      headers: userHeaders(),
-    });
+    const { data } = await apiClient.get<ConferenceRefDto[]>("/committee/conferences");
     return data;
   },
 
   async getExpertise(): Promise<string[]> {
     if (USE_MOCK) return assignmentMock.getExpertise();
-    const { data } = await apiClient.get<string[]>("/committee/expertise", { headers: userHeaders() });
+    const { data } = await apiClient.get<string[]>("/committee/expertise");
     return data;
   },
 
@@ -52,7 +47,6 @@ export const assignmentApi = {
     const { data } = await apiClient.post<string[]>(
       "/committee/expertise",
       { expertise },
-      { headers: userHeaders() },
     );
     return data;
   },
@@ -61,16 +55,13 @@ export const assignmentApi = {
     if (USE_MOCK) return assignmentMock.removeExpertise(expertise);
     const { data } = await apiClient.delete<string[]>("/committee/expertise", {
       params: { expertise },
-      headers: userHeaders(),
     });
     return data;
   },
 
   async getWorkload(): Promise<ReviewerWorkloadDto> {
     if (USE_MOCK) return assignmentMock.getWorkload();
-    const { data } = await apiClient.get<ReviewerWorkloadDto>("/committee/workload", {
-      headers: userHeaders(),
-    });
+    const { data } = await apiClient.get<ReviewerWorkloadDto>("/committee/workload");
     return data;
   },
 
@@ -78,9 +69,7 @@ export const assignmentApi = {
 
   async getBidding(conferenceId: number): Promise<BiddingOverviewDto> {
     if (USE_MOCK) return assignmentMock.getBidding(conferenceId);
-    const { data } = await apiClient.get<BiddingOverviewDto>(`/conferences/${conferenceId}/bidding`, {
-      headers: userHeaders(),
-    });
+    const { data } = await apiClient.get<BiddingOverviewDto>(`/conferences/${conferenceId}/bidding`);
     return data;
   },
 
@@ -89,7 +78,6 @@ export const assignmentApi = {
     const { data } = await apiClient.put<BiddingOverviewDto>(
       `/conferences/${conferenceId}/bidding`,
       { choices },
-      { headers: userHeaders() },
     );
     return data;
   },
@@ -98,17 +86,13 @@ export const assignmentApi = {
 
   async listChairConferences(): Promise<ConferenceRefDto[]> {
     if (USE_MOCK) return assignmentMock.listChairConferences();
-    const { data } = await apiClient.get<ConferenceRefDto[]>("/assignment/conferences", {
-      headers: userHeaders(),
-    });
+    const { data } = await apiClient.get<ConferenceRefDto[]>("/assignment/conferences");
     return data;
   },
 
   async getAssignmentBoard(conferenceId: number): Promise<AssignmentBoardDto> {
     if (USE_MOCK) return assignmentMock.getAssignmentBoard(conferenceId);
-    const { data } = await apiClient.get<AssignmentBoardDto>(`/conferences/${conferenceId}/assignment`, {
-      headers: userHeaders(),
-    });
+    const { data } = await apiClient.get<AssignmentBoardDto>(`/conferences/${conferenceId}/assignment`);
     return data;
   },
 
@@ -116,7 +100,6 @@ export const assignmentApi = {
     if (USE_MOCK) return assignmentMock.listCandidates(paperId);
     const { data } = await apiClient.get<ReviewerCandidateDto[]>(
       `/papers/${paperId}/assignment-candidates`,
-      { headers: userHeaders() },
     );
     return data;
   },
@@ -126,7 +109,6 @@ export const assignmentApi = {
     const { data } = await apiClient.post<ReviewerCandidateDto[]>(
       `/papers/${paperId}/assignments`,
       { reviewerId },
-      { headers: userHeaders() },
     );
     return data;
   },
@@ -135,7 +117,6 @@ export const assignmentApi = {
     if (USE_MOCK) return assignmentMock.unassignReviewer(paperId, reviewerId);
     const { data } = await apiClient.delete<ReviewerCandidateDto[]>(
       `/papers/${paperId}/assignments/${reviewerId}`,
-      { headers: userHeaders() },
     );
     return data;
   },
@@ -144,9 +125,7 @@ export const assignmentApi = {
 
   async listCommittee(conferenceId: number): Promise<CommitteeMemberDto[]> {
     if (USE_MOCK) return assignmentMock.listCommittee(conferenceId);
-    const { data } = await apiClient.get<CommitteeMemberDto[]>(`/conferences/${conferenceId}/committee`, {
-      headers: userHeaders(),
-    });
+    const { data } = await apiClient.get<CommitteeMemberDto[]>(`/conferences/${conferenceId}/committee`);
     return data;
   },
 
@@ -155,7 +134,6 @@ export const assignmentApi = {
     const { data } = await apiClient.post<CommitteeMemberDto[]>(
       `/conferences/${conferenceId}/committee`,
       { email },
-      { headers: userHeaders() },
     );
     return data;
   },
@@ -164,7 +142,6 @@ export const assignmentApi = {
     if (USE_MOCK) return assignmentMock.removeCommitteeMember(conferenceId, reviewerId);
     const { data } = await apiClient.delete<CommitteeMemberDto[]>(
       `/conferences/${conferenceId}/committee/${reviewerId}`,
-      { headers: userHeaders() },
     );
     return data;
   },

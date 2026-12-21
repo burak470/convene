@@ -7,6 +7,7 @@ import com.convene.assignment.dto.CommitteeMemberDto;
 import com.convene.assignment.dto.ConferenceRefDto;
 import com.convene.assignment.dto.ReviewerCandidateDto;
 import com.convene.assignment.dto.ReviewerSuggestionDto;
+import com.convene.auth.AccessControl;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -14,7 +15,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -24,95 +24,96 @@ import java.util.List;
 
 /**
  * Chair side of the module: program committee (Serves_On) and paper-to-reviewer assignment
- * (design report 4.1.9). The logged-in chair is passed in the X-User-Id header.
+ * (design report 4.1.9). The chair is the user of the signed-in session.
  */
 @RestController
 @RequestMapping("/api")
 public class ChairAssignmentController {
 
     private final AssignmentService service;
+    private final AccessControl access;
 
-    public ChairAssignmentController(AssignmentService service) {
+    public ChairAssignmentController(AssignmentService service, AccessControl access) {
         this.service = service;
+        this.access = access;
     }
 
     @GetMapping("/assignment/conferences")
-    public List<ConferenceRefDto> listChairConferences(
-            @RequestHeader(value = "X-User-Id", defaultValue = "1") int chairId
-    ) {
-        return service.listChairConferences(chairId);
+    public List<ConferenceRefDto> listChairConferences() {
+        return service.listChairConferences(currentUserId());
     }
 
     @GetMapping("/conferences/{conferenceId}/assignment")
     public AssignmentBoardDto getAssignmentBoard(
             @PathVariable int conferenceId,
-            @RequestParam(required = false) Integer trackId,
-            @RequestHeader(value = "X-User-Id", defaultValue = "1") int chairId
+            @RequestParam(required = false) Integer trackId
     ) {
-        return service.getAssignmentBoard(chairId, conferenceId, trackId);
+        return service.getAssignmentBoard(currentUserId(), conferenceId, trackId);
     }
 
     @GetMapping("/conferences/{conferenceId}/reviewer-suggestions")
     public List<ReviewerSuggestionDto> listSuggestions(
             @PathVariable int conferenceId,
-            @RequestParam(required = false) Integer paperId,
-            @RequestHeader(value = "X-User-Id", defaultValue = "1") int chairId
+            @RequestParam(required = false) Integer paperId
     ) {
-        return service.listSuggestions(chairId, conferenceId, paperId);
+        return service.listSuggestions(currentUserId(), conferenceId, paperId);
     }
 
     @GetMapping("/papers/{paperId}/assignment-candidates")
     public List<ReviewerCandidateDto> listCandidates(
-            @PathVariable int paperId,
-            @RequestHeader(value = "X-User-Id", defaultValue = "1") int chairId
+            @PathVariable int paperId
     ) {
-        return service.listCandidates(chairId, paperId);
+        return service.listCandidates(currentUserId(), paperId);
     }
 
     @PostMapping("/papers/{paperId}/assignments")
     @ResponseStatus(HttpStatus.CREATED)
     public List<ReviewerCandidateDto> assignReviewer(
             @PathVariable int paperId,
-            @Valid @RequestBody AssignReviewerRequest request,
-            @RequestHeader(value = "X-User-Id", defaultValue = "1") int chairId
+            @Valid @RequestBody AssignReviewerRequest request
     ) {
-        return service.assignReviewer(chairId, paperId, request.reviewerId());
+        return service.assignReviewer(currentUserId(), paperId, request.reviewerId());
     }
 
     @DeleteMapping("/papers/{paperId}/assignments/{reviewerId}")
     public List<ReviewerCandidateDto> unassignReviewer(
             @PathVariable int paperId,
-            @PathVariable int reviewerId,
-            @RequestHeader(value = "X-User-Id", defaultValue = "1") int chairId
+            @PathVariable int reviewerId
     ) {
-        return service.unassignReviewer(chairId, paperId, reviewerId);
+        return service.unassignReviewer(currentUserId(), paperId, reviewerId);
     }
 
     @GetMapping("/conferences/{conferenceId}/committee")
     public List<CommitteeMemberDto> listCommittee(
-            @PathVariable int conferenceId,
-            @RequestHeader(value = "X-User-Id", defaultValue = "1") int chairId
+            @PathVariable int conferenceId
     ) {
-        return service.listCommittee(chairId, conferenceId);
+        return service.listCommittee(currentUserId(), conferenceId);
     }
 
     @PostMapping("/conferences/{conferenceId}/committee")
     @ResponseStatus(HttpStatus.CREATED)
     public List<CommitteeMemberDto> addCommitteeMember(
             @PathVariable int conferenceId,
-            @Valid @RequestBody AddCommitteeMemberRequest request,
-            @RequestHeader(value = "X-User-Id", defaultValue = "1") int chairId
+            @Valid @RequestBody AddCommitteeMemberRequest request
     ) {
-        return service.addCommitteeMember(chairId, conferenceId, request.email());
+        return service.addCommitteeMember(currentUserId(), conferenceId, request.email());
     }
 
     @DeleteMapping("/conferences/{conferenceId}/committee/{reviewerId}")
     public List<CommitteeMemberDto> removeCommitteeMember(
             @PathVariable int conferenceId,
-            @PathVariable int reviewerId,
-            @RequestHeader(value = "X-User-Id", defaultValue = "1") int chairId
+            @PathVariable int reviewerId
     ) {
-        return service.removeCommitteeMember(chairId, conferenceId, reviewerId);
+        return service.removeCommitteeMember(currentUserId(), conferenceId, reviewerId);
     }
 
+
+    /** The acting user always comes from the signed-in session, never from a request header. */
+    private int currentUserId() {
+        var user = access.requireSession().user();
+        if (user == null) {
+            throw new AssignmentException(HttpStatus.FORBIDDEN, "Sign in with a user account to use this page.");
+        }
+        return user.user_id();
+    }
 }
