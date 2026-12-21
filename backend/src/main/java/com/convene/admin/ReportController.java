@@ -78,6 +78,8 @@ public class ReportController {
             WHERE (? IS NULL OR c.conference_id = ?)
             GROUP BY u.user_id ORDER BY submissions DESC, accepted DESC, u.user_id
             """, id, id);
-        return new Report(tracks, reviewers, authors, metadata.isEmpty() ? null : metadata.getFirst());
+        // LEFT JOIN yields a row of NULLs for a conference that has no generated report yet.
+        var generation = metadata.isEmpty() || metadata.getFirst().get("reportId") == null ? null : metadata.getFirst();
+        return new Report(tracks, reviewers, authors, generation);
     }
 }

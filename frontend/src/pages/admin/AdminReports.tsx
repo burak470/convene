@@ -76,7 +76,7 @@ export function Reports() {
         </option>)}
       </select>
       {!all && <div className="admin-actions">
-        {report?.generation && <span className="admin-muted" role="status">
+        {report?.generation?.generatedAt && <span className="admin-muted" role="status">
           Last generated {report.generation.generatedAt.replace("T", " ")} UTC
         </span>}
         <AdminButton variant="primary" disabled={saving || !report} onClick={() => void generate()}>{saving ? "Generating…" : "Generate report"}</AdminButton>

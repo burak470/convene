@@ -120,6 +120,8 @@ class ConferenceWorkflowTests {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].submissionCount").value(1))
             .andExpect(jsonPath("$[0].tracks[0].submissions").value(1));
+        mvc.perform(get("/api/admin/reports/conferences/" + conf).session(admin))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.generation").doesNotExist());
         for (int i = 0; i < 2; i++) {
             mvc.perform(post("/api/admin/reports/conferences/" + conf).session(admin).header(HEADER, AJAX))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.tracks[0].accepted").value(1))
