@@ -1,13 +1,15 @@
 SET NAMES utf8mb4;
 USE convene_db;
 
--- Chairs
+-- Chairs (demo password: Convene2026!)
 INSERT IGNORE INTO `User` (`user_id`, `first_name`, `last_name`, `email`, `password`, `is_admin`, `affiliation`,
                            `title`, `address_country`, `address_city`, `address_zip_code`)
-VALUES (1, 'Michael', 'Stonebraker', 'michael.stonebraker@mit.edu', 'demo-chair-hash', FALSE, 'MIT CSAIL', 'Prof.',
-        'United States', 'Cambridge', '02139'),
-       (2, 'Anastasia', 'Ailamaki', 'anastasia.ailamaki@epfl.ch', 'demo-chair-hash', FALSE, 'EPFL', 'Prof.',
-        'Switzerland', 'Lausanne', '1015');
+VALUES (1, 'Michael', 'Stonebraker', 'michael.stonebraker@mit.edu',
+        'e34f5fab82e056671be9d71351fc74cf6ca65c89987674ef5ae78b6aa8bfc3e632a83f585ceb4578f36f4fceebd151b1', FALSE,
+        'MIT CSAIL', 'Prof.', 'United States', 'Cambridge', '02139'),
+       (2, 'Anastasia', 'Ailamaki', 'anastasia.ailamaki@epfl.ch',
+        'e34f5fab82e056671be9d71351fc74cf6ca65c89987674ef5ae78b6aa8bfc3e632a83f585ceb4578f36f4fceebd151b1', FALSE,
+        'EPFL', 'Prof.', 'Switzerland', 'Lausanne', '1015');
 
 INSERT IGNORE INTO `Chair` (`user_id`)
 VALUES (1),
@@ -72,12 +74,16 @@ VALUES (1, 1),
        (5, 4),
        (5, 5);
 
--- Sponsors + Emails + Phones
+-- Sponsors + Emails + Phones (demo password: Convene2026!)
 INSERT IGNORE INTO `Sponsor` (`sponsor_id`, `status`, `name`, `organization_type`, `logo`, `password`)
-VALUES (1, 'Active', 'ASELSAN', 'Defense & High-Performance Systems', '🛡️', 'demo-sponsor-hash'),
-       (2, 'Active', 'Acme Data Systems', 'Enterprise Technology & Infrastructure', '🏢', 'demo-sponsor-hash'),
-       (3, 'Active', 'Orbit Labs AI', 'Artificial Intelligence & ML Systems', '🚀', 'demo-sponsor-hash'),
-       (4, 'Active', 'Apex Neural Networks', 'Artificial Intelligence & ML Systems', '🧠', 'demo-sponsor-hash');
+VALUES (1, 'Active', 'ASELSAN', 'Defense & High-Performance Systems', '🛡️',
+        'e34f5fab82e056671be9d71351fc74cf6ca65c89987674ef5ae78b6aa8bfc3e632a83f585ceb4578f36f4fceebd151b1'),
+       (2, 'Active', 'Acme Data Systems', 'Enterprise Technology & Infrastructure', '🏢',
+        'e34f5fab82e056671be9d71351fc74cf6ca65c89987674ef5ae78b6aa8bfc3e632a83f585ceb4578f36f4fceebd151b1'),
+       (3, 'Active', 'Orbit Labs AI', 'Artificial Intelligence & ML Systems', '🚀',
+        'e34f5fab82e056671be9d71351fc74cf6ca65c89987674ef5ae78b6aa8bfc3e632a83f585ceb4578f36f4fceebd151b1'),
+       (4, 'Active', 'Apex Neural Networks', 'Artificial Intelligence & ML Systems', '🧠',
+        'e34f5fab82e056671be9d71351fc74cf6ca65c89987674ef5ae78b6aa8bfc3e632a83f585ceb4578f36f4fceebd151b1');
 
 INSERT IGNORE INTO `SponsorEmail` (`sponsor_id`, `email`)
 VALUES (1, 'sponsorships@aselsan.com.tr'),

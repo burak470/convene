@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Btn, Tag, Card, Table, Stat } from "@/components/ui";
 import { USE_MOCK } from "@/api/client";
 import { sponsorshipApi } from "@/api/sponsorshipApi";
+import { useConference } from "@/context/ConferenceContext";
 
 import type {
     ConfSponsorshipPackage,
@@ -28,16 +29,13 @@ export interface SponsorshipsProps {
     setApplications?: React.Dispatch<React.SetStateAction<ConfSponsorshipApplication[]>>;
 }
 
-const resolveConferenceId = (conferenceName: string): number => {
-    const lower = conferenceName.toLowerCase();
-    if (lower.includes("vldb")) return 2;
-    return 1;
-};
-
 export const Sponsorships = ({
                                  conference = "SIGMOD 2027",
                              }: SponsorshipsProps) => {
-    const conferenceId = resolveConferenceId(conference);
+    const { activeChairId, chairCatalog } = useConference();
+    const activeConf = chairCatalog.find((c) => c.conferenceId === activeChairId);
+    const conferenceId = USE_MOCK ? 1 : activeChairId;
+    const conferenceDisplayName = activeConf?.name || conference;
 
     const [packages, setPackages] = useState<PackageCatalogDto[]>([]);
     const [applications, setApplications] = useState<SponsorshipOverviewDto[]>([]);
@@ -77,14 +75,15 @@ export const Sponsorships = ({
 
     const loadData = useCallback(async () => {
         if (USE_MOCK) {
+            const mockConfId = conferenceId ?? 1;
             setPackages(
                 defaultSponsorshipPackages.map((p, i) => ({
                     packageId: i + 1,
                     packageType: p.tier,
                     description: p.benefits,
                     packageCost: p.minAmount,
-                    conferenceId,
-                    conferenceName: conference,
+                    conferenceId: mockConfId,
+                    conferenceName: conferenceDisplayName,
                     startDate: "2027-06-21",
                     endDate: "2027-06-26",
                     hasNamingRights: p.hasAwardNamingRight,
@@ -108,14 +107,20 @@ export const Sponsorships = ({
                     packageType: a.tier,
                     packageCost: a.amountPaid,
                     hasNamingRights: a.hasAwardNamingRight,
-                    conferenceId,
-                    conferenceName: conference,
+                    conferenceId: mockConfId,
+                    conferenceName: conferenceDisplayName,
                     assignedTrackId: a.assignedTrack ? 1 : null,
                     assignedTrackName: a.assignedTrack || null,
                     awardTitle: a.awardNamingCitation || null,
                     preferredTracks: a.preferredTracks,
                 })),
             );
+            return;
+        }
+
+        if (conferenceId === undefined) {
+            setPackages([]);
+            setApplications([]);
             return;
         }
 
@@ -135,7 +140,7 @@ export const Sponsorships = ({
         } finally {
             setLoading(false);
         }
-    }, [conference, conferenceId]);
+    }, [conferenceDisplayName, conferenceId]);
 
     useEffect(() => {
         void loadData();
@@ -205,7 +210,7 @@ export const Sponsorships = ({
 
     const handleCreatePackage = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!newTierName.trim() || !newMinAmount) return;
+        if (!newTierName.trim() || !newMinAmount || conferenceId === undefined) return;
 
         setSubmitting(true);
         try {
@@ -241,8 +246,23 @@ export const Sponsorships = ({
 
     const nonNamingBenefits = benefits.filter((b) => b.category !== "Naming Rights");
 
+    if (!USE_MOCK && conferenceId === undefined) {
+        return (
+            <Card title="Sponsorship Management">
+                <p className="text-xs text-[#86868b]">
+                    Select or create a conference from the Chair sidebar to configure sponsorship packages and review applications.
+                </p>
+            </Card>
+        );
+    }
+
     return (
         <div className="space-y-6">
+            {activeConf && activeConf.status !== "Approved" && (
+                <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-300">
+                    This conference is currently <strong>{activeConf.status}</strong>. Packages you configure here will become visible to sponsors once an administrator approves the conference.
+                </div>
+            )}
             {/* Success Toast */}
             {toastMsg && (
                 <div className="p-4 rounded-xl border border-[#fcd386]/30 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between shadow-lg">
@@ -282,7 +302,7 @@ export const Sponsorships = ({
                                     Create Sponsorship Package
                                 </h3>
                                 <p className="text-[11px] text-[#86868b]">
-                                    Venue: {packages[0]?.conferenceName || conference}
+                                    Venue: {packages[0]?.conferenceName || conferenceDisplayName}
                                 </p>
                             </div>
                             <button
