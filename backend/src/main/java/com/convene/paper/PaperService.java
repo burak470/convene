@@ -2,13 +2,10 @@ package com.convene.paper;
 
 import com.convene.paper.PaperDtos.AuthorReviewsResponse;
 import com.convene.paper.PaperDtos.DecisionSummary;
-import com.convene.paper.PaperDtos.OpenConferenceResponse;
 import com.convene.paper.PaperDtos.PaperResponse;
 import com.convene.paper.PaperDtos.PaperStatusRow;
 import com.convene.paper.PaperDtos.PaperVersionResponse;
 import com.convene.paper.PaperDtos.RegisteredUser;
-import com.convene.paper.PaperDtos.SubmissionContext;
-import com.convene.paper.PaperDtos.SubmissionTarget;
 import com.convene.paper.PaperDtos.SubmitPaperRequest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
@@ -36,24 +33,6 @@ public class PaperService {
         this.repository = repository;
     }
 
-    public List<OpenConferenceResponse> listOpenConferences(int userId) {
-        return repository.findOpenConferences(userId).stream()
-                .map(c -> new OpenConferenceResponse(c, AUTHOR_QUOTA, repository.findOpenTracks(c.conferenceId())))
-                .toList();
-    }
-
-    public SubmissionContext getSubmissionContext(int trackId, int userId) {
-        SubmissionTarget target = repository.findSubmissionTarget(trackId, userId)
-                .orElseThrow(() -> notFound("Track not found."));
-        return new SubmissionContext(target.conferenceName(), target.trackName(), target.submissionDeadline(),
-                target.hoursLeft(), target.quotaUsed(), AUTHOR_QUOTA, requireUser(userId));
-    }
-
-    public RegisteredUser findCoAuthor(String email) {
-        return repository.findUserByEmail(email.trim())
-                .orElseThrow(() -> notFound("No registered user has the e-mail address " + email.trim() + "."));
-    }
-
     public List<PaperResponse> listPapers(int authorId) {
         return repository.findPapersOfAuthor(authorId).stream().map(this::withDetails).toList();
     }
@@ -73,7 +52,7 @@ public class PaperService {
             throw badRequest("The submitting user must be one of the authors.");
         }
         authorIds.forEach(this::requireUser);
-        if (repository.findSubmissionTarget(request.trackId(), submitterId).isEmpty()) {
+        if (!repository.trackExists(request.trackId())) {
             throw notFound("Track not found.");
         }
 
@@ -132,7 +111,10 @@ public class PaperService {
         try {
             return repository.insertPaper(request.title().trim(), request.abstractText().trim(), request.trackId());
         } catch (DataIntegrityViolationException ex) {
-            throw translate(ex, "track_id", "The submission deadline of this conference has passed.");
+            // check_paper_submission and require_published_conference reject a paper the same way
+            throw translate(ex, "track_id", repository.submissionDeadlinePassed(request.trackId())
+                    ? "The submission deadline of this conference has passed."
+                    : "This conference is not open for submissions yet.");
         }
     }
 

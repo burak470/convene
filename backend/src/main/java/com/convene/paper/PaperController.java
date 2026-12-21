@@ -1,12 +1,10 @@
 package com.convene.paper;
 
-import com.convene.core.RequestUserResolver;
+import com.convene.auth.AccessControl;
+import com.convene.auth.AuthModels.Role;
 import com.convene.paper.PaperDtos.AuthorReviewsResponse;
-import com.convene.paper.PaperDtos.OpenConferenceResponse;
 import com.convene.paper.PaperDtos.PaperResponse;
 import com.convene.paper.PaperDtos.PaperVersionResponse;
-import com.convene.paper.PaperDtos.RegisteredUser;
-import com.convene.paper.PaperDtos.SubmissionContext;
 import com.convene.paper.PaperDtos.SubmitPaperRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
@@ -16,7 +14,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -31,57 +28,31 @@ import java.util.List;
 @RequestMapping("/api/papers")
 public class PaperController {
 
-    private static final String USER_HEADER = "X-User-Id";
-
     private final PaperService paperService;
-    private final RequestUserResolver userResolver;
+    private final AccessControl access;
 
-    public PaperController(PaperService paperService, RequestUserResolver userResolver) {
+    public PaperController(PaperService paperService, AccessControl access) {
         this.paperService = paperService;
-        this.userResolver = userResolver;
-    }
-
-    @GetMapping("/open-conferences")
-    public List<OpenConferenceResponse> listOpenConferences(
-            @RequestHeader(value = USER_HEADER, required = false) Integer userId) {
-        return paperService.listOpenConferences(author(userId));
-    }
-
-    @GetMapping("/submission-context")
-    public SubmissionContext getSubmissionContext(
-            @RequestParam int trackId,
-            @RequestHeader(value = USER_HEADER, required = false) Integer userId) {
-        return paperService.getSubmissionContext(trackId, author(userId));
-    }
-
-    @GetMapping("/co-authors")
-    public RegisteredUser findCoAuthor(
-            @RequestParam String email,
-            @RequestHeader(value = USER_HEADER, required = false) Integer userId) {
-        author(userId);
-        return paperService.findCoAuthor(email);
+        this.access = access;
     }
 
     @GetMapping("/mine")
-    public List<PaperResponse> listMyPapers(
-            @RequestHeader(value = USER_HEADER, required = false) Integer userId) {
-        return paperService.listPapers(author(userId));
+    public List<PaperResponse> listMyPapers() {
+        return paperService.listPapers(author());
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public PaperResponse submitPaper(
             @Valid @RequestPart("metadata") SubmitPaperRequest metadata,
-            @RequestPart("file") MultipartFile file,
-            @RequestHeader(value = USER_HEADER, required = false) Integer userId) throws IOException {
-        return paperService.submitPaper(author(userId), metadata, file.getBytes());
+            @RequestPart("file") MultipartFile file) throws IOException {
+        return paperService.submitPaper(author(), metadata, file.getBytes());
     }
 
     @GetMapping("/{paperId}/versions")
     public List<PaperVersionResponse> listVersions(
-            @PathVariable int paperId,
-            @RequestHeader(value = USER_HEADER, required = false) Integer userId) {
-        return paperService.listVersions(paperId, author(userId));
+            @PathVariable int paperId) {
+        return paperService.listVersions(paperId, author());
     }
 
     @PostMapping(value = "/{paperId}/versions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -89,18 +60,16 @@ public class PaperController {
     public PaperResponse uploadVersion(
             @PathVariable int paperId,
             @RequestPart("file") MultipartFile file,
-            @RequestParam(required = false) String revisionNote,
-            @RequestHeader(value = USER_HEADER, required = false) Integer userId) throws IOException {
-        return paperService.uploadVersion(paperId, author(userId), file.getBytes(), revisionNote);
+            @RequestParam(required = false) String revisionNote) throws IOException {
+        return paperService.uploadVersion(paperId, author(), file.getBytes(), revisionNote);
     }
 
     @GetMapping("/{paperId}/versions/{versionNo}/file")
     public ResponseEntity<byte[]> downloadVersion(
             @PathVariable int paperId,
-            @PathVariable int versionNo,
-            @RequestHeader(value = USER_HEADER, required = false) Integer userId) {
+            @PathVariable int versionNo) {
         byte[] pdf = paperService.getVersionFile(paperId, versionNo,
-                userResolver.resolveUserId(null, userId, "User"));
+                academicUser());
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
@@ -110,12 +79,20 @@ public class PaperController {
 
     @GetMapping("/{paperId}/reviews")
     public AuthorReviewsResponse getVisibleReviews(
-            @PathVariable int paperId,
-            @RequestHeader(value = USER_HEADER, required = false) Integer userId) {
-        return paperService.getVisibleReviews(paperId, author(userId));
+            @PathVariable int paperId) {
+        return paperService.getVisibleReviews(paperId, author());
     }
 
-    private int author(Integer headerUserId) {
-        return userResolver.resolveUserId(null, headerUserId, "Author");
+    private int author() {
+        return access.requireRole(Role.Author);
+    }
+
+    /** Any academic user; the service checks that they are an author, the decision chair or a reviewer. */
+    private int academicUser() {
+        var user = access.requireSession().user();
+        if (user == null) {
+            throw new PaperException(HttpStatus.FORBIDDEN, "Access denied.");
+        }
+        return user.user_id();
     }
 }

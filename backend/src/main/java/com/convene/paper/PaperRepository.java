@@ -2,13 +2,10 @@ package com.convene.paper;
 
 import com.convene.paper.PaperDtos.AnonymousReview;
 import com.convene.paper.PaperDtos.DecisionSummary;
-import com.convene.paper.PaperDtos.OpenConferenceRow;
-import com.convene.paper.PaperDtos.OpenTrack;
 import com.convene.paper.PaperDtos.PaperAuthor;
 import com.convene.paper.PaperDtos.PaperStatusRow;
 import com.convene.paper.PaperDtos.PaperVersionResponse;
 import com.convene.paper.PaperDtos.RegisteredUser;
-import com.convene.paper.PaperDtos.SubmissionTarget;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -80,78 +77,7 @@ public class PaperRepository {
         this.jdbc = jdbc;
     }
 
-    // --- Submission (report 4.1.5 and 4.1.6) ---
-
-    public List<OpenConferenceRow> findOpenConferences(int userId) {
-        String sql = """
-                SELECT oc.conference_id, oc.conference_name, oc.location_city, oc.location_country,
-                       oc.start_date, oc.end_date, oc.submission_deadline, oc.days_left,
-                       (SELECT COUNT(*)
-                        FROM `Writes` w
-                                 JOIN `Paper` p ON p.paper_id = w.paper_id
-                                 JOIN `Track` t ON t.track_id = p.track_id
-                        WHERE w.author_id = ?
-                          AND t.conference_id = oc.conference_id) AS quota_used
-                FROM OpenConferences oc
-                ORDER BY oc.submission_deadline, oc.conference_name
-                """;
-        return jdbc.query(sql, (rs, i) -> new OpenConferenceRow(
-                rs.getInt("conference_id"),
-                rs.getString("conference_name"),
-                rs.getString("location_city"),
-                rs.getString("location_country"),
-                rs.getObject("start_date", LocalDate.class),
-                rs.getObject("end_date", LocalDate.class),
-                rs.getObject("submission_deadline", LocalDateTime.class),
-                rs.getInt("days_left"),
-                rs.getInt("quota_used")), userId);
-    }
-
-    public List<OpenTrack> findOpenTracks(int conferenceId) {
-        String sql = """
-                SELECT t.track_id, t.name, t.description
-                FROM `Track` t
-                         JOIN OpenConferences oc ON oc.conference_id = t.conference_id
-                WHERE t.conference_id = ?
-                ORDER BY t.name
-                """;
-        return jdbc.query(sql, (rs, i) -> new OpenTrack(
-                rs.getInt("track_id"),
-                rs.getString("name"),
-                rs.getString("description")), conferenceId);
-    }
-
-    public Optional<SubmissionTarget> findSubmissionTarget(int trackId, int userId) {
-        String sql = """
-                SELECT c.name                                            AS conference_name,
-                       t.name                                            AS track_name,
-                       c.submission_deadline,
-                       TIMESTAMPDIFF(HOUR, NOW(), c.submission_deadline) AS hours_left,
-                       (SELECT COUNT(*)
-                        FROM `Writes` w
-                                 JOIN `Paper` p ON p.paper_id = w.paper_id
-                                 JOIN `Track` t2 ON t2.track_id = p.track_id
-                        WHERE w.author_id = ?
-                          AND t2.conference_id = c.conference_id)        AS quota_used
-                FROM `Track` t
-                         JOIN `Conference` c ON c.conference_id = t.conference_id
-                WHERE t.track_id = ?
-                """;
-        return jdbc.query(sql, (rs, i) -> new SubmissionTarget(
-                rs.getString("conference_name"),
-                rs.getString("track_name"),
-                rs.getObject("submission_deadline", LocalDateTime.class),
-                rs.getLong("hours_left"),
-                rs.getInt("quota_used")), userId, trackId).stream().findFirst();
-    }
-
-    public Optional<RegisteredUser> findUserByEmail(String email) {
-        return jdbc.query("""
-                SELECT user_id, first_name, last_name, email, affiliation
-                FROM `User`
-                WHERE email = ?
-                """, USER_MAPPER, email).stream().findFirst();
-    }
+    // --- Submission (report 4.1.6) ---
 
     public Optional<RegisteredUser> findUserById(int userId) {
         return jdbc.query("""
@@ -159,6 +85,21 @@ public class PaperRepository {
                 FROM `User`
                 WHERE user_id = ?
                 """, USER_MAPPER, userId).stream().findFirst();
+    }
+
+    public boolean trackExists(int trackId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM `Track` WHERE track_id = ?)", Boolean.class, trackId));
+    }
+
+    /** True when the conference of the track no longer accepts papers because of its deadline. */
+    public boolean submissionDeadlinePassed(int trackId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT NOW() > c.submission_deadline
+                FROM `Track` t
+                         JOIN `Conference` c ON c.conference_id = t.conference_id
+                WHERE t.track_id = ?
+                """, Boolean.class, trackId));
     }
 
     /** The chair of the conference becomes the decision chair of the paper. */

@@ -78,54 +78,6 @@ public final class PaperDtos {
     ) {
     }
 
-    /** Header badges of the submission modal: target, countdown and the submitter's quota. */
-    public record SubmissionContext(
-            String conferenceName,
-            String trackName,
-            LocalDateTime submissionDeadline,
-            long hoursLeft,
-            int quotaUsed,
-            int quotaLimit,
-            RegisteredUser submitter
-    ) {
-    }
-
-    public record SubmissionTarget(
-            String conferenceName,
-            String trackName,
-            LocalDateTime submissionDeadline,
-            long hoursLeft,
-            int quotaUsed
-    ) {
-    }
-
-    public record OpenTrack(
-            int trackId,
-            String name,
-            String description
-    ) {
-    }
-
-    public record OpenConferenceRow(
-            int conferenceId,
-            String conferenceName,
-            String locationCity,
-            String locationCountry,
-            LocalDate startDate,
-            LocalDate endDate,
-            LocalDateTime submissionDeadline,
-            int daysLeft,
-            int quotaUsed
-    ) {
-    }
-
-    public record OpenConferenceResponse(
-            OpenConferenceRow conference,
-            int quotaLimit,
-            List<OpenTrack> tracks
-    ) {
-    }
-
     /** Decision banner of the review modal. */
     public record DecisionSummary(
             int paperId,

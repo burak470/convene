@@ -82,7 +82,6 @@ class PaperIntegrationTest {
         assertStatus(HttpStatus.BAD_REQUEST, () -> submit(List.of(author, author), PDF));
         assertStatus(HttpStatus.BAD_REQUEST, () -> submit(List.of(author, Integer.MAX_VALUE), PDF));
         assertStatus(HttpStatus.BAD_REQUEST, () -> submit(List.of(author), "not a pdf".getBytes()));
-        assertStatus(HttpStatus.NOT_FOUND, () -> service.findCoAuthor("nobody@test.invalid"));
     }
 
     @Test
@@ -94,11 +93,19 @@ class PaperIntegrationTest {
     }
 
     @Test
+    void triggerRequirePublishedConferenceRejectsUnapprovedConference() {
+        jdbc.update("UPDATE `Conference` SET approval_status = 'Pending Approval' WHERE conference_id = ?", conference);
+
+        PaperException ex = assertStatus(HttpStatus.CONFLICT, () -> submit(List.of(author), PDF));
+        assertTrue(ex.getMessage().contains("not open"));
+    }
+
+    @Test
     void triggerCheckAuthorQuotaRejectsSixthPaperEvenAsCoAuthor() {
         for (int i = 0; i < PaperService.AUTHOR_QUOTA; i++) {
             submit(List.of(author), PDF);
         }
-        assertEquals(PaperService.AUTHOR_QUOTA, service.getSubmissionContext(track, author).quotaUsed());
+        assertEquals(PaperService.AUTHOR_QUOTA, service.listPapers(author).size());
 
         PaperException ex = assertStatus(HttpStatus.CONFLICT, () -> submit(coAuthor, List.of(coAuthor, author), PDF));
         assertTrue(ex.getMessage().contains("author Test"));
