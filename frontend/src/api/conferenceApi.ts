@@ -1,38 +1,29 @@
-import { apiClient, USE_MOCK } from "@/api/client";
+import { apiClient } from "@/api/client";
 import type { ConferenceSummaryDTO, CreateConferenceRequest } from "@/types/models";
 
-const MOCK_CONFERENCE_NAMES = ["SIGMOD 2026", "VLDB 2026", "ICDE 2026"];
+export interface DirectoryItem { id: number; name: string; affiliation?: string }
+
+async function list(scope: string): Promise<ConferenceSummaryDTO[]> {
+  return (await apiClient.get<ConferenceSummaryDTO[]>("/conferences/" + scope)).data;
+}
 
 export const conferenceApi = {
-  async listChairConferences(): Promise<string[]> {
-    if (USE_MOCK) {
-      return MOCK_CONFERENCE_NAMES;
-    }
-    const { data } = await apiClient.get<ConferenceSummaryDTO[]>("/conferences/chair");
-    return data.map((c) => c.name);
+  listSponsorable: () => list("sponsorable"),
+  listChairConferences: () => list("chair"),
+  listReviewerConferences: () => list("reviewer"),
+  listOpenConferences: () => list("open"),
+  async author(email: string) {
+    return (await apiClient.get<{ user_id: number; name: string; email: string; affiliation: string }>(
+      "/conferences/author", { params: { email } },
+    )).data;
   },
-
-  async listReviewerConferences(): Promise<string[]> {
-    if (USE_MOCK) {
-      return MOCK_CONFERENCE_NAMES;
-    }
-    const { data } = await apiClient.get<ConferenceSummaryDTO[]>("/conferences/reviewer");
-    return data.map((c) => c.name);
+  async reviewers() {
+    return (await apiClient.get<DirectoryItem[]>("/conferences/reviewers")).data;
   },
-
-  async listOpenConferences(): Promise<ConferenceSummaryDTO[]> {
-    if (USE_MOCK) {
-      return [];
-    }
-    const { data } = await apiClient.get<ConferenceSummaryDTO[]>("/conferences/open");
-    return data;
+  async areas() {
+    return (await apiClient.get<DirectoryItem[]>("/conferences/areas")).data;
   },
-
-  async createConference(payload: CreateConferenceRequest): Promise<ConferenceSummaryDTO | null> {
-    if (USE_MOCK) {
-      return null;
-    }
-    const { data } = await apiClient.post<ConferenceSummaryDTO>("/conferences", payload);
-    return data;
+  async createConference(payload: CreateConferenceRequest) {
+    return (await apiClient.post<ConferenceSummaryDTO>("/conferences", payload)).data;
   },
 };

@@ -10,8 +10,45 @@ export type {
   ConfSponsorshipApplication,
 } from "@/types/app";
 
-export type { UserAccount } from "@/pages/auth/CreateAccount";
-export type { SponsorAccount } from "@/pages/auth/CreateSponsor";
+import type { Role } from "@/types/app";
+
+export interface UserAccount {
+  user_id: number;
+  roles: Role[];
+  name: {
+    first_name: string;
+    last_name: string;
+  };
+  email: string;
+  is_admin: boolean;
+  phone_numbers: string[]; // Multivalued attribute: {phone_numbers}
+  affiliation: string;
+  title: string;
+  created_at: string;
+  address: {
+    country: string;
+    city: string;
+    zip_code: string;
+  };
+}
+
+export type Registration = Omit<UserAccount, "user_id" | "roles" | "is_admin" | "created_at"> & {
+  password: string;
+};
+
+export interface SponsorRegistration {
+  name: string;
+  organization_type: string;
+  phone_number: string[];
+  email: string[];
+  password: string;
+}
+
+export interface SponsorAccount {
+  sponsor_id: number;
+  name: string;
+}
+
 export type { AuthorManuscript } from "@/pages/author/BrowseConferences";
 export type { AuthorReviewData } from "@/pages/author/AuthorReviewModal";
 export type { PaperDecideItem } from "@/pages/chair/AcceptanceDecisions";
@@ -25,10 +62,9 @@ export interface AuthLoginRequest {
 }
 
 export interface AuthSessionResponse {
-  token?: string;
   accountType: "academic" | "sponsor" | "admin";
-  user?: import("@/pages/auth/CreateAccount").UserAccount;
-  sponsor?: import("@/pages/auth/CreateSponsor").SponsorAccount;
+  user?: UserAccount | null;
+  sponsor?: SponsorAccount | null;
 }
 
 export interface ConferenceSummaryDTO {
@@ -43,7 +79,13 @@ export interface ConferenceSummaryDTO {
   registrationDeadline?: string;
   attendeeCount: number;
   chairId: number;
-  topicTags?: string;
+  chairName: string;
+  affiliation?: string;
+  status: "Pending Approval" | "Approved" | "Rejected";
+  requestedAt: string;
+  researchArea?: string;
+  daysLeft: number;
+  tracks: { trackId: number; name: string; description?: string; submissions: number }[];
   submissionCount?: number;
 }
 
@@ -56,6 +98,8 @@ export interface CreateConferenceRequest {
   submissionDeadline: string;
   reviewDeadline?: string;
   registrationDeadline?: string;
+  areaId?: number;
+  reviewerIds?: number[];
   tracks: { name: string; description?: string }[];
 }
 
@@ -71,23 +115,136 @@ export interface ConflictDeclarationRequest {
 
 export interface ReviewSubmissionRequest {
   paperId: number;
+  reviewerId?: number;
   originalityScore: number; // 1..5
   technicalQualityScore: number; // 1..5
   evaluationScore: number; // 1..5
   clarityScore: number; // 1..5
+  score?: number;
   confidence: string;
   recommendation: string;
   comments: string;
   confidentialComments?: string;
+  attachmentBase64?: string;
+}
+
+export interface AssignedPaperReviewDTO {
+  paperId: number;
+  title: string;
+  abstractText?: string;
+  trackName: string;
+  paperStatus: string;
+  authors: string;
+  institutions: string;
+  reviewStatus: "Draft Saved" | "Pending Review" | "Completed";
+  reviewId?: number | null;
+  score?: number | null;
+  originalityScore?: number | null;
+  technicalQualityScore?: number | null;
+  evaluationScore?: number | null;
+  clarityScore?: number | null;
+  confidence?: string | null;
+  recommendation?: string | null;
+  comments?: string | null;
+  confidentialComments?: string | null;
+  hasAttachment?: boolean;
+  submissionDate?: string | null;
+  draftSavedAt?: string | null;
+  reviewDeadline?: string | null;
 }
 
 export interface DecisionRequest {
   status: "Accepted" | "Rejected" | "Under Review";
+  chairId?: number;
+}
+
+export interface VenueDTO {
+  venueId: number;
+  roomName: string;
+  capacity: number;
+  building?: string | null;
+}
+
+export interface SessionPaperDTO {
+  paperId: number;
+  title: string;
+  trackName: string;
+  authors: string;
+  avgScore?: number | null;
+}
+
+export interface SessionDTO {
+  sessionId: number;
+  title: string;
+  sessionChair?: string | null;
+  startTime: string;
+  endTime: string;
+  conferenceId: number;
+  venueId: number;
+  roomName: string;
+  building?: string | null;
+  capacity: number;
+  papers: SessionPaperDTO[];
+}
+
+export interface CreateSessionRequest {
+  title: string;
+  sessionChair?: string;
+  startTime: string;
+  endTime: string;
+  venueId: number;
+}
+
+export interface ParallelAuthorWarningDTO {
+  authorId: number;
+  authorName: string;
+  conflictingSessionId: number;
+  conflictingSessionTitle: string;
+}
+
+export interface AssignPaperSessionResponse {
+  paperId: number;
+  sessionId: number | null;
+  warnings: ParallelAuthorWarningDTO[];
 }
 
 export interface SponsorshipDecisionRequest {
   status: "Approved" | "Rejected";
   assignedTrackId?: number;
+}
+
+export interface AwardFundingDTO {
+  sponsorshipId: number;
+  sponsorName: string;
+  packageType: string;
+  fundedAmount: number;
+}
+
+export interface AwardDTO {
+  awardId: number;
+  name: string;
+  awardDate?: string | null;
+  description?: string | null;
+  prizeAmount: number;
+  conferenceId: number;
+  paperId: number;
+  paperTitle: string;
+  trackId: number;
+  trackName: string;
+  authors: string;
+  fundings: AwardFundingDTO[];
+}
+
+export interface ApprovedSponsorshipOptionDTO {
+  sponsorshipId: number;
+  sponsorId: number;
+  sponsorName: string;
+  packageType: string;
+  offeredAmount: number;
+  alreadyFundedAmount: number;
+  remainingAmount: number;
+  assignedTrackId?: number | null;
+  hasNamingRights?: boolean;
 }
 
 export interface CreateAwardRequest {
@@ -98,4 +255,11 @@ export interface CreateAwardRequest {
   description?: string;
   prizeAmount: number;
   funding?: { sponsorshipId: number; fundedAmount: number }[];
+}
+
+export interface ConferenceReport {
+  tracks: { id: number; track: string; conference: string; submissions: number; accepted: number }[];
+  reviewers: { id: number; name: string; inst: string; assigned: number; completed: number; timed: number; avgDays: number | null }[];
+  authors: { id: number; name: string; inst: string; submissions: number; accepted: number; venues: string }[];
+  generation?: { reportId: number; generatedAt: string; adminId: number };
 }

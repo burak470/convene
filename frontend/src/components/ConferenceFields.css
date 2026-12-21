@@ -1,0 +1,81 @@
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px 16px;
+}
+.admin-form-grid:disabled { opacity: .65; }
+.admin-field-wide { grid-column: 1 / -1; }
+.admin-field input, .admin-field select, .admin-field textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-outline);
+  background: var(--color-subtle);
+  color: var(--color-copy);
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 400;
+}
+.admin-form-grid input[type="date"],
+.admin-form-grid input[type="datetime-local"] { color-scheme: dark; }
+.admin-reviewer-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  max-height: 150px;
+  overflow-y: auto;
+}
+.admin-reviewer-list label { display: flex; align-items: center; gap: 8px; }
+.admin-reviewer-list input { accent-color: var(--color-primary); }
+@media (max-width: 540px) {
+  .admin-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.admin-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-copy);
+}
+.admin-field :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+.admin-field :is(input, select, textarea):user-invalid { border-color: var(--color-danger); }
+.admin-form-grid { min-width: 0; }
+.conference-create-panel {
+  display: grid;
+  max-width: 800px;
+  gap: 20px;
+  padding: clamp(16px, 3vw, 24px);
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  color: var(--color-copy);
+  font-size: 14px;
+}
+.conference-create-panel footer { display: flex; justify-content: end; border-top: 1px solid var(--color-line); padding-top: 18px; }
+.conference-create-panel summary { cursor: pointer; color: var(--color-primary); font-size: 13px; }
+.conference-tracks legend { margin-bottom: 7px; }
+.conference-track { display: flex; gap: 8px; align-items: center; }
+.conference-track > input { flex: 1; }
+.conference-track button, .conference-add-track {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 6px;
+  min-height: 36px;
+}
+.conference-track button { color: var(--color-muted); width: 36px; }
+.conference-track button:hover { color: var(--color-danger); background: var(--color-raised); }
+.conference-add-track { color: var(--color-primary); justify-self: start; padding: 0 6px; }
+.conference-add-track:hover { background: var(--color-raised); }
+@media (max-width: 540px) {
+  .conference-track { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .conference-track input { grid-column: 1; }
+  .conference-track button { grid-row: 1; grid-column: 2; }
+}

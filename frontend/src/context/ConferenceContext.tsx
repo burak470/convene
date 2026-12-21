@@ -1,3 +1,4 @@
+import { useAuth } from "@/context/AuthContext";
 import {
   createContext,
   useContext,
@@ -7,9 +8,10 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { chairApi, conferenceApi, paperApi, sponsorshipApi } from "@/api";
+import { USE_MOCK, chairApi, conferenceApi, paperApi, sponsorshipApi } from "@/api";
 import type {
   AuthorManuscript,
+  ConferenceSummaryDTO,
   ConfSponsorshipApplication,
   ConfSponsorshipPackage,
   PaperDecideItem,
@@ -22,23 +24,29 @@ import {
 import { defaultChairPapers } from "@/pages/chair/AcceptanceDecisions";
 
 export interface ConferenceContextValue {
+  error: string;
+  chairCatalog: ConferenceSummaryDTO[];
+  addConference: (conference: ConferenceSummaryDTO) => void;
+  activeChairId?: number;
+  activeReviewerId?: number;
   chairConferences: string[];
-  chairMyConferencesExpanded: boolean;
-  setChairMyConferencesExpanded: (expanded: boolean) => void;
   activeChairConference: string;
   setActiveChairConference: (conf: string) => void;
 
   reviewerConferences: string[];
-  reviewerMyConferencesExpanded: boolean;
-  setReviewerMyConferencesExpanded: (expanded: boolean) => void;
   activeReviewerConference: string;
   setActiveReviewerConference: (conf: string) => void;
 
   activeAuthorConference: string;
   activeAuthorTrack: string;
   authorManuscripts: AuthorManuscript[];
-  addAuthorManuscript: (manuscript: AuthorManuscript) => void;
-  updateAuthorManuscript: (updated: AuthorManuscript) => void;
+  addAuthorManuscript: (manuscript: AuthorManuscript, file?: File) => Promise<void>;
+  authorManuscriptsError: string | null;
+  uploadAuthorManuscriptVersion: (
+    paper: AuthorManuscript,
+    file: File,
+    revisionNote: string,
+  ) => Promise<AuthorManuscript>;
 
   chairPapers: PaperDecideItem[];
   setChairPapers: Dispatch<SetStateAction<PaperDecideItem[]>>;
@@ -52,87 +60,77 @@ export interface ConferenceContextValue {
 
 const ConferenceContext = createContext<ConferenceContextValue | null>(null);
 
+export const conferenceLabel = (c: ConferenceSummaryDTO) => c.name + " #" + c.conferenceId;
+
 export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
-  const [chairConferences, setChairConferences] = useState<string[]>([
-    "SIGMOD 2026",
-    "VLDB 2026",
-    "ICDE 2026",
-  ]);
-  const [chairMyConferencesExpanded, setChairMyConferencesExpanded] = useState(true);
-  const [activeChairConference, setActiveChairConference] = useState("SIGMOD 2026");
-
-  const [reviewerConferences, setReviewerConferences] = useState<string[]>([
-    "SIGMOD 2026",
-    "VLDB 2026",
-    "ICDE 2026",
-  ]);
-  const [reviewerMyConferencesExpanded, setReviewerMyConferencesExpanded] = useState(true);
-  const [activeReviewerConference, setActiveReviewerConference] = useState("SIGMOD 2026");
-
-  const [activeAuthorConference] = useState("SIGMOD 2026");
-  const [activeAuthorTrack] = useState("Storage Systems");
+  const { currentUser, isSponsor } = useAuth();
+  const [chairCatalog, setChairCatalog] = useState<ConferenceSummaryDTO[]>([]);
+  const [committee, setCommittee] = useState<ConferenceSummaryDTO[]>([]);
+  const [chairChoice, setActiveChairConference] = useState("");
+  const [reviewerChoice, setActiveReviewerConference] = useState("");
+  const chairConferences = chairCatalog.map(conferenceLabel);
+  const reviewerConferences = committee.map(conferenceLabel);
+  const activeChairConference = chairConferences.includes(chairChoice) ? chairChoice : chairConferences[0] ?? "";
+  const activeReviewerConference = reviewerConferences.includes(reviewerChoice) ? reviewerChoice : reviewerConferences[0] ?? "";
+  const activeChairId = chairCatalog[chairConferences.indexOf(activeChairConference)]?.conferenceId;
+  const activeReviewerId = committee[reviewerConferences.indexOf(activeReviewerConference)]?.conferenceId;
+  const activeAuthorConference = "";
+  const activeAuthorTrack = "";
+  const [error, setError] = useState("");
   const [authorManuscripts, setAuthorManuscripts] =
-    useState<AuthorManuscript[]>(initialAuthorManuscripts);
+    useState<AuthorManuscript[]>(USE_MOCK ? initialAuthorManuscripts : []);
+  const [authorManuscriptsError, setAuthorManuscriptsError] = useState<string | null>(null);
 
-  const [chairPapers, setChairPapers] = useState<PaperDecideItem[]>(defaultChairPapers);
+  const [chairPapers, setChairPapers] = useState<PaperDecideItem[]>(USE_MOCK ? defaultChairPapers : []);
   const [sponsorshipPackages, setSponsorshipPackages] = useState<ConfSponsorshipPackage[]>(
-    defaultSponsorshipPackages,
+    USE_MOCK ? defaultSponsorshipPackages : [],
   );
   const [sponsorshipApplications, setSponsorshipApplications] = useState<
     ConfSponsorshipApplication[]
-  >(defaultSponsorshipApplications);
+  >(USE_MOCK ? defaultSponsorshipApplications : []);
 
   useEffect(() => {
-    conferenceApi
-      .listChairConferences()
-      .then((list) => {
-        if (list.length > 0) setChairConferences(list);
-      })
-      .catch(() => {});
+    let live = true;
+    const failed = () => { if (live) setError("Could not load your conferences."); };
+    if (currentUser?.roles.includes("Chair")) {
+      conferenceApi.listChairConferences().then(list => { if (live) setChairCatalog(list); }).catch(failed);
+    }
+    if (currentUser?.roles.includes("Reviewer")) {
+      conferenceApi.listReviewerConferences().then(list => { if (live) setCommittee(list); }).catch(failed);
+    }
+    if (currentUser?.roles.includes("Author") && !USE_MOCK) {
+      paperApi.listAuthorManuscripts()
+        .then(list => { if (live) { setAuthorManuscripts(list); setAuthorManuscriptsError(null); } })
+        .catch((e: Error) => { if (live) { setError("Manuscripts are unavailable."); setAuthorManuscriptsError(e.message); } });
+    }
+    return () => { live = false; };
+  }, [currentUser]);
 
-    conferenceApi
-      .listReviewerConferences()
-      .then((list) => {
-        if (list.length > 0) setReviewerConferences(list);
-      })
-      .catch(() => {});
+  useEffect(() => {
+    if (USE_MOCK || isSponsor || !activeChairId) return;
+    let live = true;
+    const failed = () => { if (live) setError("Some conference data is unavailable."); };
+    if (activeChairId) {
+      chairApi.listConferencePapers(activeChairId).then(list => { if (live) setChairPapers(list); }).catch(failed);
+    }
+    sponsorshipApi.listPackages(activeChairId).then(list => { if (live) setSponsorshipPackages(list); }).catch(failed);
+    sponsorshipApi.listApplications(activeChairId).then(list => { if (live) setSponsorshipApplications(list); }).catch(failed);
+    return () => { live = false; };
+  }, [activeChairId, isSponsor]);
 
-    paperApi
-      .listAuthorManuscripts()
-      .then((list) => {
-        if (list.length > 0) setAuthorManuscripts(list);
-      })
-      .catch(() => {});
-
-    chairApi
-      .listConferencePapers(activeChairConference)
-      .then((list) => {
-        if (list.length > 0) setChairPapers(list);
-      })
-      .catch(() => {});
-
-    sponsorshipApi
-      .listPackages()
-      .then((list) => {
-        if (list.length > 0) setSponsorshipPackages(list);
-      })
-      .catch(() => {});
-
-    sponsorshipApi
-      .listApplications()
-      .then((list) => {
-        if (list.length > 0) setSponsorshipApplications(list);
-      })
-      .catch(() => {});
-  }, [activeChairConference]);
-
-  const addAuthorManuscript = (manuscript: AuthorManuscript) => {
-    void paperApi.submitPaper(manuscript);
-    setAuthorManuscripts((prev) => [manuscript, ...prev]);
+  const addAuthorManuscript = async (manuscript: AuthorManuscript, file?: File) => {
+    const saved = await paperApi.submitPaper(manuscript, file);
+    setAuthorManuscripts((prev) => [saved, ...prev]);
   };
 
-  const updateAuthorManuscript = (updated: AuthorManuscript) => {
+  const uploadAuthorManuscriptVersion = async (
+    paper: AuthorManuscript,
+    file: File,
+    revisionNote: string,
+  ) => {
+    const updated = await paperApi.uploadPaperVersion(paper, file, revisionNote);
     setAuthorManuscripts((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+    return updated;
   };
 
   const addSponsorshipApplication = (app: ConfSponsorshipApplication) => {
@@ -143,21 +141,23 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
   return (
     <ConferenceContext.Provider
       value={{
+        error, chairCatalog, activeChairId, activeReviewerId,
+        addConference: conf => {
+          setChairCatalog(previous => [conf, ...previous.filter(c => c.conferenceId !== conf.conferenceId)]);
+          setActiveChairConference(conferenceLabel(conf));
+        },
         chairConferences,
-        chairMyConferencesExpanded,
-        setChairMyConferencesExpanded,
         activeChairConference,
         setActiveChairConference,
         reviewerConferences,
-        reviewerMyConferencesExpanded,
-        setReviewerMyConferencesExpanded,
         activeReviewerConference,
         setActiveReviewerConference,
         activeAuthorConference,
         activeAuthorTrack,
         authorManuscripts,
         addAuthorManuscript,
-        updateAuthorManuscript,
+        authorManuscriptsError,
+        uploadAuthorManuscriptVersion,
         chairPapers,
         setChairPapers,
         sponsorshipPackages,

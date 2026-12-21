@@ -1,21 +1,21 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Btn, Tag, Card } from "@/components/ui";
 import type { ConfSponsorshipApplication } from "@/types/app";
 import { defaultSponsorshipApplications } from "@/data/mockData";
+import { chairApi, resolveConferenceId, USE_MOCK } from "@/api";
+import type { ApprovedSponsorshipOptionDTO, AwardDTO } from "@/types/models";
 
-export interface AwardsProps {
-  conference?: string;
-  sponsorshipApplications?: ConfSponsorshipApplication[];
+interface AwardCandidatePaper {
+  id: number;
+  title: string;
+  track: string;
+  authors: string;
+  avgScore: number;
+  reviewCount: number;
+  abstract: string;
 }
 
-export const Awards = ({
-  conference = "SIGMOD 2026",
-  sponsorshipApplications,
-}: AwardsProps = {}) => {
-  const [activeTrack, setActiveTrack] = useState<string>("All Tracks");
-  const [toastMsg, setToastMsg] = useState<string | null>(null);
-
-  const awardPapers = [
+const mockAwardPapers: AwardCandidatePaper[] = [
     {
       id: 1,
       title: "Adaptive Indexing for Streaming Data",
@@ -96,22 +96,89 @@ export const Awards = ({
       abstract:
         "Vectorized HTM commit protocols for hybrid in-memory columnar transaction processing.",
     },
-  ];
+];
 
-  const tracks = [
-    "All Tracks",
-    "Storage Systems",
-    "Query Processing",
-    "Data Mining",
-    "Distributed Systems",
-  ];
+export interface AwardsProps {
+  conference?: string;
+  sponsorshipApplications?: ConfSponsorshipApplication[];
+}
 
-  const awardTracks = [
-    "Storage Systems",
-    "Query Processing",
-    "Data Mining",
-    "Distributed Systems",
-  ];
+export const Awards = ({
+  conference = "SIGMOD 2026",
+  sponsorshipApplications,
+}: AwardsProps = {}) => {
+  const [activeTrack, setActiveTrack] = useState<string>("All Tracks");
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [awardPapers, setAwardPapers] = useState<AwardCandidatePaper[]>(
+    USE_MOCK ? mockAwardPapers : [],
+  );
+  const [liveAwards, setLiveAwards] = useState<AwardDTO[]>([]);
+  const [approvedSponsorships, setApprovedSponsorships] = useState<ApprovedSponsorshipOptionDTO[]>([]);
+
+  // Track winners state: mapping each track to its chosen winning paper ID
+  const [trackWinners, setTrackWinners] = useState<Record<string, number | null>>(
+    USE_MOCK
+      ? {
+          "Storage Systems": 1, // Adaptive Indexing (9.2)
+          "Query Processing": 2, // Learned Cardinality (8.9)
+          "Distributed Systems": 3, // Distributed Snapshot (8.8)
+          "Data Mining": 6, // Vector Search (8.3)
+        }
+      : {},
+  );
+
+  useEffect(() => {
+    if (USE_MOCK) return;
+    let cancelled = false;
+    Promise.all([
+      chairApi.listConferencePapers(conference),
+      chairApi.listAwards(conference),
+      chairApi.listApprovedSponsorshipsForAwards(conference),
+    ])
+      .then(([paperRows, awardRows, sponsorshipRows]) => {
+        if (cancelled) return;
+        const acceptedCandidates: AwardCandidatePaper[] = paperRows
+          .filter((p) => p.decision === "Accept")
+          .map((p) => ({
+            id: p.id,
+            title: p.title,
+            track: p.track,
+            authors: p.authors,
+            avgScore: Number(p.avgScore) || 0,
+            reviewCount: p.reviews.length,
+            abstract: p.reviews[0]?.summary || "Accepted conference manuscript.",
+          }));
+        setAwardPapers(acceptedCandidates);
+        setLiveAwards(awardRows);
+        setApprovedSponsorships(sponsorshipRows);
+
+        const winnersMap: Record<string, number | null> = {};
+        for (const paper of acceptedCandidates) {
+          if (!(paper.track in winnersMap)) winnersMap[paper.track] = null;
+        }
+        for (const aw of awardRows) {
+          winnersMap[aw.trackName] = aw.paperId;
+        }
+        setTrackWinners(winnersMap);
+      })
+      .catch((err: Error) => {
+        if (!cancelled) {
+          setToastMsg(`✕ Failed to load awards data: ${err.message}`);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [conference]);
+
+  const awardTracks = useMemo(() => {
+    const unique = Array.from(new Set(awardPapers.map((p) => p.track)));
+    if (unique.length > 0) return unique;
+    return ["Storage Systems", "Query Processing", "Data Mining", "Distributed Systems"];
+  }, [awardPapers]);
+
+  const tracks = useMemo(() => ["All Tracks", ...awardTracks], [awardTracks]);
 
   // Helper to dynamically check approved corporate sponsor with Award Naming Rights
   const getTrackNamingSponsor = (track: string) => {
@@ -127,28 +194,52 @@ export const Awards = ({
   };
 
   const getDynamicAwardTitle = (track: string) => {
+    const live = liveAwards.find((a) => a.trackName === track);
+    if (live) return live.name;
     const sponsor = getTrackNamingSponsor(track);
     return sponsor ? `${sponsor.company} Best Paper Award in ${track}` : `Best Paper Award in ${track}`;
   };
 
-  // Track winners state: mapping each track to its chosen winning paper ID
-  const [trackWinners, setTrackWinners] = useState<Record<string, number | null>>({
-    "Storage Systems": 1, // Adaptive Indexing (9.2)
-    "Query Processing": 2, // Learned Cardinality (8.9)
-    "Distributed Systems": 3, // Distributed Snapshot (8.8)
-    "Data Mining": 6, // Vector Search (8.3)
-  });
-
   const showToast = (msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 3500);
+    setTimeout(() => setToastMsg(null), 4500);
   };
 
-  const handleSelectTrackWinner = (track: string, paperId: number) => {
-    setTrackWinners((prev) => ({ ...prev, [track]: paperId }));
+  const handleSelectTrackWinner = async (track: string, paperId: number) => {
     const paper = awardPapers.find((p) => p.id === paperId);
     const dynamicTitle = getDynamicAwardTitle(track);
     const sponsor = getTrackNamingSponsor(track);
+
+    if (!USE_MOCK) {
+      try {
+        const prizeAmount = sponsor ? 5000 : 1500;
+        const matchingFunding = approvedSponsorships.find((s) => s.remainingAmount >= prizeAmount);
+        const created = await chairApi.createAward({
+          conferenceId: resolveConferenceId(conference),
+          paperId,
+          name: dynamicTitle,
+          description: `Best Paper Award for ${track}`,
+          prizeAmount,
+          funding: matchingFunding
+            ? [{ sponsorshipId: matchingFunding.sponsorshipId, fundedAmount: prizeAmount }]
+            : [],
+        });
+        if (created) {
+          setLiveAwards((prev) => [...prev, created]);
+          setTrackWinners((prev) => ({ ...prev, [track]: paperId }));
+          chairApi
+            .listApprovedSponsorshipsForAwards(conference)
+            .then(setApprovedSponsorships)
+            .catch(() => {});
+          showToast(`🏆 "${created.name}" saved to database for "${paper?.title}".`);
+        }
+      } catch (err) {
+        showToast(`❌ Award rejected by database policy: ${(err as Error).message}`);
+      }
+      return;
+    }
+
+    setTrackWinners((prev) => ({ ...prev, [track]: paperId }));
     showToast(
       `🏆 "${dynamicTitle}" officially conferred to "${paper?.title}"${
         sponsor ? ` (Named & Funded by ${sponsor.company})` : ""
@@ -156,13 +247,50 @@ export const Awards = ({
     );
   };
 
-  const handleClearTrackWinner = (track: string) => {
-    setTrackWinners((prev) => ({ ...prev, [track]: null }));
+  const handleClearTrackWinner = async (track: string) => {
     const dynamicTitle = getDynamicAwardTitle(track);
+    if (!USE_MOCK) {
+      const existing = liveAwards.find((a) => a.trackName === track);
+      if (existing) {
+        try {
+          await chairApi.deleteAward(existing.awardId);
+          setLiveAwards((prev) => prev.filter((a) => a.awardId !== existing.awardId));
+          setTrackWinners((prev) => ({ ...prev, [track]: null }));
+          chairApi
+            .listApprovedSponsorshipsForAwards(conference)
+            .then(setApprovedSponsorships)
+            .catch(() => {});
+          showToast(`✓ Removed award "${existing.name}" from database.`);
+        } catch (err) {
+          showToast(`✕ Failed to delete award: ${(err as Error).message}`);
+        }
+      }
+      return;
+    }
+
+    setTrackWinners((prev) => ({ ...prev, [track]: null }));
     showToast(`Award selection reset for "${dynamicTitle}".`);
   };
 
-  const handleAutoSelectAll = () => {
+  const handleAutoSelectAll = async () => {
+    if (!USE_MOCK) {
+      let createdCount = 0;
+      for (const track of awardTracks) {
+        if (trackWinners[track]) continue;
+        const candidates = awardPapers
+          .filter((p) => p.track === track)
+          .sort((a, b) => b.avgScore - a.avgScore);
+        if (candidates.length > 0) {
+          await handleSelectTrackWinner(track, candidates[0].id);
+          createdCount++;
+        }
+      }
+      if (createdCount === 0) {
+        showToast("All tracks with candidates already have confirmed awards.");
+      }
+      return;
+    }
+
     const updated: Record<string, number | null> = {};
     for (const track of awardTracks) {
       const candidates = awardPapers

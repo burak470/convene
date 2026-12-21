@@ -1,0 +1,50 @@
+# Optional full stack. The default docker-compose.yml still runs MySQL alone.
+services:
+  mysql:
+    extends:
+      file: docker-compose.yml
+      service: mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mysql --protocol=TCP -h 127.0.0.1 -u"$$MYSQL_USER" -p"$$MYSQL_PASSWORD"
+          "$$MYSQL_DATABASE" -e 'SELECT 1' >/dev/null
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+
+  backend:
+    image: maven:3.9-eclipse-temurin-25
+    working_dir: /app
+    volumes:
+      - ./backend:/app:ro
+      - backend_target:/app/target
+      - maven_cache:/root/.m2
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/convene_db?useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    command: ["mvn", "-B", "spring-boot:run"]
+
+  frontend:
+    image: node:24-bookworm
+    working_dir: /app
+    volumes:
+      - ./frontend:/app:ro
+      - frontend_modules:/app/node_modules
+      - npm_cache:/root/.npm
+    ports:
+      - "127.0.0.1:5173:5173"
+    command: ["sh", "-c", "npm ci && npm run dev -- --host 0.0.0.0 --strictPort"]
+
+volumes:
+  mysql_data:
+  backend_target:
+  maven_cache:
+  frontend_modules:
+  npm_cache:

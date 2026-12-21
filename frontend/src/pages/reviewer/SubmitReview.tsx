@@ -1,5 +1,82 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Btn, Tag, Card } from "@/components/ui";
+import { reviewerApi, USE_MOCK } from "@/api";
+import type { AssignedPaperReviewDTO } from "@/types/models";
+
+function packComments(summary: string, strengths: string, weaknesses: string): string {
+  const sections: string[] = [];
+  if (summary.trim()) sections.push(`Summary:\n${summary.trim()}`);
+  if (strengths.trim()) sections.push(`Strengths:\n${strengths.trim()}`);
+  if (weaknesses.trim()) sections.push(`Weaknesses:\n${weaknesses.trim()}`);
+  return sections.join("\n\n");
+}
+
+function unpackComments(comments?: string | null): {
+  summary: string;
+  strengths: string;
+  weaknesses: string;
+} {
+  if (!comments) return { summary: "", strengths: "", weaknesses: "" };
+  const sumMatch = comments.match(/Summary:\n([\s\S]*?)(?=\n\n(?:Strengths|Weaknesses):|$)/);
+  const strMatch = comments.match(/Strengths:\n([\s\S]*?)(?=\n\nWeaknesses:|$)/);
+  const wkMatch = comments.match(/Weaknesses:\n([\s\S]*)$/);
+  if (!sumMatch && !strMatch && !wkMatch) {
+    return { summary: comments, strengths: "", weaknesses: "" };
+  }
+  return {
+    summary: sumMatch ? sumMatch[1].trim() : "",
+    strengths: strMatch ? strMatch[1].trim() : "",
+    weaknesses: wkMatch ? wkMatch[1].trim() : "",
+  };
+}
+
+function mapConfidenceForDb(label: string): string {
+  if (label.startsWith("5")) return "5 — Expert";
+  if (label.startsWith("4")) return "4 — High";
+  if (label.startsWith("3")) return "3 — Medium";
+  if (label.startsWith("2")) return "2 — Low";
+  if (label.startsWith("1")) return "1 — None";
+  return label.slice(0, 30);
+}
+
+function mapConfidenceFromDb(value?: string | null): string {
+  if (!value) return "4 — High (Very familiar with literature and baselines)";
+  if (value.startsWith("5")) return "5 — Expert (I work in this exact sub-field)";
+  if (value.startsWith("4")) return "4 — High (Very familiar with literature and baselines)";
+  if (value.startsWith("3")) return "3 — Medium (Knowledgeable in this general area)";
+  if (value.startsWith("2")) return "2 — Low (Basic understanding only)";
+  if (value.startsWith("1")) return "1 — None (Outside my core area)";
+  return "4 — High (Very familiar with literature and baselines)";
+}
+
+function dtoToAssignedPaper(dto: AssignedPaperReviewDTO): AssignedReviewPaper {
+  const parsed = unpackComments(dto.comments);
+  return {
+    id: dto.paperId,
+    title: dto.title,
+    track: dto.trackName,
+    authors: dto.authors || "Anonymous Authors",
+    institutions: dto.institutions || "—",
+    abstract: dto.abstractText || "No abstract provided.",
+    status: dto.reviewStatus,
+    score: dto.score != null ? Number(dto.score) : null,
+    recommendation: dto.recommendation || "",
+    confidence: mapConfidenceFromDb(dto.confidence),
+    summary: parsed.summary,
+    strengths: parsed.strengths,
+    weaknesses: parsed.weaknesses,
+    chairComments: dto.confidentialComments || "",
+    pdfFileName: dto.hasAttachment ? `review_paper_${dto.paperId}.pdf` : undefined,
+    pdfFileSize: dto.hasAttachment ? "Stored in DB" : undefined,
+    reviewDeadline: dto.reviewDeadline ?? null,
+    rubric: {
+      novelty: dto.originalityScore ?? 4,
+      rigor: dto.technicalQualityScore ?? 4,
+      empirical: dto.evaluationScore ?? 4,
+      clarity: dto.clarityScore ?? 4,
+    },
+  };
+}
 
 type AssignedReviewPaper = {
   id: number;
@@ -11,12 +88,14 @@ type AssignedReviewPaper = {
   status: "Draft Saved" | "Pending Review" | "Completed";
   score: number | null;
   recommendation: string;
+  confidence?: string;
   summary: string;
   strengths: string;
   weaknesses: string;
   chairComments: string;
   pdfFileName?: string;
   pdfFileSize?: string;
+  reviewDeadline?: string | null;
   rubric: {
     novelty: number;
     rigor: number;
@@ -157,9 +236,15 @@ const initialReviewPapersCatalog: Record<string, AssignedReviewPaper[]> = {
 
 export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) => {
   const [papersList, setPapersList] = useState<AssignedReviewPaper[]>(
-    initialReviewPapersCatalog[conference] || initialReviewPapersCatalog["SIGMOD 2026"],
+    USE_MOCK
+      ? initialReviewPapersCatalog[conference] || initialReviewPapersCatalog["SIGMOD 2026"]
+      : [],
   );
   const [selectedPaperId, setSelectedPaperId] = useState<number>(1);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+  const [loadingList, setLoadingList] = useState<boolean>(!USE_MOCK);
+  const [pdfBase64, setPdfBase64] = useState<string | undefined>(undefined);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Form Fields for Current Selected Review
   const activePaper =
@@ -168,12 +253,20 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     ({} as AssignedReviewPaper);
 
   const [score, setScore] = useState<number>(activePaper.score || 8);
-  const [originalityScore, setOriginalityScore] = useState<number>(4);
-  const [rigorScore, setRigorScore] = useState<number>(4);
-  const [evaluationScore, setEvaluationScore] = useState<number>(5);
-  const [clarityScore, setClarityScore] = useState<number>(4);
+  const [originalityScore, setOriginalityScore] = useState<number>(
+    activePaper.rubric?.novelty ? Math.min(5, Math.max(1, activePaper.rubric.novelty)) : 4,
+  );
+  const [rigorScore, setRigorScore] = useState<number>(
+    activePaper.rubric?.rigor ? Math.min(5, Math.max(1, activePaper.rubric.rigor)) : 4,
+  );
+  const [evaluationScore, setEvaluationScore] = useState<number>(
+    activePaper.rubric?.empirical ? Math.min(5, Math.max(1, activePaper.rubric.empirical)) : 5,
+  );
+  const [clarityScore, setClarityScore] = useState<number>(
+    activePaper.rubric?.clarity ? Math.min(5, Math.max(1, activePaper.rubric.clarity)) : 4,
+  );
   const [confidenceLevel, setConfidenceLevel] = useState<string>(
-    "4 — High (Very familiar with literature and baselines)",
+    activePaper.confidence || "4 — High (Very familiar with literature and baselines)",
   );
   const [recommendation, setRecommendation] = useState<string>(
     activePaper.recommendation || "Accept",
@@ -190,13 +283,19 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
 
   const showNotification = (msg: string) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(null), 4500);
+    setTimeout(() => setToastMsg(null), 5000);
   };
 
-  // Switch active paper
-  const handleSelectPaper = (paper: AssignedReviewPaper) => {
+  const applyPaperToForm = (paper: AssignedReviewPaper) => {
     setSelectedPaperId(paper.id);
-    setScore(paper.score || 8);
+    setScore(paper.score ? Math.round(paper.score) : 8);
+    setOriginalityScore(Math.min(5, Math.max(1, paper.rubric?.novelty ?? 4)));
+    setRigorScore(Math.min(5, Math.max(1, paper.rubric?.rigor ?? 4)));
+    setEvaluationScore(Math.min(5, Math.max(1, paper.rubric?.empirical ?? 4)));
+    setClarityScore(Math.min(5, Math.max(1, paper.rubric?.clarity ?? 4)));
+    setConfidenceLevel(
+      paper.confidence || "4 — High (Very familiar with literature and baselines)",
+    );
     setRecommendation(paper.recommendation || "Accept");
     setSummary(paper.summary || "");
     setStrengths(paper.strengths || "");
@@ -204,7 +303,61 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     setChairComments(paper.chairComments || "");
     setPdfFileName(paper.pdfFileName);
     setPdfFileSize(paper.pdfFileSize);
+    setPdfBase64(undefined);
     setShowAbstract(false);
+  };
+
+  useEffect(() => {
+    if (USE_MOCK) {
+      const mockList =
+        initialReviewPapersCatalog[conference] || initialReviewPapersCatalog["SIGMOD 2026"];
+      setPapersList(mockList);
+      if (mockList[0]) applyPaperToForm(mockList[0]);
+      setLoadingList(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingList(true);
+    reviewerApi
+      .listAssignedPapers(conference)
+      .then((rows) => {
+        if (cancelled) return;
+        const mapped = rows.map(dtoToAssignedPaper);
+        setPapersList(mapped);
+        if (mapped[0]) applyPaperToForm(mapped[0]);
+      })
+      .catch((err: Error) => {
+        if (!cancelled) {
+          showNotification(`Error loading assignments: ${err.message}`);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingList(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [conference]);
+
+  // Switch active paper
+  const handleSelectPaper = (paper: AssignedReviewPaper) => {
+    applyPaperToForm(paper);
+  };
+
+  const handleFilePick = (file?: File) => {
+    if (!file) return;
+    setPdfFileName(file.name);
+    setPdfFileSize(`${(file.size / (1024 * 1024)).toFixed(2)} MB`);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setPdfBase64(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    showNotification(`Attached review PDF: ${file.name}`);
   };
 
   const scoreLabels: Record<number, string> = {
@@ -231,67 +384,144 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
   };
 
   // Save as Draft
-  const handleSaveDraft = () => {
-    const updated = papersList.map((p) => {
-      if (p.id === activePaper.id) {
-        return {
-          ...p,
-          status: "Draft Saved" as const,
-          score,
-          recommendation,
-          summary,
-          strengths,
-          weaknesses,
-          chairComments,
-          pdfFileName,
-          pdfFileSize,
-        };
-      }
-      return p;
-    });
-    setPapersList(updated);
-    showNotification(`✓ Review draft saved for "#P-${activePaper.id}: ${activePaper.title}".`);
+  const handleSaveDraft = async () => {
+    if (!activePaper.id) return;
+    setSubmitting(true);
+    try {
+      await reviewerApi.saveReviewDraft({
+        paperId: activePaper.id,
+        originalityScore,
+        technicalQualityScore: rigorScore,
+        evaluationScore,
+        clarityScore,
+        score,
+        confidence: mapConfidenceForDb(confidenceLevel),
+        recommendation,
+        comments: packComments(summary, strengths, weaknesses),
+        confidentialComments: chairComments,
+        attachmentBase64: pdfBase64,
+      });
+
+      const updated = papersList.map((p) => {
+        if (p.id === activePaper.id) {
+          return {
+            ...p,
+            status: "Draft Saved" as const,
+            score,
+            recommendation,
+            confidence: confidenceLevel,
+            summary,
+            strengths,
+            weaknesses,
+            chairComments,
+            pdfFileName,
+            pdfFileSize,
+            rubric: {
+              novelty: originalityScore,
+              rigor: rigorScore,
+              empirical: evaluationScore,
+              clarity: clarityScore,
+            },
+          };
+        }
+        return p;
+      });
+      setPapersList(updated);
+      showNotification(`✓ Review draft saved for "#P-${activePaper.id}: ${activePaper.title}".`);
+    } catch (err) {
+      showNotification(`✕ Failed to save draft: ${(err as Error).message}`);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Submit Review Action
-  const handleSubmitReview = () => {
+  const handleSubmitReview = async () => {
+    if (!activePaper.id) return;
     if (!summary.trim() && !strengths.trim()) {
       showNotification("Please provide written feedback comments before submitting.");
       return;
     }
 
-    const updated = papersList.map((p) => {
-      if (p.id === activePaper.id) {
-        return {
-          ...p,
-          status: "Completed" as const,
-          score,
-          recommendation,
-          summary,
-          strengths,
-          weaknesses,
-          chairComments,
-          pdfFileName:
-            pdfFileName ||
-            `${activePaper.title
-              .toLowerCase()
-              .replace(/[^a-z0-9]/g, "_")
-              .slice(0, 18)}_review.pdf`,
-          pdfFileSize: pdfFileSize || "1.6 MB",
-        };
-      }
-      return p;
-    });
-    setPapersList(updated);
+    setSubmitting(true);
+    try {
+      await reviewerApi.submitFinalReview({
+        paperId: activePaper.id,
+        originalityScore,
+        technicalQualityScore: rigorScore,
+        evaluationScore,
+        clarityScore,
+        score,
+        confidence: mapConfidenceForDb(confidenceLevel),
+        recommendation,
+        comments: packComments(summary, strengths, weaknesses),
+        confidentialComments: chairComments,
+        attachmentBase64: pdfBase64,
+      });
 
-    showNotification(
-      `✓ Review successfully submitted for "#P-${activePaper.id}: ${activePaper.title}"! (Score: ${score}/10, Comments logged, PDF attached).`,
-    );
+      const updated = papersList.map((p) => {
+        if (p.id === activePaper.id) {
+          return {
+            ...p,
+            status: "Completed" as const,
+            score,
+            recommendation,
+            confidence: confidenceLevel,
+            summary,
+            strengths,
+            weaknesses,
+            chairComments,
+            pdfFileName:
+              pdfFileName ||
+              (USE_MOCK
+                ? `${activePaper.title
+                    .toLowerCase()
+                    .replace(/[^a-z0-9]/g, "_")
+                    .slice(0, 18)}_review.pdf`
+                : undefined),
+            pdfFileSize: pdfFileSize || (USE_MOCK ? "1.6 MB" : undefined),
+            rubric: {
+              novelty: originalityScore,
+              rigor: rigorScore,
+              empirical: evaluationScore,
+              clarity: clarityScore,
+            },
+          };
+        }
+        return p;
+      });
+      setPapersList(updated);
+
+      showNotification(
+        `✓ Review successfully submitted for "#P-${activePaper.id}: ${activePaper.title}"! (Score: ${score}/10).`,
+      );
+    } catch (err) {
+      showNotification(`✕ Review submission rejected: ${(err as Error).message}`);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const completedCount = papersList.filter((p) => p.status === "Completed").length;
   const draftCount = papersList.filter((p) => p.status === "Draft Saved").length;
   const pendingCount = papersList.filter((p) => p.status === "Pending Review").length;
+
+  const reviewDeadlineStr = activePaper.reviewDeadline || papersList[0]?.reviewDeadline || null;
+  const reviewDeadlineDate = reviewDeadlineStr ? new Date(reviewDeadlineStr) : null;
+  const isReviewDeadlinePassed =
+    reviewDeadlineDate != null && !Number.isNaN(reviewDeadlineDate.getTime())
+      ? reviewDeadlineDate.getTime() < Date.now()
+      : false;
+  const formattedReviewDeadline =
+    reviewDeadlineDate != null && !Number.isNaN(reviewDeadlineDate.getTime())
+      ? reviewDeadlineDate.toLocaleString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : null;
 
   return (
     <div className="space-y-6">
@@ -322,7 +552,20 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
               Evaluation rubrics, qualitative comments & recommendations
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {formattedReviewDeadline && (
+              <span
+                className={`inline-block text-[11px] px-2.5 py-0.5 rounded-full border font-medium ${
+                  isReviewDeadlinePassed
+                    ? "bg-rose-500/15 text-rose-300 border-rose-500/40"
+                    : "bg-emerald-500/10 text-emerald-300 border-emerald-500/30"
+                }`}
+              >
+                {isReviewDeadlinePassed
+                  ? `⏰ Review Deadline Passed (${formattedReviewDeadline})`
+                  : `🕒 Review Deadline: ${formattedReviewDeadline}`}
+              </span>
+            )}
             <Tag dark>
               {completedCount} of {papersList.length} Completed
             </Tag>
@@ -427,7 +670,40 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
               )}
             </div>
 
+            {isReviewDeadlinePassed && activePaper.status !== "Completed" ? (
+              <div className="p-6 rounded-2xl border border-rose-500/30 bg-rose-500/[0.06] text-center space-y-3">
+                <div className="text-2xl">🔒</div>
+                <div className="text-sm font-semibold text-rose-200">
+                  Review Submission Closed
+                </div>
+                <p className="text-xs text-[#d0d0d5] max-w-md mx-auto leading-relaxed">
+                  The review deadline{" "}
+                  {formattedReviewDeadline && (
+                    <strong className="text-rose-200">({formattedReviewDeadline})</strong>
+                  )}{" "}
+                  for <strong className="text-[#f2e7d5]">{conference}</strong> has passed. New
+                  reviews and draft edits are no longer accepted. Please contact the Program Chair
+                  if an extension is required.
+                </p>
+                {activePaper.status === "Draft Saved" && (
+                  <div className="inline-block text-[11px] px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[#86868b]">
+                    An unsubmitted draft was saved before the deadline.
+                  </div>
+                )}
+              </div>
+            ) : (
             <div className="space-y-6">
+              {isReviewDeadlinePassed && activePaper.status === "Completed" && (
+                <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200 flex items-center gap-2">
+                  <span>🔒</span>
+                  <span>
+                    Review window closed ({formattedReviewDeadline}) — displaying a read-only view
+                    of your submitted evaluation.
+                  </span>
+                </div>
+              )}
+
+              <div className={isReviewDeadlinePassed || activePaper.status === "Completed" ? "space-y-6 pointer-events-none opacity-85" : "space-y-6"}>
               {/* 1. MULTI-CRITERIA SCORING (CS 353 PDF: 1.e) */}
               <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-4">
                 <div className="flex items-center justify-between border-b border-white/5 pb-2">
@@ -661,6 +937,14 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   3. Attach Review PDF / Annotated Manuscript (Optional / Required by Chair)
                 </span>
 
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  className="hidden"
+                  onChange={(e) => handleFilePick(e.target.files?.[0])}
+                />
+
                 {pdfFileName ? (
                   <div className="p-4 rounded-xl border border-white/10 bg-white/[0.03] flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -677,6 +961,10 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                     <div className="flex items-center gap-2">
                       <Btn
                         onClick={() => {
+                          if (!USE_MOCK && fileInputRef.current) {
+                            fileInputRef.current.click();
+                            return;
+                          }
                           setPdfFileName(`annotated_review_${Date.now().toString().slice(-4)}.pdf`);
                           setPdfFileSize("2.1 MB");
                           showNotification(
@@ -691,6 +979,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                         onClick={() => {
                           setPdfFileName(undefined);
                           setPdfFileSize(undefined);
+                          setPdfBase64(undefined);
                         }}
                         className="text-xs text-rose-400 hover:underline px-2 cursor-pointer"
                       >
@@ -701,8 +990,12 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                 ) : (
                   <div
                     onClick={() => {
+                      if (!USE_MOCK && fileInputRef.current) {
+                        fileInputRef.current.click();
+                        return;
+                      }
                       setPdfFileName(
-                        `${activePaper.title
+                        `${(activePaper.title || "paper")
                           .toLowerCase()
                           .replace(/[^a-z0-9]/g, "_")
                           .slice(0, 18)}_annotated.pdf`,
@@ -723,6 +1016,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   </div>
                 )}
               </div>
+              </div>
 
               {/* ACTION BUTTONS (SUBMIT REVIEW & SAVE DRAFT) */}
               <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -730,13 +1024,16 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   RELATIONAL INTEGRITY: CHECK (score &gt;= 1 AND score &lt;= 10) PASSED
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <Btn onClick={handleSaveDraft}>Save Draft</Btn>
-                  <Btn solid onClick={handleSubmitReview}>
-                    Submit Review →
+                  <Btn onClick={handleSaveDraft} disabled={submitting || loadingList || isReviewDeadlinePassed || activePaper.status === "Completed"}>
+                    {submitting ? "Saving..." : "Save Draft"}
+                  </Btn>
+                  <Btn solid onClick={handleSubmitReview} disabled={submitting || loadingList || isReviewDeadlinePassed || activePaper.status === "Completed"}>
+                    {activePaper.status === "Completed" ? "Submitted ✓" : submitting ? "Submitting..." : "Submit Review →"}
                   </Btn>
                 </div>
               </div>
             </div>
+            )}
           </Card>
         </div>
       </div>

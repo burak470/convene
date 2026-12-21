@@ -1,264 +1,143 @@
 import { useState } from "react";
-import { CreateAccount, type UserAccount } from "@/pages/auth/CreateAccount";
-import { CreateSponsor, type SponsorAccount } from "@/pages/auth/CreateSponsor";
+import { CreateAccount } from "@/pages/auth/CreateAccount";
+import { CreateSponsor } from "@/pages/auth/CreateSponsor";
+import type { AuthLoginRequest, SponsorRegistration, SponsorAccount, Registration, UserAccount, LoginMode } from "@/types/models";
 import { ForgotPassword } from "@/pages/auth/ForgotPassword";
 
-export interface LoginProps {
-  mode: "academic" | "sponsor" | "admin" | "register" | "sponsor-register" | "forgot-password";
-  onModeChange: (mode: "academic" | "sponsor" | "admin" | "register" | "sponsor-register" | "forgot-password") => void;
-  onLogin: (mode: "academic" | "sponsor" | "admin", companyName?: string) => void;
-  onCreateAccount: (user: UserAccount) => void;
-  onLoginWithAccount: (user: UserAccount) => void;
-  onCreateSponsor?: (sponsor: SponsorAccount) => void;
+interface LoginProps {
+  mode: LoginMode;
+  onModeChange: (mode: LoginMode) => void;
+  onLogin: (input: AuthLoginRequest) => Promise<void>;
+  onCreateAccount: (user: Registration) => Promise<UserAccount>;
+  onCreateSponsor: (sponsor: SponsorRegistration) => Promise<SponsorAccount>;
 }
 
-export const Login = ({
-  mode,
-  onModeChange,
-  onLogin,
-  onCreateAccount,
-  onLoginWithAccount,
-  onCreateSponsor,
-}: LoginProps) => {
-  const [email, setEmail] = useState(
-    mode === "sponsor" ? "partnerships@acmedata.com" : mode === "admin" ? "admin@Convene.org" : "",
-  );
-  const [sponsorCompany] = useState("Acme Data Systems");
-  const [password, setPassword] = useState("••••••••••••");
+type AccountType = AuthLoginRequest["accountType"];
+const loginTypes = ["academic", "sponsor", "admin"] as const;
+const registrationTypes = ["academic", "sponsor"] as const;
 
-  if (mode === "register") {
-    return (
-      <CreateAccount
-        onBackToLogin={() => onModeChange("academic")}
-        onCreateAccount={onCreateAccount}
-        onLoginWithAccount={onLoginWithAccount}
-      />
-    );
-  }
-
-  if (mode === "sponsor-register") {
-    return (
-      <CreateSponsor
-        onBackToLogin={() => onModeChange("sponsor")}
-        onCreateSponsor={onCreateSponsor || (() => {})}
-        onLoginAsSponsor={(companyName) => onLogin("sponsor", companyName)}
-      />
-    );
-  }
-
-  if (mode === "forgot-password") {
-    return <ForgotPassword onBackToLogin={() => onModeChange("academic")} />;
-  }
-
+function AccountSwitch({ value, registering, disabled, onChange }: {
+  value: AccountType;
+  registering: boolean;
+  disabled: boolean;
+  onChange: (type: AccountType) => void;
+}) {
+  const types: readonly AccountType[] = registering ? registrationTypes : loginTypes;
   return (
-    <div className="relative flex-1 flex items-center min-h-[460px]">
-      <div className="relative z-10 flex flex-col gap-5 max-w-[420px] w-full">
-        {mode === "sponsor" ? (
-          <>
-            <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#fcd386]/15 border border-[#fcd386]/30 text-[#fcd386] text-[11px] font-semibold uppercase tracking-wider mb-2">
-                Corporate Sponsorship Portal
-              </span>
-              <h1 className="text-4xl sm:text-[42px] font-medium tracking-tight text-[#f2e7d5] mb-1">
-                Sponsor Login
-              </h1>
-              <p className="text-xs leading-relaxed text-[#86868b]">
-                Sign in to browse sponsorship packages created by chairs awaiting requests, track
-                exhibition booth allocations, and submit sponsorship funding.
-              </p>
-            </div>
-
-            <input
-              type="email"
-              placeholder="Corporate Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-5 py-3.5 outline-none focus:border-[#fcd386]"
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-5 py-3.5 outline-none focus:border-[#fcd386]"
-            />
-
-            <button
-              type="button"
-              onClick={() => {
-                const derivedCompany =
-                  sponsorCompany ||
-                  (email
-                    ? email.split("@")[0].replace(/[._-]/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
-                    : "Acme Data Systems");
-                onLogin("sponsor", derivedCompany);
-              }}
-              className="rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold py-4 hover:opacity-90 cursor-pointer transition shadow-lg"
-            >
-              Login to Sponsor Portal
-            </button>
-
-            <div className="flex items-center justify-between text-xs text-[#86868b] pt-1">
-              <button
-                type="button"
-                onClick={() => onModeChange("academic")}
-                className="hover:text-[#f2e7d5] transition cursor-pointer"
-              >
-                ← Back to Academic Login
-              </button>
-              <button
-                type="button"
-                onClick={() => onModeChange("forgot-password")}
-                className="text-[#fcd386] hover:underline cursor-pointer"
-              >
-                Forgot password?
-              </button>
-            </div>
-
-            <div className="pt-2 text-xs text-[#86868b] border-t border-white/5">
-              New sponsor organization?{" "}
-              <button
-                type="button"
-                onClick={() => onModeChange("sponsor-register")}
-                className="text-[#fcd386] font-semibold hover:underline cursor-pointer transition"
-              >
-                Register as a Corporate Sponsor →
-              </button>
-            </div>
-          </>
-        ) : mode === "admin" ? (
-          <>
-            <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20 text-[#f2e7d5] text-[11px] font-semibold uppercase tracking-wider mb-2">
-                Convene Platform Administration
-              </span>
-              <h1 className="text-4xl sm:text-[42px] font-medium tracking-tight text-[#f2e7d5] mb-1">
-                Admin Login
-              </h1>
-              <p className="text-xs leading-relaxed text-[#86868b]">
-                Sign in with system administrator credentials to access platform-wide telemetry,
-                statistical reports, and multi-conference oversight.
-              </p>
-            </div>
-
-            <input
-              type="email"
-              placeholder="Admin Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-5 py-3.5 outline-none focus:border-[#f2e7d5]"
-            />
-            <input
-              type="password"
-              placeholder="Security Key / Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-5 py-3.5 outline-none focus:border-[#f2e7d5]"
-            />
-
-            <button
-              type="button"
-              onClick={() => onLogin("admin")}
-              className="rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold py-4 hover:opacity-90 cursor-pointer transition shadow-lg"
-            >
-              Login as Administrator
-            </button>
-
-            <div className="flex items-center justify-between text-xs text-[#86868b] pt-1">
-              <button
-                type="button"
-                onClick={() => onModeChange("academic")}
-                className="hover:text-[#f2e7d5] transition cursor-pointer"
-              >
-                ← Back to Academic Login
-              </button>
-              <button
-                type="button"
-                onClick={() => onModeChange("forgot-password")}
-                className="text-[#fcd386] hover:underline cursor-pointer"
-              >
-                Forgot password?
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <h1 className="text-4xl sm:text-[42px] font-medium tracking-tight text-[#f2e7d5] mb-1">
-              Login to Convene
-            </h1>
-            <input
-              placeholder="Enter e-mail"
-              defaultValue="michael.stonebraker@mit.edu"
-              className="rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-5 py-4 outline-none focus:border-[#f2e7d5]"
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              defaultValue="••••••••••••"
-              className="rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-5 py-4 outline-none focus:border-[#f2e7d5]"
-            />
-            <p className="text-xs leading-relaxed text-[#6e6e73]">
-              Your account is the e-mail you registered with. One account can be author, reviewer,
-              or chair in different conferences.
-            </p>
-            <button
-              type="button"
-              onClick={() => onLogin("academic")}
-              className="rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold py-4 hover:opacity-90 cursor-pointer transition"
-            >
-              Login
-            </button>
-            <div className="text-[13px] text-[#86868b] space-y-2">
-              <div>
-                <button
-                  type="button"
-                  onClick={() => onModeChange("forgot-password")}
-                  className="text-[#fcd386] hover:underline cursor-pointer font-medium"
-                >
-                  Forgot your password?
-                </button>
-              </div>
-              <div>
-                Don't have an account?{" "}
-                <button
-                  type="button"
-                  onClick={() => onModeChange("register")}
-                  className="text-[#fcd386] font-semibold hover:underline cursor-pointer transition"
-                >
-                  Create one now →
-                </button>
-              </div>
-            </div>
-          </>
-        )}
+    <fieldset disabled={disabled} className="relative flex rounded-xl border border-white/10 bg-black/20 p-1">
+      <legend className="sr-only">Account type</legend>
+      <div aria-hidden="true" className="absolute inset-1 pointer-events-none">
+        <div className="h-full rounded-lg bg-primary shadow-sm motion-safe:transition-transform motion-safe:duration-300"
+          style={{ width: 100 / types.length + "%", transform: "translateX(" + types.indexOf(value) * 100 + "%)" }} />
       </div>
+      {types.map(type => (
+        <label key={type} className="relative flex-1 cursor-pointer">
+          <input type="radio" className="peer sr-only" name="accountType" value={type}
+            checked={value === type} onChange={() => onChange(type)} />
+          <span className="block rounded-lg py-2.5 text-center text-sm font-medium capitalize text-copy transition-colors hover:text-white peer-checked:text-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+            {type}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
-      <div className="hidden md:flex pointer-events-none absolute right-[-60px] top-1/2 -translate-y-1/2 w-[500px] h-[500px] items-center justify-center">
-        {[500, 380, 260].map((d, i) => (
-          <div
-            key={d}
-            className="absolute rounded-full border border-white/[0.03]"
-            style={{
-              width: d,
-              height: d,
-              background: `rgba(255,255,255,${0.01 * (i + 1)})`,
-              boxShadow: "inset 0 0 40px rgba(0,0,0,.2)",
-            }}
-          />
+function Orbit() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none hidden lg:grid place-items-center">
+      <div className="relative grid aspect-square w-full max-w-[540px] place-items-center">
+        {[100, 76, 52].map(size => (
+          <div key={size} className="absolute aspect-square rounded-full border border-white/[0.045] bg-white/[0.015] shadow-[inset_0_0_40px_rgba(0,0,0,.15)]"
+            style={{ width: size + "%" }} />
         ))}
-        <div
-          className="relative w-[140px] h-[140px] rounded-full grid place-items-center text-white text-3xl font-semibold"
-          style={{
-            background:
-              mode === "sponsor"
-                ? "radial-gradient(circle at 30% 30%, #fcd386, #f59e0b, #b45309)"
-                : "radial-gradient(circle at 30% 30%, #4a8deb, #fcd386, #e35d5b)",
-            boxShadow: "0 0 60px rgba(252,211,134,.15)",
-          }}
-        >
-          {mode === "sponsor" ? "SP" : "DB"}
+        <div className="relative grid aspect-square w-[28%] place-items-center rounded-full text-3xl font-semibold text-white shadow-[0_0_60px_rgba(45,212,191,.15)]"
+          style={{ background: "radial-gradient(circle at 30% 30%, #123c69, #0e7490, #4f46e5)" }}>
+          <svg viewBox="0 0 32 32" className="w-[56%] h-[56%]" fill="none" aria-hidden="true">
+            <path stroke="#7dd3fc" strokeWidth="5" d="M23 9a10 10 0 1 0 0 14" />
+            <path stroke="#2dd4bf" strokeWidth="5" d="M9 23a10 10 0 0 0 14 0" />
+          </svg>
         </div>
       </div>
     </div>
   );
-};
+}
+
+export function Login({ mode, onModeChange, onLogin, onCreateAccount, onCreateSponsor }: LoginProps) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [previous, setPrevious] = useState<AccountType>("academic");
+  const registering = mode === "register" || mode === "sponsor-register";
+  const type = mode === "sponsor-register" ? "sponsor" : mode === "register" || mode === "forgot-password" ? "academic" : mode;
+
+  function change(next: LoginMode) {
+    setError("");
+    onModeChange(next);
+  }
+
+  async function signIn(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    const data = new FormData(event.currentTarget);
+    setBusy(true);
+    setError("");
+    try {
+      await onLogin({ accountType: type, email: String(data.get("email")).trim(), password: String(data.get("password")) });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (registering) {
+    return (
+      <main className="mx-auto my-auto w-full max-w-[620px] pb-6">
+        <h1 className="auth-heading">Create account</h1>
+        <AccountSwitch value={type} registering disabled={busy}
+          onChange={next => change(next === "sponsor" ? "sponsor-register" : "register")} />
+        <div hidden={type !== "academic"}>
+          <CreateAccount onCreateAccount={onCreateAccount} onBackToLogin={() => change("academic")} onBusy={setBusy} />
+        </div>
+        <div hidden={type !== "sponsor"}>
+          <CreateSponsor onCreateSponsor={onCreateSponsor} onBackToLogin={() => change("sponsor")} onBusy={setBusy} />
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="my-auto grid items-center gap-12 pb-8 lg:grid-cols-2">
+      <div className="mx-auto w-full max-w-[440px] lg:mx-0 lg:ml-[5%]">
+        {mode === "forgot-password" ? (
+          <ForgotPassword onBackToLogin={() => {
+            window.history.replaceState(null, "", "/login");
+            change(previous);
+          }} />
+        ) : (
+          <>
+            <h1 className="auth-heading">Login to Convene</h1>
+            <AccountSwitch value={type} registering={false} disabled={busy} onChange={change} />
+            <form className="mt-6 grid gap-4" onSubmit={signIn}>
+              <input className="auth-input" required type="email" name="email" autoComplete="username"
+                aria-label="Email" placeholder={type === "sponsor" ? "Corporate email" : "Email"} />
+              <input className="auth-input" required type="password" name="password"
+                autoComplete="current-password" aria-label="Password" placeholder="Password" />
+              {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+              <button disabled={busy} className="auth-primary">{busy ? "Signing in…" : "Login"}</button>
+            </form>
+            <div className="mt-5 flex flex-wrap justify-between gap-3 text-sm">
+              <button className="auth-link" disabled={busy} onClick={() => {
+                setPrevious(type);
+                change("forgot-password");
+              }}>Forgot password?</button>
+              <button className="auth-link" disabled={busy}
+                onClick={() => change(type === "sponsor" ? "sponsor-register" : "register")}>Create account →</button>
+            </div>
+          </>
+        )}
+      </div>
+      <Orbit />
+    </main>
+  );
+}

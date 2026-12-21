@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes, useNavigate } from "react-router-dom";
+import { authApi } from "@/api";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AppLayout } from "@/routes/AppLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useConference } from "@/context/ConferenceContext";
@@ -9,6 +10,7 @@ import { ChairGeneralDashboard } from "@/pages/dashboard/AestheticCalendar";
 import { Dash } from "@/pages/dashboard/Dashboard";
 
 import { Create } from "@/pages/chair/CreateConference";
+import { ConferenceOverview } from "@/pages/chair/ConferenceOverview";
 import { Assign } from "@/pages/chair/PaperAssignment";
 import { Decide } from "@/pages/chair/AcceptanceDecisions";
 import SessionSchedule from "@/pages/chair/SessionSchedule";
@@ -32,37 +34,35 @@ export const AppRoutes = () => {
   const {
     authed,
     isSponsor,
-    sponsorCompany,
+    sponsorId,
     activeRole,
     loginMode,
     users,
+    currentUser,
     setLoginMode,
     login,
-    loginWithAccount,
-    logout,
     createAccount,
     createSponsor,
     deleteUser,
-    toggleAdmin,
+    toggleAdmin, grantRole,
   } = useAuth();
 
   const {
     activeChairConference,
     setActiveChairConference,
-    setChairMyConferencesExpanded,
     activeReviewerConference,
     activeAuthorConference,
     activeAuthorTrack,
     authorManuscripts,
     addAuthorManuscript,
-    updateAuthorManuscript,
+    authorManuscriptsError,
+    uploadAuthorManuscriptVersion,
     chairPapers,
     setChairPapers,
     sponsorshipPackages,
     setSponsorshipPackages,
     sponsorshipApplications,
     setSponsorshipApplications,
-    addSponsorshipApplication,
   } = useConference();
 
   const homePath = !authed
@@ -70,6 +70,12 @@ export const AppRoutes = () => {
     : isSponsor
       ? "/sponsor/apply"
       : getDefaultRouteForRole(activeRole);
+
+  const { pathname } = useLocation();
+  const section = isSponsor ? "sponsor" : activeRole.toLowerCase();
+  if (authed && !pathname.startsWith("/" + section + "/")) {
+    return <Navigate to={homePath} replace />;
+  }
 
   const navigateScreen = (screenId: string) => {
     navigate(getScreenPath(activeRole, screenId));
@@ -89,21 +95,8 @@ export const AppRoutes = () => {
                 mode={loginMode}
                 onModeChange={setLoginMode}
                 onCreateAccount={createAccount}
-                onLoginWithAccount={(user) => {
-                  loginWithAccount(user);
-                  navigate(user.is_admin ? "/admin/users" : "/chair/dashboard");
-                }}
                 onCreateSponsor={createSponsor}
-                onLogin={(mode, company) => {
-                  login(mode, company);
-                  if (mode === "sponsor") {
-                    navigate("/sponsor/apply");
-                  } else if (mode === "admin") {
-                    navigate("/admin/users");
-                  } else {
-                    navigate("/chair/dashboard");
-                  }
-                }}
+                onLogin={login}
               />
             )
           }
@@ -119,23 +112,12 @@ export const AppRoutes = () => {
                 <ChairGeneralDashboard
                   onGoToConference={(confName) => {
                     setActiveChairConference(confName);
-                    setChairMyConferencesExpanded(true);
                     navigate("/chair/overview");
                   }}
                 />
               }
             />
-            <Route
-              path="/chair/overview"
-              element={
-                <Dash
-                  role="Chair"
-                  conference={activeChairConference}
-                  onNavigate={navigateScreen}
-                  manuscripts={authorManuscripts}
-                />
-              }
-            />
+            <Route path="/chair/overview" element={<ConferenceOverview />} />
             <Route path="/chair/assign" element={<Assign conference={activeChairConference} />} />
             <Route
               path="/chair/decisions"
@@ -185,12 +167,14 @@ export const AppRoutes = () => {
             <Route
               path="/reviewer/dashboard"
               element={
-                <Dash
-                  role="Reviewer"
-                  conference={activeReviewerConference}
-                  onNavigate={navigateScreen}
-                  manuscripts={authorManuscripts}
-                />
+                activeReviewerConference ? (
+                  <Dash
+                    role="Reviewer"
+                    conference={activeReviewerConference}
+                    onNavigate={navigateScreen}
+                    manuscripts={authorManuscripts}
+                  />
+                ) : <p>No reviewer conference selected.</p>
               }
             />
             <Route
@@ -211,7 +195,8 @@ export const AppRoutes = () => {
                   role="Author"
                   onNavigate={navigateScreen}
                   manuscripts={authorManuscripts}
-                  onUpdateManuscript={updateAuthorManuscript}
+                  manuscriptsError={authorManuscriptsError}
+                  onUploadVersion={uploadAuthorManuscriptVersion}
                 />
               }
             />
@@ -219,12 +204,8 @@ export const AppRoutes = () => {
               path="/author/conferences"
               element={
                 <BrowseConferences
-                  registeredUsers={users}
                   existingManuscripts={authorManuscripts}
-                  onPaperSubmitted={(newPaper) => {
-                    addAuthorManuscript(newPaper);
-                    navigate("/author/dashboard");
-                  }}
+                  onPaperSubmitted={addAuthorManuscript}
                   onNavigateToDashboard={() => navigate("/author/dashboard")}
                 />
               }
@@ -249,9 +230,7 @@ export const AppRoutes = () => {
                   onTabChange={(nextTab) =>
                     navigate(nextTab === "apply" ? "/sponsor/apply" : "/sponsor/my-sponsorships")
                   }
-                  companyName={sponsorCompany}
-                  sharedApplications={sponsorshipApplications}
-                  onAddApplication={addSponsorshipApplication}
+                  key={sponsorId}
                 />
               }
             />
@@ -263,9 +242,7 @@ export const AppRoutes = () => {
                   onTabChange={(nextTab) =>
                     navigate(nextTab === "apply" ? "/sponsor/apply" : "/sponsor/my-sponsorships")
                   }
-                  companyName={sponsorCompany}
-                  sharedApplications={sponsorshipApplications}
-                  onAddApplication={addSponsorshipApplication}
+                  key={sponsorId}
                 />
               }
             />
@@ -276,13 +253,11 @@ export const AppRoutes = () => {
               element={
                 <UserDirectory
                   users={users}
-                  onCreateNewUser={() => {
-                    logout();
-                    setLoginMode("register");
-                    navigate("/login");
-                  }}
+                  currentUserId={currentUser?.user_id}
+                  onResetPassword={authApi.requestPasswordReset}
                   onDeleteUser={deleteUser}
                   onToggleAdmin={toggleAdmin}
+                  onGrantRole={grantRole}
                 />
               }
             />
