@@ -94,7 +94,9 @@ public class ReviewRepository {
                 rs.getBoolean("has_attachment"),
                 rs.getObject("submission_date", LocalDateTime.class),
                 rs.getObject("draft_saved_at", LocalDateTime.class),
-                rs.getObject("review_deadline", LocalDateTime.class)
+                rs.getObject("review_deadline", LocalDateTime.class),
+                List.of(),
+                List.of()
         ), conferenceId, reviewerId);
     }
 
@@ -184,10 +186,10 @@ public class ReviewRepository {
             int paperId,
             int reviewerId,
             BigDecimal score,
-            int originalityScore,
-            int technicalQualityScore,
-            int evaluationScore,
-            int clarityScore,
+            Integer originalityScore,
+            Integer technicalQualityScore,
+            Integer evaluationScore,
+            Integer clarityScore,
             String confidence,
             String recommendation,
             String comments,
@@ -211,10 +213,10 @@ public class ReviewRepository {
             ps.setObject(3, submissionDate);
             ps.setInt(4, paperId);
             ps.setInt(5, reviewerId);
-            ps.setInt(6, originalityScore);
-            ps.setInt(7, technicalQualityScore);
-            ps.setInt(8, evaluationScore);
-            ps.setInt(9, clarityScore);
+            setNullableInt(ps, 6, originalityScore);
+            setNullableInt(ps, 7, technicalQualityScore);
+            setNullableInt(ps, 8, evaluationScore);
+            setNullableInt(ps, 9, clarityScore);
             ps.setString(10, confidence);
             ps.setString(11, recommendation);
             ps.setString(12, confidentialComments);
@@ -278,7 +280,8 @@ public class ReviewRepository {
                 rs.getString("comments"),
                 rs.getString("confidential_comments"),
                 rs.getBoolean("has_attachment"),
-                rs.getObject("submission_date", LocalDateTime.class)
+                rs.getObject("submission_date", LocalDateTime.class),
+                List.of()
         ), paperId);
     }
 
@@ -321,7 +324,8 @@ public class ReviewRepository {
                 rs.getString("comments"),
                 rs.getString("confidential_comments"),
                 rs.getBoolean("has_attachment"),
-                rs.getObject("submission_date", LocalDateTime.class)
+                rs.getObject("submission_date", LocalDateTime.class),
+                List.of()
         ), reviewId);
 
         return rows.stream().findFirst();

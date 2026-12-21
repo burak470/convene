@@ -1,5 +1,6 @@
 package com.convene.decision;
 
+import com.convene.review.ReviewDtos.ConferenceCriterionResponse;
 import com.convene.review.ReviewDtos.ReviewDetailResponse;
 import jakarta.validation.constraints.NotBlank;
 
@@ -34,6 +35,7 @@ public final class DecisionDtos {
             BigDecimal scoreDisagreement,
             int decisionChairId,
             LocalDate decisionDate,
+            List<ConferenceCriterionResponse> criteria,
             List<ReviewDetailResponse> reviews
     ) {
     }

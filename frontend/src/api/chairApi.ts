@@ -3,8 +3,10 @@ import type {
   ApprovedSponsorshipOptionDTO,
   AssignPaperSessionResponse,
   AwardDTO,
+  ConferenceCriterionDTO,
   CreateAwardRequest,
   CreateSessionRequest,
+  CriterionScoreDTO,
   DecisionRequest,
   PaperDecideItem,
   SessionDTO,
@@ -27,6 +29,7 @@ interface BackendReviewDetailDTO {
   recommendation?: string | null;
   comments?: string | null;
   confidentialComments?: string | null;
+  criterionScores?: CriterionScoreDTO[];
 }
 
 interface BackendPaperDecisionDTO {
@@ -43,6 +46,7 @@ interface BackendPaperDecisionDTO {
   assignedReviewerCount: number;
   avgScore: number | null;
   scoreDisagreement: number | null;
+  criteria?: ConferenceCriterionDTO[];
   reviews: BackendReviewDetailDTO[];
 }
 
@@ -77,6 +81,7 @@ function mapBackendPaperToDecideItem(dto: BackendPaperDecisionDTO): PaperDecideI
     decision: mapPaperStatusToDecision(dto.status),
     requiredReviews: dto.assignedReviewerCount || 0,
     isChairAuthor: dto.isChairAuthor,
+    criteria: dto.criteria || [],
     reviews: (dto.reviews || []).map((r) => {
       const parsed = unpackReviewComments(r.comments);
       return {
@@ -89,6 +94,7 @@ function mapBackendPaperToDecideItem(dto: BackendPaperDecisionDTO): PaperDecideI
         strengths: parsed.strengths || "—",
         weaknesses: parsed.weaknesses || "—",
         confidentialComments: r.confidentialComments || undefined,
+        criterionScores: r.criterionScores || [],
         rubric: {
           novelty: r.originalityScore ?? 0,
           rigor: r.technicalQualityScore ?? 0,

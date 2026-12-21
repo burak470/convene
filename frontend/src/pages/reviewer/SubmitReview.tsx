@@ -1,7 +1,49 @@
 import { useEffect, useRef, useState } from "react";
 import { Btn, Tag, Card } from "@/components/ui";
+import { CriterionScorePicker } from "@/components/CriterionScorePicker";
 import { reviewerApi, USE_MOCK } from "@/api";
-import type { AssignedPaperReviewDTO } from "@/types/models";
+import { useConference } from "@/context/ConferenceContext";
+import type {
+  AssignedPaperReviewDTO,
+  ConferenceCriterionDTO,
+  CriterionScoreDTO,
+} from "@/types/models";
+
+const DEFAULT_MOCK_CRITERIA: ConferenceCriterionDTO[] = [
+  { criterionId: -1, name: "Originality & Novelty", minScore: 1, maxScore: 5 },
+  { criterionId: -2, name: "Technical Quality & Rigor", minScore: 1, maxScore: 5 },
+  { criterionId: -3, name: "Empirical Evaluation", minScore: 1, maxScore: 5 },
+  { criterionId: -4, name: "Clarity & Style", minScore: 1, maxScore: 5 },
+];
+
+function defaultScoreForCriterion(c: ConferenceCriterionDTO): number {
+  return Math.min(c.maxScore, Math.max(c.minScore, Math.round((c.minScore + c.maxScore) / 2)));
+}
+
+function buildInitialCriterionMap(paper?: AssignedReviewPaper): Record<number, number> {
+  const criteria = paper?.criteria && paper.criteria.length > 0 ? paper.criteria : DEFAULT_MOCK_CRITERIA;
+  const savedById = new Map<number, number>();
+  for (const cs of paper?.criterionScores || []) {
+    savedById.set(cs.criterionId, cs.score);
+  }
+  const result: Record<number, number> = {};
+  criteria.forEach((c, idx) => {
+    if (savedById.has(c.criterionId)) {
+      result[c.criterionId] = savedById.get(c.criterionId)!;
+    } else if (c.criterionId < 0 && paper?.rubric) {
+      const legacy = [
+        paper.rubric.novelty,
+        paper.rubric.rigor,
+        paper.rubric.empirical,
+        paper.rubric.clarity,
+      ][idx];
+      result[c.criterionId] = Math.min(c.maxScore, Math.max(c.minScore, legacy ?? defaultScoreForCriterion(c)));
+    } else {
+      result[c.criterionId] = defaultScoreForCriterion(c);
+    }
+  });
+  return result;
+}
 
 function packComments(summary: string, strengths: string, weaknesses: string): string {
   const sections: string[] = [];
@@ -69,6 +111,8 @@ function dtoToAssignedPaper(dto: AssignedPaperReviewDTO): AssignedReviewPaper {
     pdfFileName: dto.hasAttachment ? `review_paper_${dto.paperId}.pdf` : undefined,
     pdfFileSize: dto.hasAttachment ? "Stored in DB" : undefined,
     reviewDeadline: dto.reviewDeadline ?? null,
+    criteria: dto.criteria && dto.criteria.length > 0 ? dto.criteria : DEFAULT_MOCK_CRITERIA,
+    criterionScores: dto.criterionScores || [],
     rubric: {
       novelty: dto.originalityScore ?? 4,
       rigor: dto.technicalQualityScore ?? 4,
@@ -96,6 +140,8 @@ type AssignedReviewPaper = {
   pdfFileName?: string;
   pdfFileSize?: string;
   reviewDeadline?: string | null;
+  criteria?: ConferenceCriterionDTO[];
+  criterionScores?: CriterionScoreDTO[];
   rubric: {
     novelty: number;
     rigor: number;
@@ -235,6 +281,8 @@ const initialReviewPapersCatalog: Record<string, AssignedReviewPaper[]> = {
 };
 
 export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) => {
+  const { activeReviewerId } = useConference();
+  const conferenceTarget: number | string = activeReviewerId ?? conference;
   const [papersList, setPapersList] = useState<AssignedReviewPaper[]>(
     USE_MOCK
       ? initialReviewPapersCatalog[conference] || initialReviewPapersCatalog["SIGMOD 2026"]
@@ -252,40 +300,47 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     papersList[0] ||
     ({} as AssignedReviewPaper);
 
-  const [originalityScore, setOriginalityScore] = useState<number>(
-    activePaper.rubric?.novelty ? Math.min(5, Math.max(1, activePaper.rubric.novelty)) : 4,
+  const activeCriteria =
+    activePaper.criteria && activePaper.criteria.length > 0
+      ? activePaper.criteria
+      : DEFAULT_MOCK_CRITERIA;
+
+  const [criterionValues, setCriterionValues] = useState<Record<number, number>>(() =>
+    buildInitialCriterionMap(activePaper),
   );
-  const [rigorScore, setRigorScore] = useState<number>(
-    activePaper.rubric?.rigor ? Math.min(5, Math.max(1, activePaper.rubric.rigor)) : 4,
-  );
-  const [evaluationScore, setEvaluationScore] = useState<number>(
-    activePaper.rubric?.empirical ? Math.min(5, Math.max(1, activePaper.rubric.empirical)) : 4,
-  );
-  const [clarityScore, setClarityScore] = useState<number>(
-    activePaper.rubric?.clarity ? Math.min(5, Math.max(1, activePaper.rubric.clarity)) : 4,
-  );
+
+  const avgMinScale =
+    activeCriteria.reduce((acc, c) => acc + c.minScore, 0) / activeCriteria.length;
+  const avgMaxScale =
+    activeCriteria.reduce((acc, c) => acc + c.maxScore, 0) / activeCriteria.length;
   const score = Number(
-    ((originalityScore + rigorScore + evaluationScore + clarityScore) / 4).toFixed(2),
+    (
+      activeCriteria.reduce(
+        (acc, c) => acc + (criterionValues[c.criterionId] ?? defaultScoreForCriterion(c)),
+        0,
+      ) / activeCriteria.length
+    ).toFixed(2),
   );
-  const suggestRecommendation = (avg: number): string => {
-    if (avg >= 4.5) return "Strong Accept";
-    if (avg >= 3.75) return "Accept";
-    if (avg >= 3.25) return "Weak Accept";
-    if (avg >= 2.75) return "Borderline";
-    if (avg >= 2.0) return "Weak Reject";
+
+  const suggestRecommendation = (avg: number, minScale: number, maxScale: number): string => {
+    const ratio = maxScale > minScale ? (avg - minScale) / (maxScale - minScale) : 0.5;
+    if (ratio >= 0.85) return "Strong Accept";
+    if (ratio >= 0.68) return "Accept";
+    if (ratio >= 0.54) return "Weak Accept";
+    if (ratio >= 0.42) return "Borderline";
+    if (ratio >= 0.25) return "Weak Reject";
     return "Reject";
   };
-  const updateCriterion = (
-    setter: React.Dispatch<React.SetStateAction<number>>,
-    nextVal: number,
-    nextOrig: number,
-    nextRigor: number,
-    nextEval: number,
-    nextClarity: number,
-  ) => {
-    setter(nextVal);
-    const nextAvg = (nextOrig + nextRigor + nextEval + nextClarity) / 4;
-    setRecommendation(suggestRecommendation(nextAvg));
+
+  const handleCriterionChange = (criterionId: number, nextScore: number) => {
+    const updatedMap = { ...criterionValues, [criterionId]: nextScore };
+    setCriterionValues(updatedMap);
+    const nextAvg =
+      activeCriteria.reduce(
+        (acc, c) => acc + (updatedMap[c.criterionId] ?? defaultScoreForCriterion(c)),
+        0,
+      ) / activeCriteria.length;
+    setRecommendation(suggestRecommendation(nextAvg, avgMinScale, avgMaxScale));
   };
   const [confidenceLevel, setConfidenceLevel] = useState<string>(
     activePaper.confidence || "4 — High (Very familiar with literature and baselines)",
@@ -310,18 +365,19 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
 
   const applyPaperToForm = (paper: AssignedReviewPaper) => {
     setSelectedPaperId(paper.id);
-    const orig = Math.min(5, Math.max(1, paper.rubric?.novelty ?? 4));
-    const rig = Math.min(5, Math.max(1, paper.rubric?.rigor ?? 4));
-    const ev = Math.min(5, Math.max(1, paper.rubric?.empirical ?? 4));
-    const clar = Math.min(5, Math.max(1, paper.rubric?.clarity ?? 4));
-    setOriginalityScore(orig);
-    setRigorScore(rig);
-    setEvaluationScore(ev);
-    setClarityScore(clar);
+    const nextCriteria =
+      paper.criteria && paper.criteria.length > 0 ? paper.criteria : DEFAULT_MOCK_CRITERIA;
+    const nextMap = buildInitialCriterionMap(paper);
+    setCriterionValues(nextMap);
+    const nextMin = nextCriteria.reduce((acc, c) => acc + c.minScore, 0) / nextCriteria.length;
+    const nextMax = nextCriteria.reduce((acc, c) => acc + c.maxScore, 0) / nextCriteria.length;
+    const nextAvg =
+      nextCriteria.reduce((acc, c) => acc + (nextMap[c.criterionId] ?? c.minScore), 0) /
+      nextCriteria.length;
     setConfidenceLevel(
       paper.confidence || "4 — High (Very familiar with literature and baselines)",
     );
-    setRecommendation(paper.recommendation || suggestRecommendation((orig + rig + ev + clar) / 4));
+    setRecommendation(paper.recommendation || suggestRecommendation(nextAvg, nextMin, nextMax));
     setSummary(paper.summary || "");
     setStrengths(paper.strengths || "");
     setWeaknesses(paper.weaknesses || "");
@@ -345,7 +401,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     let cancelled = false;
     setLoadingList(true);
     reviewerApi
-      .listAssignedPapers(conference)
+      .listAssignedPapers(conferenceTarget)
       .then((rows) => {
         if (cancelled) return;
         const mapped = rows.map(dtoToAssignedPaper);
@@ -364,7 +420,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     return () => {
       cancelled = true;
     };
-  }, [conference]);
+  }, [conference, conferenceTarget]);
 
   // Switch active paper
   const handleSelectPaper = (paper: AssignedReviewPaper) => {
@@ -394,17 +450,29 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     Reject: "Significant technical flaws or insufficient contribution",
   };
 
+  const buildCriterionPayload = () =>
+    activeCriteria
+      .filter((c) => c.criterionId > 0)
+      .map((c) => ({
+        criterionId: c.criterionId,
+        score: criterionValues[c.criterionId] ?? defaultScoreForCriterion(c),
+      }));
+
+  const buildCriterionScoresSnapshot = (): CriterionScoreDTO[] =>
+    activeCriteria.map((c) => ({
+      ...c,
+      score: criterionValues[c.criterionId] ?? defaultScoreForCriterion(c),
+    }));
+
   // Save as Draft
   const handleSaveDraft = async () => {
     if (!activePaper.id) return;
     setSubmitting(true);
     try {
+      const criterionPayload = buildCriterionPayload();
       await reviewerApi.saveReviewDraft({
         paperId: activePaper.id,
-        originalityScore,
-        technicalQualityScore: rigorScore,
-        evaluationScore,
-        clarityScore,
+        criterionScores: criterionPayload.length > 0 ? criterionPayload : undefined,
         score,
         confidence: mapConfidenceForDb(confidenceLevel),
         recommendation,
@@ -413,6 +481,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
         attachmentBase64: pdfBase64,
       });
 
+      const snapshot = buildCriterionScoresSnapshot();
       const updated = papersList.map((p) => {
         if (p.id === activePaper.id) {
           return {
@@ -427,12 +496,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
             chairComments,
             pdfFileName,
             pdfFileSize,
-            rubric: {
-              novelty: originalityScore,
-              rigor: rigorScore,
-              empirical: evaluationScore,
-              clarity: clarityScore,
-            },
+            criterionScores: snapshot,
           };
         }
         return p;
@@ -456,12 +520,10 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
 
     setSubmitting(true);
     try {
+      const criterionPayload = buildCriterionPayload();
       await reviewerApi.submitFinalReview({
         paperId: activePaper.id,
-        originalityScore,
-        technicalQualityScore: rigorScore,
-        evaluationScore,
-        clarityScore,
+        criterionScores: criterionPayload.length > 0 ? criterionPayload : undefined,
         score,
         confidence: mapConfidenceForDb(confidenceLevel),
         recommendation,
@@ -470,6 +532,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
         attachmentBase64: pdfBase64,
       });
 
+      const snapshot = buildCriterionScoresSnapshot();
       const updated = papersList.map((p) => {
         if (p.id === activePaper.id) {
           return {
@@ -482,6 +545,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
             strengths,
             weaknesses,
             chairComments,
+            criterionScores: snapshot,
             pdfFileName:
               pdfFileName ||
               (USE_MOCK
@@ -491,12 +555,6 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                     .slice(0, 18)}_review.pdf`
                 : undefined),
             pdfFileSize: pdfFileSize || (USE_MOCK ? "1.6 MB" : undefined),
-            rubric: {
-              novelty: originalityScore,
-              rigor: rigorScore,
-              empirical: evaluationScore,
-              clarity: clarityScore,
-            },
           };
         }
         return p;
@@ -504,7 +562,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
       setPapersList(updated);
 
       showNotification(
-        `✓ Review successfully submitted for "#P-${activePaper.id}: ${activePaper.title}"! (Composite Score: ${score.toFixed(2)}/5, ${recommendation}).`,
+        `✓ Review successfully submitted for "#P-${activePaper.id}: ${activePaper.title}"! (Composite Score: ${score.toFixed(2)}/${Number(avgMaxScale.toFixed(2))}, ${recommendation}).`,
       );
     } catch (err) {
       showNotification(`✕ Review submission rejected: ${(err as Error).message}`);
@@ -629,7 +687,20 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                       <span className="text-[#86868b]">
                         Score:{" "}
                         <strong className="text-[#fcd386]">
-                          {p.score != null ? `${Number(p.score).toFixed(2)}/${p.score > 5 ? 10 : 5}` : "Not scored"}
+                          {p.score != null
+                            ? `${Number(p.score).toFixed(2)}/${
+                                p.criteria && p.criteria.length > 0
+                                  ? Number(
+                                      (
+                                        p.criteria.reduce((acc, c) => acc + c.maxScore, 0) /
+                                        p.criteria.length
+                                      ).toFixed(2),
+                                    )
+                                  : p.score > 5
+                                    ? 10
+                                    : 5
+                              }`
+                            : "Not scored"}
                         </strong>
                       </span>
                       <span className="text-[#fcd386] font-medium">
@@ -715,118 +786,27 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
               )}
 
               <div className={isReviewDeadlinePassed || activePaper.status === "Completed" ? "space-y-6 pointer-events-none opacity-85" : "space-y-6"}>
-              {/* 1. MULTI-CRITERIA SCORING (CS 353 PDF: 1.e) */}
+              {/* 1. DYNAMIC CONFERENCE CRITERIA SCORING (CS 353 PDF: 1.1.e & 1.2.a) */}
               <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-4">
                 <div className="flex items-center justify-between border-b border-white/5 pb-2">
                   <span className="text-[11px] uppercase tracking-widest text-[#fcd386] font-semibold">
-                    1. Conference Review Criteria Evaluation (1 - 5 Scale) *
+                    1. Conference Review Criteria Evaluation ({activeCriteria.length}{" "}
+                    {activeCriteria.length === 1 ? "Criterion" : "Criteria"}) *
                   </span>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4 text-xs">
-                  {/* Criterion 1: Originality */}
-                  <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium text-[#f2e7d5]">Originality & Novelty:</span>
-                      <span className="text-sm font-bold text-[#fcd386] font-mono">{originalityScore} / 5</span>
-                    </div>
-                    <div className="grid grid-cols-5 gap-1">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() =>
-                            updateCriterion(setOriginalityScore, n, n, rigorScore, evaluationScore, clarityScore)
-                          }
-                          className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
-                            originalityScore === n
-                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
-                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
-                          }`}
-                        >
-                          {n}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Criterion 2: Technical Rigor */}
-                  <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium text-[#f2e7d5]">Technical Quality & Rigor:</span>
-                      <span className="text-sm font-bold text-[#fcd386] font-mono">{rigorScore} / 5</span>
-                    </div>
-                    <div className="grid grid-cols-5 gap-1">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() =>
-                            updateCriterion(setRigorScore, n, originalityScore, n, evaluationScore, clarityScore)
-                          }
-                          className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
-                            rigorScore === n
-                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
-                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
-                          }`}
-                        >
-                          {n}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Criterion 3: Empirical Evaluation */}
-                  <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium text-[#f2e7d5]">Empirical Evaluation & Experiments:</span>
-                      <span className="text-sm font-bold text-[#fcd386] font-mono">{evaluationScore} / 5</span>
-                    </div>
-                    <div className="grid grid-cols-5 gap-1">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() =>
-                            updateCriterion(setEvaluationScore, n, originalityScore, rigorScore, n, clarityScore)
-                          }
-                          className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
-                            evaluationScore === n
-                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
-                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
-                          }`}
-                        >
-                          {n}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Criterion 4: Clarity */}
-                  <div className="p-3 rounded-xl bg-black/20 border border-white/5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium text-[#f2e7d5]">Clarity & Style:</span>
-                      <span className="text-sm font-bold text-[#fcd386] font-mono">{clarityScore} / 5</span>
-                    </div>
-                    <div className="grid grid-cols-5 gap-1">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          onClick={() =>
-                            updateCriterion(setClarityScore, n, originalityScore, rigorScore, evaluationScore, n)
-                          }
-                          className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
-                            clarityScore === n
-                              ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
-                              : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
-                          }`}
-                        >
-                          {n}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  {activeCriteria.map((criterion) => (
+                    <CriterionScorePicker
+                      key={criterion.criterionId}
+                      criterion={criterion}
+                      value={
+                        criterionValues[criterion.criterionId] ??
+                        defaultScoreForCriterion(criterion)
+                      }
+                      onChange={(nextVal) => handleCriterionChange(criterion.criterionId, nextVal)}
+                    />
+                  ))}
                 </div>
               </div>
 
@@ -853,14 +833,14 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   </p>
                 </div>
 
-                {/* Overall Score (auto-computed 1 - 5) & Recommendation */}
+                {/* Overall Score (auto-computed from conference criteria) & Recommendation */}
                 <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2.5 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] uppercase tracking-widest text-[#86868b] font-medium">
-                      Overall Score (1 - 5) & Recommendation *
+                      Overall Score &amp; Recommendation *
                     </span>
                     <span className="text-sm font-bold text-[#fcd386] font-mono">
-                      {score.toFixed(2)} / 5.00
+                      {score.toFixed(2)} / {Number(avgMaxScale.toFixed(2))}
                     </span>
                   </div>
                   <select
@@ -876,7 +856,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                     <option value="Reject">Reject</option>
                   </select>
                   <p className="text-[11px] text-[#86868b]">
-                    Auto-averaged from the 4 criteria above:{" "}
+                    Auto-averaged across all {activeCriteria.length} conference criteria:{" "}
                     <strong className="text-[#f2e7d5]">
                       {recommendationDescriptions[recommendation] || recommendation}
                     </strong>
@@ -1041,7 +1021,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
               {/* ACTION BUTTONS (SUBMIT REVIEW & SAVE DRAFT) */}
               <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="text-[11px] text-[#86868b] font-mono">
-                  RELATIONAL INTEGRITY: CHECK (criteria BETWEEN 1 AND 5) · SCORE = AVG(4 CRITERIA)
+                  RELATIONAL INTEGRITY: CRITERION RANGE ENFORCED BY TRIGGER · SCORE = AVG(CONFERENCE CRITERIA)
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Btn onClick={handleSaveDraft} disabled={submitting || loadingList || isReviewDeadlinePassed || activePaper.status === "Completed"}>

@@ -1,5 +1,7 @@
 package com.convene.conference;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.time.*;
@@ -9,6 +11,37 @@ public final class ConferenceModels {
     private ConferenceModels() {}
 
     public record NewTrack(@NotBlank @Size(max=150) String name, @Size(max=10000) String description) {}
+
+    public record NewCriterion(
+            @NotBlank @Size(max = 150) String name,
+            @Min(0) @Max(99) int minScore,
+            @Min(1) @Max(100) int maxScore
+    ) {
+        @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+        public static NewCriterion of(
+                @JsonProperty("name") String name,
+                @JsonProperty("minScore") Integer minScore,
+                @JsonProperty("maxScore") Integer maxScore
+        ) {
+            int min = minScore != null ? minScore : 1;
+            int max = maxScore != null ? maxScore : 5;
+            return new NewCriterion(name, min, max);
+        }
+
+        @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
+        public static NewCriterion fromName(String name) {
+            return new NewCriterion(name, 1, 5);
+        }
+
+        public void validateRange() {
+            if (minScore < 0 || maxScore > 100 || maxScore <= minScore) {
+                throw new IllegalArgumentException(
+                        "Invalid score range for criterion '" + name + "': minScore must be >= 0 and less than maxScore (<= 100)."
+                );
+            }
+        }
+    }
+
     public record Create(@NotBlank @Size(max=200) String name,
                          @Size(max=100) String locationCity, @Size(max=100) String locationCountry,
                          @NotNull LocalDate startDate, @NotNull LocalDate endDate,
@@ -16,7 +49,7 @@ public final class ConferenceModels {
                          @NotNull LocalDateTime reviewDeadline, LocalDateTime registrationDeadline,
                          @NotNull LocalDateTime cameraReadyDeadline,
                          @Positive int maxSubmissionsPerAuthor, @Positive int maxPapersPerReviewer,
-                         @NotEmpty List<@NotBlank @Size(max=150) String> reviewCriteria,
+                         @NotEmpty List<@NotNull @Valid NewCriterion> reviewCriteria,
                          Integer areaId, @NotEmpty List<@NotNull @Valid NewTrack> tracks,
                          List<@NotNull @Positive Integer> reviewerIds) {
         void validateSchedule() {
@@ -32,7 +65,10 @@ public final class ConferenceModels {
             }
             var criteria = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
             for (var criterion : reviewCriteria) {
-                if (!criteria.add(criterion.strip())) throw new IllegalArgumentException("Review criteria must be unique.");
+                criterion.validateRange();
+                if (!criteria.add(criterion.name().strip())) {
+                    throw new IllegalArgumentException("Review criteria must be unique.");
+                }
             }
             var names = new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
             for (var track : tracks) {
@@ -40,7 +76,7 @@ public final class ConferenceModels {
             }
         }
     }
-    public record Criterion(int criterionId, String name) {}
+    public record Criterion(int criterionId, String name, int minScore, int maxScore) {}
     public enum Decision { Accepted, Declined }
     public record InvitationResponse(@NotNull Decision decision) {}
     public record Invitation(int conferenceId, String name, LocalDateTime reviewDeadline, LocalDateTime invitedAt) {}

@@ -1,14 +1,40 @@
 package com.convene.review;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public final class ReviewDtos {
 
     private ReviewDtos() {
+    }
+
+    public record ConferenceCriterionResponse(
+            int criterionId,
+            String name,
+            int minScore,
+            int maxScore
+    ) {
+    }
+
+    public record CriterionScoreInput(
+            @NotNull Integer criterionId,
+            @NotNull Integer score
+    ) {
+    }
+
+    public record CriterionScoreResponse(
+            int criterionId,
+            String name,
+            int minScore,
+            int maxScore,
+            int score
+    ) {
     }
 
     public record ReviewUpsertRequest(
@@ -17,6 +43,7 @@ public final class ReviewDtos {
             @Min(1) @Max(5) Integer technicalQualityScore,
             @Min(1) @Max(5) Integer evaluationScore,
             @Min(1) @Max(5) Integer clarityScore,
+            List<@Valid CriterionScoreInput> criterionScores,
             BigDecimal score,
             String confidence,
             String recommendation,
@@ -48,8 +75,22 @@ public final class ReviewDtos {
             boolean hasAttachment,
             LocalDateTime submissionDate,
             LocalDateTime draftSavedAt,
-            LocalDateTime reviewDeadline
+            LocalDateTime reviewDeadline,
+            List<ConferenceCriterionResponse> criteria,
+            List<CriterionScoreResponse> criterionScores
     ) {
+        public AssignedPaperReviewResponse withCriteria(
+                List<ConferenceCriterionResponse> conferenceCriteria,
+                List<CriterionScoreResponse> scores
+        ) {
+            return new AssignedPaperReviewResponse(
+                    paperId, title, abstractText, trackName, paperStatus, authors, institutions,
+                    reviewStatus, reviewId, score, originalityScore, technicalQualityScore,
+                    evaluationScore, clarityScore, confidence, recommendation, comments,
+                    confidentialComments, hasAttachment, submissionDate, draftSavedAt, reviewDeadline,
+                    conferenceCriteria, scores
+            );
+        }
     }
 
     public record ReviewDetailResponse(
@@ -68,7 +109,16 @@ public final class ReviewDtos {
             String comments,
             String confidentialComments,
             boolean hasAttachment,
-            LocalDateTime submissionDate
+            LocalDateTime submissionDate,
+            List<CriterionScoreResponse> criterionScores
     ) {
+        public ReviewDetailResponse withCriterionScores(List<CriterionScoreResponse> scores) {
+            return new ReviewDetailResponse(
+                    reviewId, paperId, reviewerId, reviewerName, reviewerAffiliation, score,
+                    originalityScore, technicalQualityScore, evaluationScore, clarityScore,
+                    confidence, recommendation, comments, confidentialComments, hasAttachment,
+                    submissionDate, scores
+            );
+        }
     }
 }

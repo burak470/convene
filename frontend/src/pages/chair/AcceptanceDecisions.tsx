@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Btn, Tag, Card, Stat } from "@/components/ui";
 import { assignmentApi, chairApi, USE_MOCK } from "@/api";
+import { useConference } from "@/context/ConferenceContext";
 import type { ReviewerCandidateDto } from "@/types/assignment";
+import type { ConferenceCriterionDTO, CriterionScoreDTO } from "@/types/models";
 
 export interface PaperDecideItem {
   id: number;
@@ -12,6 +14,7 @@ export interface PaperDecideItem {
   decision: "Accept" | "Reject" | "Pending";
   requiredReviews?: number;
   isChairAuthor?: boolean;
+  criteria?: ConferenceCriterionDTO[];
   reviews: {
     reviewer: string;
     inst: string;
@@ -22,6 +25,7 @@ export interface PaperDecideItem {
     strengths: string;
     weaknesses: string;
     confidentialComments?: string;
+    criterionScores?: CriterionScoreDTO[];
     rubric: { novelty: number; rigor: number; evaluation: number; clarity: number };
   }[];
 }
@@ -297,6 +301,8 @@ export const Decide = ({
   setPapers: externalSetPapers,
   onNavigateToSchedule,
 }: DecideProps = {}) => {
+  const { activeChairId } = useConference();
+  const conferenceTarget: number | string = activeChairId ?? conference;
   const [internalPapers, setInternalPapers] = useState<PaperDecideItem[]>(defaultChairPapers);
 
   const papers = externalPapers || internalPapers;
@@ -309,7 +315,7 @@ export const Decide = ({
     if (USE_MOCK) return;
     let cancelled = false;
     chairApi
-      .listConferencePapers(conference)
+      .listConferencePapers(conferenceTarget)
       .then((rows) => {
         if (cancelled) return;
         setPapers(rows);
@@ -323,7 +329,7 @@ export const Decide = ({
     return () => {
       cancelled = true;
     };
-  }, [conference, setPapers]);
+  }, [conferenceTarget, setPapers]);
 
   const [activeReviewDetail, setActiveReviewDetail] = useState<{
     paperTitle: string;
@@ -336,6 +342,7 @@ export const Decide = ({
     strengths: string;
     weaknesses: string;
     confidentialComments?: string;
+    criterionScores?: CriterionScoreDTO[];
     rubric: { novelty: number; rigor: number; evaluation: number; clarity: number };
   } | null>(null);
 
@@ -413,8 +420,17 @@ export const Decide = ({
     const minScore = scores.length > 0 ? Math.min(...scores) : 0;
     const maxScore = scores.length > 0 ? Math.max(...scores) : 0;
     const disagreement = scores.length > 1 ? maxScore - minScore : 0;
-    const scaleMax = maxScore > 5 ? 10 : 5;
-    const isHighDisagreement = scaleMax === 5 ? disagreement >= 1.5 : disagreement >= 3.0;
+    const criteriaList = p.criteria && p.criteria.length > 0 ? p.criteria : [];
+    const scaleMin = criteriaList.length > 0
+      ? Number((criteriaList.reduce((acc, c) => acc + c.minScore, 0) / criteriaList.length).toFixed(2))
+      : 1;
+    const scaleMax = criteriaList.length > 0
+      ? Number((criteriaList.reduce((acc, c) => acc + c.maxScore, 0) / criteriaList.length).toFixed(2))
+      : maxScore > 5
+        ? 10
+        : 5;
+    const rangeSpan = Math.max(1, scaleMax - scaleMin);
+    const isHighDisagreement = disagreement >= Math.max(1.5, rangeSpan * 0.35);
     const required = p.requiredReviews ?? 3;
     const isCompleted = required > 0 && p.reviews.length >= required;
     const isChairAuthor = !!p.isChairAuthor;
@@ -516,7 +532,7 @@ export const Decide = ({
       setAssigningTieBreaker(true);
       try {
         await assignmentApi.assignReviewer(paperId, selectedTieBreakerId);
-        const refreshed = await chairApi.listConferencePapers(conference);
+        const refreshed = await chairApi.listConferencePapers(conferenceTarget);
         setPapers(refreshed);
         showToast(
           `✓ Additional reviewer ${chosenName} assigned as tie-breaker for Paper #${paperId}. Decision will unlock once all assigned reviews are submitted.`
@@ -757,50 +773,88 @@ export const Decide = ({
             </div>
 
             <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
-              <div className="text-sm flex flex-wrap items-center gap-3">
-                <div>
-                  <span className="text-[#86868b]">Reviewer Score:</span>{" "}
-                  <span className="text-2xl font-light text-[#fcd386] ml-1">
-                    {activeReviewDetail.score}/{activeReviewDetail.score > 5 ? 10 : 5}
-                  </span>
-                </div>
-                {activeReviewDetail.confidence && (
-                  <span className="text-xs px-2.5 py-0.5 rounded-full border border-white/10 bg-white/5 text-[#d0d0d5]">
-                    Confidence: <strong className="text-[#f2e7d5]">{activeReviewDetail.confidence}</strong>
-                  </span>
-                )}
-              </div>
-              <Tag dark={activeReviewDetail.score >= (activeReviewDetail.score > 5 ? 8 : 4)}>
-                {activeReviewDetail.recommendation}
-              </Tag>
+              {(() => {
+                const detailScaleMax =
+                  activeReviewDetail.criterionScores && activeReviewDetail.criterionScores.length > 0
+                    ? Number(
+                        (
+                          activeReviewDetail.criterionScores.reduce((acc, c) => acc + c.maxScore, 0) /
+                          activeReviewDetail.criterionScores.length
+                        ).toFixed(2),
+                      )
+                    : activeReviewDetail.score > 5
+                      ? 10
+                      : 5;
+                return (
+                  <>
+                    <div className="text-sm flex flex-wrap items-center gap-3">
+                      <div>
+                        <span className="text-[#86868b]">Reviewer Score:</span>{" "}
+                        <span className="text-2xl font-light text-[#fcd386] ml-1">
+                          {activeReviewDetail.score}/{detailScaleMax}
+                        </span>
+                      </div>
+                      {activeReviewDetail.confidence && (
+                        <span className="text-xs px-2.5 py-0.5 rounded-full border border-white/10 bg-white/5 text-[#d0d0d5]">
+                          Confidence: <strong className="text-[#f2e7d5]">{activeReviewDetail.confidence}</strong>
+                        </span>
+                      )}
+                    </div>
+                    <Tag dark={activeReviewDetail.score >= detailScaleMax * 0.75}>
+                      {activeReviewDetail.recommendation}
+                    </Tag>
+                  </>
+                );
+              })()}
             </div>
 
-            <div className="grid grid-cols-4 gap-2 text-center text-xs">
-              <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Novelty</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.novelty}/{activeReviewDetail.rubric.novelty > 5 ? 10 : 5}
+            {activeReviewDetail.criterionScores && activeReviewDetail.criterionScores.length > 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                {activeReviewDetail.criterionScores.map((cs) => (
+                  <div
+                    key={cs.criterionId}
+                    className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5"
+                  >
+                    <div className="text-[10px] text-[#86868b] uppercase font-medium truncate" title={cs.name}>
+                      {cs.name}
+                    </div>
+                    <div className="text-base font-semibold text-[#f2e7d5] mt-1">
+                      {cs.score}/{cs.maxScore}
+                    </div>
+                    <div className="text-[10px] text-[#86868b]">
+                      range {cs.minScore}–{cs.maxScore}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-4 gap-2 text-center text-xs">
+                <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
+                  <div className="text-[10px] text-[#86868b] uppercase font-medium">Novelty</div>
+                  <div className="text-base font-semibold text-[#f2e7d5] mt-1">
+                    {activeReviewDetail.rubric.novelty}/{activeReviewDetail.rubric.novelty > 5 ? 10 : 5}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
+                  <div className="text-[10px] text-[#86868b] uppercase font-medium">Rigor</div>
+                  <div className="text-base font-semibold text-[#f2e7d5] mt-1">
+                    {activeReviewDetail.rubric.rigor}/{activeReviewDetail.rubric.rigor > 5 ? 10 : 5}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
+                  <div className="text-[10px] text-[#86868b] uppercase font-medium">Evaluation</div>
+                  <div className="text-base font-semibold text-[#f2e7d5] mt-1">
+                    {activeReviewDetail.rubric.evaluation}/{activeReviewDetail.rubric.evaluation > 5 ? 10 : 5}
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
+                  <div className="text-[10px] text-[#86868b] uppercase font-medium">Clarity</div>
+                  <div className="text-base font-semibold text-[#f2e7d5] mt-1">
+                    {activeReviewDetail.rubric.clarity}/{activeReviewDetail.rubric.clarity > 5 ? 10 : 5}
+                  </div>
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Rigor</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.rigor}/{activeReviewDetail.rubric.rigor > 5 ? 10 : 5}
-                </div>
-              </div>
-              <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Evaluation</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.evaluation}/{activeReviewDetail.rubric.evaluation > 5 ? 10 : 5}
-                </div>
-              </div>
-              <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
-                <div className="text-[10px] text-[#86868b] uppercase font-medium">Clarity</div>
-                <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.clarity}/{activeReviewDetail.rubric.clarity > 5 ? 10 : 5}
-                </div>
-              </div>
-            </div>
+            )}
 
             <div className="space-y-3 text-xs leading-relaxed max-h-[260px] overflow-y-auto pr-1">
               <div>
@@ -1292,30 +1346,43 @@ export const Decide = ({
                     <p className="text-xs text-[#86868b] line-clamp-2 italic">"{rev.summary}"</p>
 
                     <div className="flex flex-wrap items-center gap-4 text-xs pt-1">
-                      <span className="text-[#86868b]">
-                        Novelty:{" "}
-                        <strong className="text-[#f2e7d5]">
-                          {rev.rubric.novelty}/{rev.rubric.novelty > 5 ? 10 : 5}
-                        </strong>
-                      </span>
-                      <span className="text-[#86868b]">
-                        Rigor:{" "}
-                        <strong className="text-[#f2e7d5]">
-                          {rev.rubric.rigor}/{rev.rubric.rigor > 5 ? 10 : 5}
-                        </strong>
-                      </span>
-                      <span className="text-[#86868b]">
-                        Evaluation:{" "}
-                        <strong className="text-[#f2e7d5]">
-                          {rev.rubric.evaluation}/{rev.rubric.evaluation > 5 ? 10 : 5}
-                        </strong>
-                      </span>
-                      <span className="text-[#86868b]">
-                        Clarity:{" "}
-                        <strong className="text-[#f2e7d5]">
-                          {rev.rubric.clarity}/{rev.rubric.clarity > 5 ? 10 : 5}
-                        </strong>
-                      </span>
+                      {rev.criterionScores && rev.criterionScores.length > 0 ? (
+                        rev.criterionScores.map((cs) => (
+                          <span key={cs.criterionId} className="text-[#86868b]">
+                            {cs.name}:{" "}
+                            <strong className="text-[#f2e7d5]">
+                              {cs.score}/{cs.maxScore}
+                            </strong>
+                          </span>
+                        ))
+                      ) : (
+                        <>
+                          <span className="text-[#86868b]">
+                            Novelty:{" "}
+                            <strong className="text-[#f2e7d5]">
+                              {rev.rubric.novelty}/{rev.rubric.novelty > 5 ? 10 : 5}
+                            </strong>
+                          </span>
+                          <span className="text-[#86868b]">
+                            Rigor:{" "}
+                            <strong className="text-[#f2e7d5]">
+                              {rev.rubric.rigor}/{rev.rubric.rigor > 5 ? 10 : 5}
+                            </strong>
+                          </span>
+                          <span className="text-[#86868b]">
+                            Evaluation:{" "}
+                            <strong className="text-[#f2e7d5]">
+                              {rev.rubric.evaluation}/{rev.rubric.evaluation > 5 ? 10 : 5}
+                            </strong>
+                          </span>
+                          <span className="text-[#86868b]">
+                            Clarity:{" "}
+                            <strong className="text-[#f2e7d5]">
+                              {rev.rubric.clarity}/{rev.rubric.clarity > 5 ? 10 : 5}
+                            </strong>
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
 
@@ -1323,7 +1390,19 @@ export const Decide = ({
                     <div className="text-right">
                       <div className="text-3xl font-light text-[#fcd386] tracking-tight">
                         {rev.score}
-                        <span className="text-xs text-[#86868b]">/{rev.score > 5 ? 10 : 5}</span>
+                        <span className="text-xs text-[#86868b]">
+                          /
+                          {rev.criterionScores && rev.criterionScores.length > 0
+                            ? Number(
+                                (
+                                  rev.criterionScores.reduce((acc, c) => acc + c.maxScore, 0) /
+                                  rev.criterionScores.length
+                                ).toFixed(2),
+                              )
+                            : rev.score > 5
+                              ? 10
+                              : 5}
+                        </span>
                       </div>
                       <div className="text-[10px] text-[#86868b]">Reviewer Score</div>
                     </div>

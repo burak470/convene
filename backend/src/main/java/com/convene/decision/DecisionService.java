@@ -3,8 +3,9 @@ package com.convene.decision;
 import com.convene.core.ResourceNotFoundException;
 import com.convene.decision.DecisionDtos.PaperDecisionSummaryResponse;
 import com.convene.decision.DecisionRepository.PaperSummaryRow;
+import com.convene.review.ReviewDtos.ConferenceCriterionResponse;
 import com.convene.review.ReviewDtos.ReviewDetailResponse;
-import com.convene.review.ReviewRepository;
+import com.convene.review.ReviewService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,17 +19,18 @@ public class DecisionService {
     private static final Set<String> ALLOWED_STATUSES = Set.of("Accepted", "Rejected", "Under Review");
 
     private final DecisionRepository decisionRepository;
-    private final ReviewRepository reviewRepository;
+    private final ReviewService reviewService;
 
-    public DecisionService(DecisionRepository decisionRepository, ReviewRepository reviewRepository) {
+    public DecisionService(DecisionRepository decisionRepository, ReviewService reviewService) {
         this.decisionRepository = decisionRepository;
-        this.reviewRepository = reviewRepository;
+        this.reviewService = reviewService;
     }
 
     public List<PaperDecisionSummaryResponse> listConferencePapers(int conferenceId, Integer chairId) {
+        List<ConferenceCriterionResponse> criteria = reviewService.listConferenceCriteria(conferenceId);
         List<PaperSummaryRow> summaries = decisionRepository.findConferencePaperSummaries(conferenceId, chairId);
         return summaries.stream()
-                .map(row -> toResponse(row, reviewRepository.findReviewsByPaperId(row.paperId())))
+                .map(row -> toResponse(row, criteria, reviewService.listReviewsForPaper(row.paperId())))
                 .toList();
     }
 
@@ -51,10 +53,15 @@ public class DecisionService {
 
         PaperSummaryRow updated = decisionRepository.findPaperSummaryById(paperId, chairId)
                 .orElseThrow(() -> new ResourceNotFoundException("Paper #" + paperId + " not found."));
-        return toResponse(updated, reviewRepository.findReviewsByPaperId(paperId));
+        List<ConferenceCriterionResponse> criteria = reviewService.listConferenceCriteria(updated.conferenceId());
+        return toResponse(updated, criteria, reviewService.listReviewsForPaper(paperId));
     }
 
-    private PaperDecisionSummaryResponse toResponse(PaperSummaryRow row, List<ReviewDetailResponse> reviews) {
+    private PaperDecisionSummaryResponse toResponse(
+            PaperSummaryRow row,
+            List<ConferenceCriterionResponse> criteria,
+            List<ReviewDetailResponse> reviews
+    ) {
         return new PaperDecisionSummaryResponse(
                 row.paperId(),
                 row.title(),
@@ -71,6 +78,7 @@ public class DecisionService {
                 row.scoreDisagreement(),
                 row.decisionChairId(),
                 row.decisionDate(),
+                criteria,
                 reviews
         );
     }

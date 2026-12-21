@@ -67,6 +67,32 @@ export interface AuthSessionResponse {
   sponsor?: SponsorAccount | null;
 }
 
+export interface ConferenceCriterionDTO {
+  criterionId: number;
+  name: string;
+  minScore: number;
+  maxScore: number;
+}
+
+export interface CreateConferenceCriterionInput {
+  name: string;
+  minScore: number;
+  maxScore: number;
+}
+
+export interface CriterionScoreInput {
+  criterionId: number;
+  score: number;
+}
+
+export interface CriterionScoreDTO {
+  criterionId: number;
+  name: string;
+  minScore: number;
+  maxScore: number;
+  score: number;
+}
+
 export interface ConferenceSummaryDTO {
   conferenceId: number;
   name: string;
@@ -80,7 +106,7 @@ export interface ConferenceSummaryDTO {
   maxSubmissionsPerAuthor: number;
   maxPapersPerReviewer: number;
   cameraReadyDeadline?: string | null;
-  reviewCriteria: { criterionId: number; name: string }[];
+  reviewCriteria: ConferenceCriterionDTO[];
   attendeeCount: number;
   chairId: number;
   chairName: string;
@@ -105,7 +131,7 @@ export interface CreateConferenceRequest {
   maxSubmissionsPerAuthor: number;
   maxPapersPerReviewer: number;
   cameraReadyDeadline: string;
-  reviewCriteria: string[];
+  reviewCriteria: CreateConferenceCriterionInput[];
   areaId?: number;
   reviewerIds?: number[];
   tracks: { name: string; description?: string }[];
@@ -124,10 +150,11 @@ export interface ConflictDeclarationRequest {
 export interface ReviewSubmissionRequest {
   paperId: number;
   reviewerId?: number;
-  originalityScore: number; // 1..5
-  technicalQualityScore: number; // 1..5
-  evaluationScore: number; // 1..5
-  clarityScore: number; // 1..5
+  originalityScore?: number; // legacy 1..5
+  technicalQualityScore?: number; // legacy 1..5
+  evaluationScore?: number; // legacy 1..5
+  clarityScore?: number; // legacy 1..5
+  criterionScores?: CriterionScoreInput[];
   score?: number;
   confidence: string;
   recommendation: string;
@@ -159,6 +186,8 @@ export interface AssignedPaperReviewDTO {
   submissionDate?: string | null;
   draftSavedAt?: string | null;
   reviewDeadline?: string | null;
+  criteria?: ConferenceCriterionDTO[];
+  criterionScores?: CriterionScoreDTO[];
 }
 
 export interface DecisionRequest {
