@@ -54,7 +54,9 @@ public class ReportController {
         var reviewers = db.queryForList("""
             WITH workload AS (
                 SELECT a.reviewer_id, t.conference_id, a.paper_id, r.review_id,
-                       TIMESTAMPDIFF(SECOND, a.assigned_at, r.submission_date) / 86400.0 AS days_taken
+                       -- A review dated before its assignment has no meaningful completion time.
+                       CASE WHEN r.submission_date >= a.assigned_at
+                            THEN TIMESTAMPDIFF(SECOND, a.assigned_at, r.submission_date) / 86400.0 END AS days_taken
                 FROM Assigned a JOIN Paper p USING (paper_id) JOIN Track t USING (track_id)
                 LEFT JOIN Review r ON r.paper_id = a.paper_id AND r.reviewer_id = a.reviewer_id
             ), members AS (
