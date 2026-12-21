@@ -368,6 +368,7 @@ export const assignmentMock = {
         fullyAssigned: confPapers.filter((p) => p.assignedReviewers >= REQUIRED_REVIEWERS).length,
         pendingReviewers: confPapers.filter((p) => p.assignedReviewers < REQUIRED_REVIEWERS).length,
         requiredReviewers: REQUIRED_REVIEWERS,
+        adminHandled: 0,
       },
       tracks: confTracks,
       papers: confPapers,

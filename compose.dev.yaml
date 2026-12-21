@@ -38,6 +38,7 @@ services:
         fi
         mysql -h mysql -u root convene_db < /migrations/13_assignment_workload.sql
         mysql -h mysql -u root convene_db < /migrations/13_review_criteria.sql
+        mysql -h mysql -u root convene_db < /migrations/14_chair_coi_admin.sql
 
   mailpit:
     extends:

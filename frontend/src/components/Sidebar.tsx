@@ -4,7 +4,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   Award, Bell, BookOpen, CalendarDays, CalendarPlus, ChartColumn, ChevronDown,
   ClipboardCheck, Compass, FileCheck, FileText, Handshake, LayoutDashboard,
-  LogOut, Package, PanelsTopLeft, Users, UserRoundCheck, Vote, type LucideIcon,
+  LogOut, Package, PanelsTopLeft, ShieldAlert, Users, UserRoundCheck, Vote, type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useConference } from "@/context/ConferenceContext";
@@ -15,7 +15,7 @@ const icons: Record<string, LucideIcon> = {
   assign: UserRoundCheck, decide: FileCheck, schedule: CalendarDays,
   sponsorships: Handshake, awards: Award, create: CalendarPlus, bid: Vote,
   review: ClipboardCheck, users: Users, research: BookOpen, approvals: ClipboardCheck,
-  reports: ChartColumn, apply: Package, portfolio: Handshake,
+  reports: ChartColumn, apply: Package, portfolio: Handshake, chairPapers: ShieldAlert,
 };
 
 const sponsorScreens = [

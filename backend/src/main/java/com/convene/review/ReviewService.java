@@ -173,6 +173,10 @@ public class ReviewService {
                 .orElseThrow(() -> new ResourceNotFoundException("Review #" + reviewId + " not found after insert."));
     }
 
+    public boolean isAuthorOfPaper(int userId, int paperId) {
+        return reviewRepository.isAuthorOfPaper(userId, paperId);
+    }
+
     public List<ReviewDetailResponse> listReviewsForPaper(int paperId) {
         return reviewRepository.findReviewsByPaperId(paperId).stream()
                 .map(r -> r.withCriterionScores(criterionRepository.findReviewCriterionScores(r.reviewId())))

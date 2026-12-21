@@ -1,6 +1,7 @@
 package com.convene.assignment;
 
 import com.convene.assignment.dto.AssignmentPaperDto;
+import com.convene.assignment.dto.ChairPaperDto;
 import com.convene.assignment.dto.AssignmentStatsDto;
 import com.convene.assignment.dto.BiddingPaperDto;
 import com.convene.assignment.dto.BiddingSummaryDto;
@@ -357,10 +358,13 @@ public class AssignmentRepository {
     public AssignmentStatsDto findAssignmentStats(int chairId, int conferenceId) {
         // Statement 1: a paper counts as fully assigned with three reviewers
         String sql = """
-                SELECT COUNT(*) AS total_submissions,
-                       COUNT(CASE WHEN x.reviewer_count >= :required THEN 1 END) AS fully_assigned,
-                       COUNT(CASE WHEN x.reviewer_count < :required THEN 1 END) AS pending_reviewers
-                FROM (SELECT p.paper_id, COUNT(a.reviewer_id) AS reviewer_count
+                SELECT COUNT(CASE WHEN NOT x.chair_authored THEN 1 END) AS total_submissions,
+                       COUNT(CASE WHEN NOT x.chair_authored AND x.reviewer_count >= :required THEN 1 END) AS fully_assigned,
+                       COUNT(CASE WHEN NOT x.chair_authored AND x.reviewer_count < :required THEN 1 END) AS pending_reviewers,
+                       COUNT(CASE WHEN x.chair_authored THEN 1 END) AS admin_handled
+                FROM (SELECT p.paper_id, COUNT(a.reviewer_id) AS reviewer_count,
+                             EXISTS (SELECT 1 FROM ChairAuthoredPapers cap
+                                     WHERE cap.paper_id = p.paper_id) AS chair_authored
                       FROM `Paper` p
                       JOIN `Track` t ON t.track_id = p.track_id
                       JOIN `Conference` c ON c.conference_id = t.conference_id
@@ -375,7 +379,8 @@ public class AssignmentRepository {
                         rs.getInt("total_submissions"),
                         rs.getInt("fully_assigned"),
                         rs.getInt("pending_reviewers"),
-                        REQUIRED_REVIEWERS
+                        REQUIRED_REVIEWERS,
+                        rs.getInt("admin_handled")
                 ));
     }
 
@@ -411,6 +416,7 @@ public class AssignmentRepository {
                 WHERE t.conference_id = :conferenceId
                   AND c.chair_id = :chairId
                   AND (:trackId IS NULL OR t.track_id = :trackId)
+                  AND NOT EXISTS (SELECT 1 FROM ChairAuthoredPapers cap WHERE cap.paper_id = p.paper_id)
                 GROUP BY p.paper_id, p.title, t.track_id, t.name
                 ORDER BY p.paper_id
                 """;
@@ -439,6 +445,24 @@ public class AssignmentRepository {
                                        WHERE p.paper_id = :paperId AND c.chair_id = :chairId)
                         """,
                 Map.of("chairId", chairId, "paperId", paperId), Integer.class));
+    }
+
+    /** True when the chair of the paper's conference is one of its authors (view ChairAuthoredPapers). */
+    public boolean isChairAuthored(int paperId) {
+        return isTrue(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM ChairAuthoredPapers WHERE paper_id = :paperId)",
+                Map.of("paperId", paperId), Integer.class));
+    }
+
+    public Optional<Integer> findChairOfPaper(int paperId) {
+        return jdbc.queryForList("""
+                        SELECT c.chair_id
+                        FROM `Paper` p
+                        JOIN `Track` t ON t.track_id = p.track_id
+                        JOIN `Conference` c ON c.conference_id = t.conference_id
+                        WHERE p.paper_id = :paperId
+                        """,
+                Map.of("paperId", paperId), Integer.class).stream().findFirst();
     }
 
     /**
@@ -520,6 +544,7 @@ public class AssignmentRepository {
                 WHERE rs.conference_id = :conferenceId
                   AND c.chair_id = :chairId
                   AND (:paperId IS NULL OR rs.paper_id = :paperId)
+                  AND NOT EXISTS (SELECT 1 FROM ChairAuthoredPapers cap WHERE cap.paper_id = rs.paper_id)
                 ORDER BY rs.paper_id, rs.preference DESC, rs.current_load
                 """;
         MapSqlParameterSource params = new MapSqlParameterSource()
@@ -559,6 +584,83 @@ public class AssignmentRepository {
                           AND c.chair_id = :chairId
                         """,
                 Map.of("chairId", chairId, "paperId", paperId, "reviewerId", reviewerId));
+    }
+
+    // ---------------------------------------------------------------------
+    // Chair-authored papers, handled by an administrator (14_chair_coi_admin.sql)
+    // ---------------------------------------------------------------------
+
+    public List<ChairPaperDto> findChairAuthoredPapers() {
+        String sql = """
+                SELECT cap.paper_id, cap.title, cap.status, cap.conference_id, cap.conference_name,
+                       cap.track_name,
+                       (SELECT GROUP_CONCAT(CONCAT(u.first_name, ' ', u.last_name)
+                                            ORDER BY w.author_order SEPARATOR ', ')
+                        FROM `Writes` w JOIN `User` u ON u.user_id = w.author_id
+                        WHERE w.paper_id = cap.paper_id) AS authors,
+                       CONCAT(ch.first_name, ' ', ch.last_name) AS chair_name,
+                       (SELECT COUNT(*) FROM `Assigned` a WHERE a.paper_id = cap.paper_id) AS assigned_reviewers,
+                       (SELECT COUNT(*) FROM `Review` rv WHERE rv.paper_id = cap.paper_id) AS completed_reviews,
+                       pss.avg_score, pss.score_disagreement,
+                       p.decision_date,
+                       (p.decided_by_admin_id IS NOT NULL) AS decided_by_admin
+                FROM ChairAuthoredPapers cap
+                JOIN `Paper` p ON p.paper_id = cap.paper_id
+                JOIN `User` ch ON ch.user_id = cap.chair_id
+                LEFT JOIN PaperScoreSummary pss ON pss.paper_id = cap.paper_id
+                ORDER BY (cap.status IN ('Accepted', 'Rejected')), cap.conference_name, cap.paper_id
+                """;
+        return jdbc.query(sql, (rs, rowNum) -> new ChairPaperDto(
+                rs.getInt("paper_id"),
+                rs.getString("title"),
+                rs.getString("status"),
+                rs.getInt("conference_id"),
+                rs.getString("conference_name"),
+                rs.getString("track_name"),
+                rs.getString("authors"),
+                rs.getString("chair_name"),
+                rs.getInt("assigned_reviewers"),
+                rs.getInt("completed_reviews"),
+                REQUIRED_REVIEWERS,
+                rs.getBigDecimal("avg_score"),
+                rs.getBigDecimal("score_disagreement"),
+                rs.getObject("decision_date", java.time.LocalDate.class),
+                rs.getBoolean("decided_by_admin")
+        ));
+    }
+
+    /**
+     * The administrator assigns in place of the chair; chair_id still names the conference chair and
+     * assigned_by_admin_id records who acted. Trigger check_assignment checks both.
+     */
+    public int insertAdminAssignment(int adminId, int paperId, int reviewerId) {
+        return jdbc.update("""
+                        INSERT INTO `Assigned` (paper_id, reviewer_id, chair_id, assigned_by_admin_id)
+                        SELECT p.paper_id, :reviewerId, c.chair_id, :adminId
+                        FROM `Paper` p
+                        JOIN `Track` t ON t.track_id = p.track_id
+                        JOIN `Conference` c ON c.conference_id = t.conference_id
+                        JOIN `Serves_On` so ON so.conference_id = c.conference_id
+                            AND so.reviewer_id = :reviewerId
+                        WHERE p.paper_id = :paperId
+                        """,
+                Map.of("adminId", adminId, "paperId", paperId, "reviewerId", reviewerId));
+    }
+
+    /** Trigger check_paper_decision allows this only for chair-authored papers and complete reviews. */
+    public int updateAdminDecision(int adminId, int paperId, String status, java.time.LocalDate decisionDate) {
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("adminId", adminId)
+                .addValue("paperId", paperId)
+                .addValue("status", status)
+                .addValue("decisionDate", decisionDate);
+        return jdbc.update("""
+                        UPDATE `Paper`
+                        SET status = :status,
+                            decided_by_admin_id = :adminId,
+                            decision_date = :decisionDate
+                        WHERE paper_id = :paperId
+                        """, params);
     }
 
     public boolean isAssigned(int paperId, int reviewerId) {

@@ -62,6 +62,9 @@ public class DecisionService {
             List<ConferenceCriterionResponse> criteria,
             List<ReviewDetailResponse> reviews
     ) {
+        // The chair's own paper is handled by an administrator (14_chair_coi_admin.sql): its reviews,
+        // reviewer names and scores stay hidden from the chair.
+        boolean hidden = row.isChairAuthor();
         return new PaperDecisionSummaryResponse(
                 row.paperId(),
                 row.title(),
@@ -74,12 +77,12 @@ public class DecisionService {
                 row.isChairAuthor(),
                 row.completedReviewCount(),
                 row.assignedReviewerCount(),
-                row.avgScore(),
-                row.scoreDisagreement(),
+                hidden ? null : row.avgScore(),
+                hidden ? null : row.scoreDisagreement(),
                 row.decisionChairId(),
                 row.decisionDate(),
                 criteria,
-                reviews
+                hidden ? List.of() : reviews
         );
     }
 }

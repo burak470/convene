@@ -1296,8 +1296,8 @@ export const Decide = ({
                 {selectedStats.isChairAuthor && (
                   <div className="px-3.5 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200">
                     <strong className="text-amber-300">Authorship COI Lock:</strong> You are listed
-                    as an author ({selectedPaper.authors}). Decisions are disabled and delegated to
-                    an independent Co-Chair.
+                    as an author ({selectedPaper.authors}). An administrator assigns its reviewers
+                    and makes the decision; its reviews and scores are hidden from you.
                   </div>
                 )}
 

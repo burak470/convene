@@ -114,6 +114,12 @@ export const roleScreens: Record<Role, Screen[]> = {
       role: "Admin",
       path: "/admin/reports",
     },
+    {
+      id: "chairPapers",
+      label: "Chair-authored papers",
+      role: "Admin",
+      path: "/admin/chair-papers",
+    },
   ],
 };
 

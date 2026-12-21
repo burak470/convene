@@ -108,9 +108,11 @@ public class DecisionRepository {
     public int updatePaperDecision(int paperId, String status, int chairId, LocalDate decisionDate) {
         String sql = """
                 UPDATE `Paper`
-                SET status            = ?,
-                    decision_chair_id = ?,
-                    decision_date     = ?
+                SET status              = ?,
+                    decision_chair_id   = ?,
+                    decision_date       = ?,
+                    -- the chair acts for themself, so check_paper_decision applies the chair's rules
+                    decided_by_admin_id = NULL
                 WHERE paper_id = ?
                 """;
         return jdbc.update(

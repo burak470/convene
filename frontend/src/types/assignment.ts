@@ -68,6 +68,8 @@ export interface AssignmentStatsDto {
   fullyAssigned: number;
   pendingReviewers: number;
   requiredReviewers: number;
+  /** Papers the chair wrote; an administrator assigns their reviewers, so they are not in the board. */
+  adminHandled: number;
 }
 
 export interface TrackDto {
@@ -125,4 +127,40 @@ export interface CommitteeMemberDto {
   pendingCount: number;
   workloadCap: number;
   bidCount: number;
+}
+
+// --- Chair conflict of interest: papers written by their own conference chair (admin side) ---
+
+export type ChairPaperDecision = "Accepted" | "Rejected" | "Under Review";
+
+export interface ChairPaperDto {
+  paperId: number;
+  title: string;
+  status: string;
+  conferenceId: number;
+  conferenceName: string;
+  trackName: string;
+  authors: string | null;
+  chairName: string;
+  assignedReviewers: number;
+  completedReviews: number;
+  requiredReviewers: number;
+  avgScore: number | null;
+  scoreDisagreement: number | null;
+  decisionDate: string | null;
+  decidedByAdmin: boolean;
+}
+
+export interface ChairPaperReviewDto {
+  reviewId: number;
+  reviewerId: number;
+  reviewerName: string;
+  reviewerAffiliation: string | null;
+  score: number | null;
+  confidence: string | null;
+  recommendation: string | null;
+  comments: string | null;
+  confidentialComments: string | null;
+  submissionDate: string;
+  criterionScores: { criterionId: number; name: string; minScore: number; maxScore: number; score: number }[];
 }

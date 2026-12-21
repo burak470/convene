@@ -221,6 +221,16 @@ const AssignPage = ({ conference }: { conference: string }) => {
         <Stat k="Pending Reviewers" v={`${board.stats.pendingReviewers}`} s="Needs assignment" />
       </div>
 
+      {board.stats.adminHandled > 0 && (
+        <div className="px-4 py-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200">
+          <strong className="text-amber-300">Conflict of interest:</strong>{" "}
+          {board.stats.adminHandled === 1
+            ? "1 paper you wrote is not shown here."
+            : `${board.stats.adminHandled} papers you wrote are not shown here.`}{" "}
+          An administrator assigns its reviewers and makes the decision.
+        </div>
+      )}
+
       {/* Program Committee (Serves_On) */}
       <Card
         title={`Program Committee · ${committee.length} Members`}

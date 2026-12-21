@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.function.IntSupplier;
 
 @Service
 public class AssignmentService {
@@ -184,7 +185,22 @@ public class AssignmentService {
     @Transactional
     public List<ReviewerCandidateDto> assignReviewer(int chairId, int paperId, int reviewerId) {
         requireChairOfPaper(chairId, paperId);
+        insertChecked(paperId, reviewerId, () -> repo.insertAssignment(chairId, paperId, reviewerId));
+        return repo.findCandidates(chairId, paperId);
+    }
 
+    @Transactional
+    public List<ReviewerCandidateDto> unassignReviewer(int chairId, int paperId, int reviewerId) {
+        requireChairOfPaper(chairId, paperId);
+        deleteChecked(paperId, reviewerId, () -> repo.deleteAssignment(chairId, paperId, reviewerId));
+        return repo.findCandidates(chairId, paperId);
+    }
+
+    /**
+     * Runs an insert into Assigned and turns a rejection by trigger check_assignment into a readable
+     * message. Shared by the chair and by the administrator who acts for a chair-authored paper.
+     */
+    void insertChecked(int paperId, int reviewerId, IntSupplier insert) {
         if (repo.isAssigned(paperId, reviewerId)) {
             throw new AssignmentException(HttpStatus.CONFLICT,
                     "Reviewer " + reviewerId + " is already assigned to paper #" + paperId + ".");
@@ -192,7 +208,7 @@ public class AssignmentService {
 
         int inserted;
         try {
-            inserted = repo.insertAssignment(chairId, paperId, reviewerId);
+            inserted = insert.getAsInt();
         } catch (DataIntegrityViolationException ex) {
             // check_assignment nulls reviewer_id on a conflict of interest or a full workload
             String why = repo.findConflictReason(reviewerId, paperId)
@@ -212,13 +228,10 @@ public class AssignmentService {
             throw new AssignmentException(HttpStatus.BAD_REQUEST,
                     "Reviewer " + reviewerId + " does not serve on the program committee of this paper's conference.");
         }
-        return repo.findCandidates(chairId, paperId);
     }
 
-    @Transactional
-    public List<ReviewerCandidateDto> unassignReviewer(int chairId, int paperId, int reviewerId) {
-        requireChairOfPaper(chairId, paperId);
-
+    /** Removes an assignment unless the reviewer has already submitted a review. */
+    void deleteChecked(int paperId, int reviewerId, Runnable delete) {
         if (!repo.isAssigned(paperId, reviewerId)) {
             throw new AssignmentException(HttpStatus.NOT_FOUND,
                     "Reviewer " + reviewerId + " is not assigned to paper #" + paperId + ".");
@@ -227,9 +240,7 @@ public class AssignmentService {
             throw new AssignmentException(HttpStatus.CONFLICT,
                     "The reviewer has already submitted a review for paper #" + paperId + "; the assignment cannot be removed.");
         }
-
-        repo.deleteAssignment(chairId, paperId, reviewerId);
-        return repo.findCandidates(chairId, paperId);
+        delete.run();
     }
 
     // ---------------------------------------------------------------------
@@ -302,6 +313,11 @@ public class AssignmentService {
         if (!repo.isChairOfPaper(chairId, paperId)) {
             throw new AssignmentException(HttpStatus.FORBIDDEN,
                     "You are not the chair of the conference that paper #" + paperId + " belongs to.");
+        }
+        if (repo.isAuthorOf(chairId, paperId)) {
+            throw new AssignmentException(HttpStatus.FORBIDDEN,
+                    "You are an author of paper #" + paperId
+                            + ", so an administrator assigns its reviewers and makes its decision.");
         }
     }
 

@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -62,8 +63,17 @@ public class ReviewController {
         return reviewService.submitFinalReview(paperId, resolvedReviewerId, request);
     }
 
+    /** Reviewer names and confidential comments: never shown to an author of the paper, the chair included. */
     @GetMapping("/papers/{paperId}/reviews/details")
-    public List<ReviewDetailResponse> listPaperReviews(@PathVariable int paperId) {
+    public List<ReviewDetailResponse> listPaperReviews(
+            @PathVariable int paperId,
+            @RequestHeader(value = "X-User-Id", required = false) Integer headerUserId
+    ) {
+        int userId = userResolver.resolveUserId(null, headerUserId, "User");
+        if (reviewService.isAuthorOfPaper(userId, paperId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Authors cannot open the review details of their own paper.");
+        }
         return reviewService.listReviewsForPaper(paperId);
     }
 

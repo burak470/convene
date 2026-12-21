@@ -24,6 +24,13 @@ public class ReviewRepository {
         this.jdbc = jdbc;
     }
 
+    public boolean isAuthorOfPaper(int userId, int paperId) {
+        Boolean author = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM `Writes` WHERE author_id = ? AND paper_id = ?)",
+                Boolean.class, userId, paperId);
+        return Boolean.TRUE.equals(author);
+    }
+
     public List<AssignedPaperReviewResponse> findAssignedPapersWithReviewState(int conferenceId, int reviewerId) {
         String sql = """
                 SELECT p.paper_id,

@@ -31,6 +31,7 @@ import { SponsorPortal } from "@/pages/sponsor/SponsorPortal";
 import { UserDirectory } from "@/pages/admin/UserDirectory";
 import AdminResearchAreas from "@/pages/admin/AdminResearchAreas";
 import { Reports } from "@/pages/admin/AdminReports";
+import { AdminChairPapers } from "@/pages/admin/AdminChairPapers";
 
 function ConferenceAwards() {
   const { activeChairId, activeChairConference } = useConference();
@@ -261,6 +262,7 @@ export const AppRoutes = () => {
             <Route path="/admin/research-areas" element={<AdminResearchAreas mode="areas" />} />
             <Route path="/admin/approvals" element={<AdminResearchAreas mode="requests" />} />
             <Route path="/admin/reports" element={<Reports />} />
+            <Route path="/admin/chair-papers" element={<AdminChairPapers />} />
           </>
         )}
 

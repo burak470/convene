@@ -1,6 +1,12 @@
 import { apiClient } from "@/api/client";
 import type { UserAccount, ConferenceSummaryDTO, ConferenceReport, CreateConferenceRequest } from "@/types/models";
 import type { ResearchArea } from "@/pages/admin/AdminResearchAreas";
+import type {
+  ChairPaperDecision,
+  ChairPaperDto,
+  ChairPaperReviewDto,
+  ReviewerCandidateDto,
+} from "@/types/assignment";
 
 export const adminApi = {
   async listUsers(): Promise<UserAccount[]> {
@@ -48,5 +54,25 @@ export const adminApi = {
   },
   async generateConferenceReport(id: number) {
     return (await apiClient.post<ConferenceReport>("/admin/reports/conferences/" + id)).data;
+  },
+
+  // Papers written by their own conference chair: the administrator assigns reviewers and decides.
+  async chairPapers() {
+    return (await apiClient.get<ChairPaperDto[]>("/admin/chair-papers")).data;
+  },
+  async chairPaperCandidates(paperId: number) {
+    return (await apiClient.get<ReviewerCandidateDto[]>(`/admin/chair-papers/${paperId}/candidates`)).data;
+  },
+  async assignChairPaperReviewer(paperId: number, reviewerId: number) {
+    return (await apiClient.post<ReviewerCandidateDto[]>(`/admin/chair-papers/${paperId}/assignments`, { reviewerId })).data;
+  },
+  async unassignChairPaperReviewer(paperId: number, reviewerId: number) {
+    return (await apiClient.delete<ReviewerCandidateDto[]>(`/admin/chair-papers/${paperId}/assignments/${reviewerId}`)).data;
+  },
+  async chairPaperReviews(paperId: number) {
+    return (await apiClient.get<ChairPaperReviewDto[]>(`/admin/chair-papers/${paperId}/reviews`)).data;
+  },
+  async decideChairPaper(paperId: number, status: ChairPaperDecision) {
+    return (await apiClient.patch<ChairPaperDto[]>(`/admin/chair-papers/${paperId}/decision`, { status })).data;
   },
 };
