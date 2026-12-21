@@ -40,20 +40,20 @@ public class ConferenceService {
     }
 
     public List<Summary> reviewing() {
-        return list("JOIN Serves_On s ON s.conference_id = c.conference_id WHERE s.reviewer_id = ?",
+        return list("JOIN Serves_On s ON s.conference_id = c.conference_id WHERE s.reviewer_id = ? AND c.approval_status <> 'Rejected'",
                     access.requireRole(Role.Reviewer));
     }
 
     public List<Invitation> invitations() {
         int reviewer = access.requireRole(Role.Reviewer);
         return db.query("""
-            SELECT c.conference_id, c.name, c.review_deadline, i.invited_at
+            SELECT c.conference_id, c.name, c.review_deadline, i.invited_at, c.approval_status
             FROM PC_Invitation i JOIN Conference c USING (conference_id)
-            WHERE i.reviewer_id = ? AND i.status = 'Pending' AND c.approval_status = 'Approved'
-              AND c.review_deadline > NOW()
+            WHERE i.reviewer_id = ? AND i.status = 'Pending' AND c.approval_status <> 'Rejected'
+              AND (c.review_deadline IS NULL OR c.review_deadline > NOW())
             ORDER BY i.invited_at DESC, c.conference_id
             """, (rs, row) -> new Invitation(rs.getInt(1), rs.getString(2),
-                rs.getObject(3, LocalDateTime.class), rs.getObject(4, LocalDateTime.class)), reviewer);
+                rs.getObject(3, LocalDateTime.class), rs.getObject(4, LocalDateTime.class), rs.getString(5)), reviewer);
     }
 
     @Transactional
@@ -63,11 +63,11 @@ public class ConferenceService {
             UPDATE PC_Invitation i JOIN Conference c USING (conference_id)
             SET i.status = ?, i.responded_at = NOW()
             WHERE i.conference_id = ? AND i.reviewer_id = ? AND i.status = 'Pending'
-              AND c.approval_status = 'Approved' AND c.review_deadline > NOW()
+              AND c.approval_status <> 'Rejected' AND (c.review_deadline IS NULL OR c.review_deadline > NOW())
             """, decision.name(), conferenceId, reviewer);
         if (changed != 1) throw new ResponseStatusException(HttpStatus.CONFLICT, "Invitation is no longer available.");
         if (decision == Decision.Accepted) {
-            db.update("INSERT INTO Serves_On (conference_id, reviewer_id) VALUES (?, ?)", conferenceId, reviewer);
+            db.update("INSERT IGNORE INTO Serves_On (conference_id, reviewer_id) VALUES (?, ?)", conferenceId, reviewer);
         }
     }
 

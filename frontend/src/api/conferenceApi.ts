@@ -4,8 +4,9 @@ import type { ConferenceSummaryDTO, CreateConferenceRequest } from "@/types/mode
 export interface CommitteeInvitation {
   conferenceId: number;
   name: string;
-  reviewDeadline: string;
+  reviewDeadline: string | null;
   invitedAt: string;
+  status?: string;
 }
 
 export interface DirectoryItem { id: number; name: string; affiliation?: string }

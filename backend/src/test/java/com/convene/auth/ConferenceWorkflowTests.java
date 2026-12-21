@@ -138,6 +138,10 @@ class ConferenceWorkflowTests {
             .andExpect(jsonPath("$[?(@.conferenceId == " + conf + ")]").isEmpty());
         mvc.perform(get("/api/conferences/reviewer").session(academic))
             .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/conferences/invitations").session(academic))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.conferenceId == " + conf + ")]").isNotEmpty())
+            .andExpect(jsonPath("$[?(@.conferenceId == " + conf + ")].status").value(org.hamcrest.Matchers.hasItem("Pending Approval")));
         var admin = login("admin");
         mvc.perform(patch("/api/admin/conferences/" + conf).session(admin).header(HEADER, AJAX)
             .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"Approved\"}"))

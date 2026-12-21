@@ -61,7 +61,7 @@ export function useInvitations(open: boolean) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [admin, reviewer, sponsor, open, revision]);
+  }, [admin, reviewer, sponsor, open, revision, currentUser?.email]);
 
   function resolved(id: number) {
     setItems(previous => ({
