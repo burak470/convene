@@ -105,6 +105,7 @@ CREATE TABLE IF NOT EXISTS `Session`
 (
     `session_id`    INT          NOT NULL AUTO_INCREMENT,
     `title`         VARCHAR(200) NOT NULL,
+    `session_chair` VARCHAR(150),
     `start_time`    DATETIME     NOT NULL,
     `end_time`      DATETIME     NOT NULL,
     `conference_id` INT          NOT NULL,

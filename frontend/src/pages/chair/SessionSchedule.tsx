@@ -1,4 +1,78 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { chairApi, USE_MOCK } from "@/api";
+import type { SessionDTO, VenueDTO } from "@/types/models";
+
+function formatDayLabel(isoDateTime: string): string {
+  const datePart = isoDateTime.slice(0, 10);
+  if (datePart === "2026-06-21") return "Day 1 (June 21)";
+  if (datePart === "2026-06-22") return "Day 2 (June 22)";
+  if (datePart === "2026-06-23") return "Day 3 (June 23)";
+  return datePart;
+}
+
+function formatHm(isoDateTime: string): string {
+  return isoDateTime.length >= 16 ? isoDateTime.slice(11, 16) : "09:00";
+}
+
+function dayToIsoDate(day?: string): string {
+  if (!day) return "2026-06-21";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day.trim())) return day.trim();
+  if (day.includes("June 22") || day.includes("Day 2")) return "2026-06-22";
+  if (day.includes("June 23") || day.includes("Day 3")) return "2026-06-23";
+  return "2026-06-21";
+}
+
+function parseTimeRangeToIso(day?: string, timeRange?: string): { startTime: string; endTime: string } {
+  const isoDate = dayToIsoDate(day);
+  const parts = (timeRange || "09:30 – 12:00").split(/[–-]/).map((s) => s.trim());
+  const startHm = /^\d{2}:\d{2}$/.test(parts[0] || "") ? parts[0] : "09:30";
+  const endHm = /^\d{2}:\d{2}$/.test(parts[1] || "") ? parts[1] : "12:00";
+  return {
+    startTime: `${isoDate}T${startHm}:00`,
+    endTime: `${isoDate}T${endHm}:00`,
+  };
+}
+
+function mapSessionDtoToTrackSession(dto: SessionDTO): TrackSession {
+  const day = formatDayLabel(dto.startTime);
+  const startHm = formatHm(dto.startTime);
+  const endHm = formatHm(dto.endTime);
+  const primaryTrack = dto.papers[0]?.trackName || "General Track";
+
+  const paperSlots: SessionSlot[] = dto.papers.map((p, idx) => ({
+    id: `db-slot-${dto.sessionId}-${p.paperId}-${idx}`,
+    day,
+    startTime: startHm,
+    endTime: endHm,
+    room: dto.roomName,
+    paperId: p.paperId,
+    notes: p.trackName,
+  }));
+
+  // Ensure at least one open slot so the chair can easily assign additional papers from the UI
+  paperSlots.push({
+    id: `open-slot-${dto.sessionId}`,
+    day,
+    startTime: startHm,
+    endTime: endHm,
+    room: dto.roomName,
+    paperId: null,
+    notes: "Open Presentation Slot",
+  });
+
+  return {
+    id: `db-session-${dto.sessionId}`,
+    backendSessionId: dto.sessionId,
+    venueId: dto.venueId,
+    trackName: primaryTrack,
+    sessionTitle: dto.title,
+    sessionChair: dto.sessionChair || undefined,
+    day,
+    timeRange: `${startHm} – ${endHm}`,
+    room: dto.roomName,
+    slots: paperSlots,
+  };
+}
 
 export interface PaperDecideItem {
   id: number;
@@ -31,6 +105,8 @@ export interface SessionSlot {
 
 export interface TrackSession {
   id: string;
+  backendSessionId?: number;
+  venueId?: number;
   trackName: string;
   sessionTitle: string;
   sessionChair?: string;
@@ -200,9 +276,13 @@ interface SessionScheduleProps {
 export const SessionSchedule: React.FC<SessionScheduleProps> = ({
   conference = "SIGMOD 2026",
   papers = [],
+  setPapers,
 }) => {
+  const [venues, setVenues] = useState<VenueDTO[]>([]);
+
   // Track sessions state for the current conference
   const [trackSessions, setTrackSessions] = useState<TrackSession[]>(() => {
+    if (!USE_MOCK) return [];
     return (
       initialTrackSessionsCatalog[conference] || [
         {
@@ -225,6 +305,32 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
       ]
     );
   });
+
+  useEffect(() => {
+    if (USE_MOCK) return;
+    let cancelled = false;
+    Promise.all([
+      chairApi.listVenues(),
+      chairApi.listSessions(conference),
+      setPapers ? chairApi.listConferencePapers(conference) : Promise.resolve(null),
+    ])
+      .then(([venueRows, sessionRows, paperRows]) => {
+        if (cancelled) return;
+        setVenues(venueRows);
+        setTrackSessions(sessionRows.map(mapSessionDtoToTrackSession));
+        if (paperRows && setPapers) {
+          setPapers(paperRows);
+        }
+      })
+      .catch((err: Error) => {
+        if (!cancelled) {
+          setToastMsg(`✕ Failed to load schedule from backend: ${err.message}`);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [conference, setPapers]);
 
   // Navigation state: null = sessions overview (only sessions displayed); string = active session ID (viewing details)
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
@@ -263,8 +369,9 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     trackName: string;
     sessionTitle: string;
     sessionChair?: string;
-    day?: string;
-    timeRange?: string;
+    date: string;
+    startTime: string;
+    endTime: string;
     room: string;
   } | null>(null);
 
@@ -383,10 +490,32 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     setSlotModalOpen(true);
   };
 
-  const handleSaveSlot = () => {
+  const handleSaveSlot = async () => {
     if (!editingSlotInfo || !editingSlotInfo.sessionId) return;
 
     const { sessionId, slotId, day, startTime, endTime, room, paperId, notes } = editingSlotInfo;
+    const targetSession = trackSessions.find((s) => s.id === sessionId);
+
+    if (!USE_MOCK && targetSession?.backendSessionId != null && paperId !== null) {
+      try {
+        const res = await chairApi.assignPaperToSession(paperId, targetSession.backendSessionId);
+        const refreshed = await chairApi.listSessions(conference);
+        setTrackSessions(refreshed.map(mapSessionDtoToTrackSession));
+        setSlotModalOpen(false);
+        setEditingSlotInfo(null);
+        if (res.warnings.length > 0) {
+          const warnText = res.warnings
+            .map((w) => `${w.authorName} also presents in "${w.conflictingSessionTitle}"`)
+            .join("; ");
+          showToast(`⚠️ Paper #${paperId} assigned, parallel author conflict: ${warnText}`);
+        } else {
+          showToast(`✓ Paper #${paperId} assigned to session in database.`);
+        }
+      } catch (err) {
+        showToast(`❌ Failed to save slot assignment: ${(err as Error).message}`);
+      }
+      return;
+    }
 
     setTrackSessions((prev) =>
       prev.map((ses) => {
@@ -432,7 +561,21 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     showToast(`Time slot successfully saved.`);
   };
 
-  const handleDeleteSlot = (sessionId: string, slotId: string) => {
+  const handleDeleteSlot = async (sessionId: string, slotId: string) => {
+    const targetSession = trackSessions.find((s) => s.id === sessionId);
+    const targetSlot = targetSession?.slots.find((sl) => sl.id === slotId);
+    if (!USE_MOCK && targetSlot?.paperId != null) {
+      try {
+        await chairApi.assignPaperToSession(targetSlot.paperId, null);
+        const refreshed = await chairApi.listSessions(conference);
+        setTrackSessions(refreshed.map(mapSessionDtoToTrackSession));
+        showToast(`✓ Paper #${targetSlot.paperId} removed from session.`);
+      } catch (err) {
+        showToast(`✕ Failed to remove paper from session: ${(err as Error).message}`);
+      }
+      return;
+    }
+
     setTrackSessions((prev) =>
       prev.map((ses) =>
         ses.id === sessionId ? { ...ses, slots: ses.slots.filter((sl) => sl.id !== slotId) } : ses
@@ -441,18 +584,108 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     showToast(`Time slot deleted.`);
   };
 
-  const handleSaveSession = (sessionData: {
+  const handleSaveSession = async (sessionData: {
     id?: string;
     trackName: string;
     sessionTitle: string;
     sessionChair?: string;
-    day?: string;
-    timeRange?: string;
+    date: string;
+    startTime: string;
+    endTime: string;
     room: string;
   }) => {
+    const dayLabel = sessionData.date || "2027-06-21";
+    const timeRangeLabel = `${sessionData.startTime || "09:30"} – ${sessionData.endTime || "12:00"}`;
+
+    if (!USE_MOCK) {
+      try {
+        if (!sessionData.date || !sessionData.startTime || !sessionData.endTime) {
+          showToast("✕ Please choose a valid date, start time, and end time.");
+          return;
+        }
+        if (sessionData.endTime <= sessionData.startTime) {
+          showToast("✕ End time must be after start time.");
+          return;
+        }
+
+        let matchedVenue = venues.find(
+          (v) => v.roomName.trim().toLowerCase() === sessionData.room.trim().toLowerCase(),
+        );
+        if (!matchedVenue) {
+          const createdVenue = await chairApi.createVenue({
+            roomName: sessionData.room.trim(),
+            capacity: 150,
+            building: "Main Convention Center",
+          });
+          if (createdVenue) {
+            matchedVenue = createdVenue;
+            setVenues((prev) => [...prev, createdVenue]);
+          }
+        }
+        if (!matchedVenue) {
+          showToast("✕ Could not resolve venue for session.");
+          return;
+        }
+
+        const startTime = `${sessionData.date}T${sessionData.startTime}:00`;
+        const endTime = `${sessionData.date}T${sessionData.endTime}:00`;
+        const existing = sessionData.id
+          ? trackSessions.find((s) => s.id === sessionData.id)
+          : undefined;
+
+        const savedDto =
+          existing?.backendSessionId != null
+            ? await chairApi.updateSession(existing.backendSessionId, {
+                title: sessionData.sessionTitle,
+                sessionChair: sessionData.sessionChair,
+                startTime,
+                endTime,
+                venueId: matchedVenue.venueId,
+              })
+            : await chairApi.createSession(conference, {
+                title: sessionData.sessionTitle,
+                sessionChair: sessionData.sessionChair,
+                startTime,
+                endTime,
+                venueId: matchedVenue.venueId,
+              });
+
+        if (savedDto) {
+          const mapped = {
+            ...mapSessionDtoToTrackSession(savedDto),
+            trackName: sessionData.trackName || mapSessionDtoToTrackSession(savedDto).trackName,
+          };
+          if (existing) {
+            setTrackSessions((prev) => prev.map((s) => (s.id === existing.id ? mapped : s)));
+            showToast("✓ Session updated in database.");
+          } else {
+            setTrackSessions((prev) => [...prev, mapped]);
+            setSelectedSessionId(mapped.id);
+            showToast("✓ New session saved to database.");
+          }
+        }
+        setSessionEditModal(null);
+      } catch (err) {
+        showToast(`❌ Session rejected: ${(err as Error).message}`);
+      }
+      return;
+    }
+
     if (sessionData.id) {
       setTrackSessions((prev) =>
-        prev.map((s) => (s.id === sessionData.id ? { ...s, ...sessionData } : s))
+        prev.map((s) =>
+          s.id === sessionData.id
+            ? {
+                ...s,
+                trackName: sessionData.trackName,
+                sessionTitle: sessionData.sessionTitle,
+                sessionChair: sessionData.sessionChair,
+                day: dayLabel,
+                timeRange: timeRangeLabel,
+                room: sessionData.room,
+              }
+            : s,
+        )
       );
       showToast("Session updated successfully.");
     } else {
@@ -461,8 +694,8 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
         trackName: sessionData.trackName,
         sessionTitle: sessionData.sessionTitle,
         sessionChair: sessionData.sessionChair || "Prof. Jennifer Widom",
-        day: sessionData.day || "Day 1 (June 21)",
-        timeRange: sessionData.timeRange || "09:30 – 12:00",
+        day: dayLabel,
+        timeRange: timeRangeLabel,
         room: sessionData.room,
         slots: [],
       };
@@ -473,7 +706,28 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     setSessionEditModal(null);
   };
 
-  const handleAssignPaperToSlot = (sessionId: string, slotId: string, paperId: number) => {
+  const handleAssignPaperToSlot = async (sessionId: string, slotId: string, paperId: number) => {
+    const targetSession = trackSessions.find((s) => s.id === sessionId);
+    if (!USE_MOCK && targetSession?.backendSessionId != null) {
+      try {
+        const res = await chairApi.assignPaperToSession(paperId, targetSession.backendSessionId);
+        const refreshed = await chairApi.listSessions(conference);
+        setTrackSessions(refreshed.map(mapSessionDtoToTrackSession));
+        setAssignPaperModal(null);
+        if (res.warnings.length > 0) {
+          const warnText = res.warnings
+            .map((w) => `${w.authorName} also presents in "${w.conflictingSessionTitle}"`)
+            .join("; ");
+          showToast(`⚠️ Paper #${paperId} assigned, but parallel author conflict detected: ${warnText}`);
+        } else {
+          showToast(`✓ Paper #${paperId} assigned to session in database.`);
+        }
+      } catch (err) {
+        showToast(`❌ Failed to assign paper: ${(err as Error).message}`);
+      }
+      return;
+    }
+
     setTrackSessions((prev) =>
       prev.map((ses) => ({
         ...ses,
@@ -492,7 +746,21 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     showToast(`Paper #${paperId} assigned to time slot.`);
   };
 
-  const handleUnassignPaper = (sessionId: string, slotId: string) => {
+  const handleUnassignPaper = async (sessionId: string, slotId: string) => {
+    const targetSession = trackSessions.find((s) => s.id === sessionId);
+    const targetSlot = targetSession?.slots.find((sl) => sl.id === slotId);
+    if (!USE_MOCK && targetSlot?.paperId != null) {
+      try {
+        await chairApi.assignPaperToSession(targetSlot.paperId, null);
+        const refreshed = await chairApi.listSessions(conference);
+        setTrackSessions(refreshed.map(mapSessionDtoToTrackSession));
+        showToast(`✓ Paper #${targetSlot.paperId} unassigned from session.`);
+      } catch (err) {
+        showToast(`✕ Failed to unassign paper: ${(err as Error).message}`);
+      }
+      return;
+    }
+
     setTrackSessions((prev) =>
       prev.map((ses) =>
         ses.id === sessionId
@@ -506,10 +774,43 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     showToast(`Paper unassigned from time slot.`);
   };
 
-  const handleAutoAllocate = () => {
+  const handleAutoAllocate = async () => {
     const unscheduled = acceptedPapers.filter((p) => getPaperScheduleInfo(p.id) === null);
     if (unscheduled.length === 0) {
       showToast(`All accepted papers are already scheduled!`);
+      return;
+    }
+
+    if (!USE_MOCK) {
+      let allocatedCount = 0;
+      const warnings: string[] = [];
+      for (const paper of unscheduled) {
+        const targetSession =
+          trackSessions.find((s) => s.trackName === paper.track && s.backendSessionId != null) ||
+          trackSessions.find((s) => s.backendSessionId != null);
+        if (targetSession?.backendSessionId != null) {
+          try {
+            const res = await chairApi.assignPaperToSession(paper.id, targetSession.backendSessionId);
+            allocatedCount++;
+            for (const w of res.warnings) {
+              warnings.push(`${w.authorName} (${w.conflictingSessionTitle})`);
+            }
+          } catch {
+            // Skip any paper that fails allocation
+          }
+        }
+      }
+      if (allocatedCount > 0) {
+        const refreshed = await chairApi.listSessions(conference);
+        setTrackSessions(refreshed.map(mapSessionDtoToTrackSession));
+        showToast(
+          warnings.length > 0
+            ? `⚠️ Auto-allocated ${allocatedCount} papers with parallel author warnings: ${warnings.join("; ")}`
+            : `✓ Auto-allocated ${allocatedCount} accepted papers into sessions in database.`,
+        );
+      } else {
+        showToast(`No conference sessions available. Create a session first.`);
+      }
       return;
     }
 
@@ -671,18 +972,20 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
+                    const parsedRange = parseTimeRangeToIso(activeSession.day, activeSession.timeRange);
                     setSessionEditModal({
                       isNew: false,
                       id: activeSession.id,
                       trackName: activeSession.trackName,
                       sessionTitle: activeSession.sessionTitle,
                       sessionChair: activeSession.sessionChair,
-                      day: activeSession.day,
-                      timeRange: activeSession.timeRange,
+                      date: dayToIsoDate(activeSession.day),
+                      startTime: parsedRange.startTime.slice(11, 16),
+                      endTime: parsedRange.endTime.slice(11, 16),
                       room: activeSession.room,
-                    })
-                  }
+                    });
+                  }}
                   className="px-3 py-1.5 rounded-lg border border-white/10 text-xs text-[#86868b] hover:text-[#f2e7d5] hover:bg-white/5 transition cursor-pointer"
                 >
                   ✎ Edit Session Info
@@ -1047,16 +1350,20 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  const defaultDate = trackSessions[0]?.day
+                    ? dayToIsoDate(trackSessions[0].day)
+                    : "2027-06-21";
                   setSessionEditModal({
                     isNew: true,
-                    trackName: "Databases",
+                    trackName: "Storage Systems",
                     sessionTitle: "New Conference Session",
-                    day: "Day 1 (June 21)",
-                    timeRange: "09:30 – 12:00",
-                    room: "Hall A (Grand Ballroom)",
-                  })
-                }
+                    date: defaultDate,
+                    startTime: "09:30",
+                    endTime: "12:00",
+                    room: venues[0]?.roomName || "Hall A (Grand Ballroom)",
+                  });
+                }}
                 className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] text-xs font-semibold hover:opacity-90 transition cursor-pointer shadow-sm flex items-center gap-1.5"
               >
                 <span className="text-sm font-bold leading-none">+</span>
@@ -1509,38 +1816,58 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                 <label className="text-[#f2e7d5] font-medium block mb-1">Room / Hall Location:</label>
                 <input
                   type="text"
+                  list="session-venue-options"
                   value={sessionEditModal.room}
                   onChange={(e) =>
                     setSessionEditModal({ ...sessionEditModal, room: e.target.value })
                   }
                   className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
-                  placeholder="e.g. Hall A (Grand Ballroom)"
+                  placeholder="Select or type a room/hall..."
                 />
+                <datalist id="session-venue-options">
+                  {Array.from(
+                    new Set([
+                      ...venues.map((v) => v.roomName),
+                      ...trackSessions.map((s) => s.room),
+                    ]),
+                  ).map((roomName) => (
+                    <option key={roomName} value={roomName} />
+                  ))}
+                </datalist>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="text-[#f2e7d5] font-medium block mb-1">Session Date / Day:</label>
+                  <label className="text-[#f2e7d5] font-medium block mb-1">Session Date:</label>
                   <input
-                    type="text"
-                    value={sessionEditModal.day || ""}
+                    type="date"
+                    value={sessionEditModal.date}
                     onChange={(e) =>
-                      setSessionEditModal({ ...sessionEditModal, day: e.target.value })
+                      setSessionEditModal({ ...sessionEditModal, date: e.target.value })
                     }
-                    className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
-                    placeholder="e.g. Day 1 (June 21)"
+                    className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386] [color-scheme:dark]"
                   />
                 </div>
                 <div>
-                  <label className="text-[#f2e7d5] font-medium block mb-1">Scheduled Time Window:</label>
+                  <label className="text-[#f2e7d5] font-medium block mb-1">Start Time:</label>
                   <input
-                    type="text"
-                    value={sessionEditModal.timeRange || ""}
+                    type="time"
+                    value={sessionEditModal.startTime}
                     onChange={(e) =>
-                      setSessionEditModal({ ...sessionEditModal, timeRange: e.target.value })
+                      setSessionEditModal({ ...sessionEditModal, startTime: e.target.value })
                     }
-                    className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386]"
-                    placeholder="e.g. 09:30 – 12:00"
+                    className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386] [color-scheme:dark]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[#f2e7d5] font-medium block mb-1">End Time:</label>
+                  <input
+                    type="time"
+                    value={sessionEditModal.endTime}
+                    onChange={(e) =>
+                      setSessionEditModal({ ...sessionEditModal, endTime: e.target.value })
+                    }
+                    className="w-full bg-[#18181a] border border-white/15 rounded-xl px-3 py-2 text-xs text-[#f2e7d5] focus:outline-none focus:border-[#fcd386] [color-scheme:dark]"
                   />
                 </div>
               </div>
