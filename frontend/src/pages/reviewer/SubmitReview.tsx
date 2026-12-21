@@ -10,10 +10,10 @@ import type {
 } from "@/types/models";
 
 const DEFAULT_MOCK_CRITERIA: ConferenceCriterionDTO[] = [
-  { criterionId: -1, name: "Originality & Novelty", minScore: 1, maxScore: 5 },
-  { criterionId: -2, name: "Technical Quality & Rigor", minScore: 1, maxScore: 5 },
-  { criterionId: -3, name: "Empirical Evaluation", minScore: 1, maxScore: 5 },
-  { criterionId: -4, name: "Clarity & Style", minScore: 1, maxScore: 5 },
+  { criterionId: -1, name: "Originality & Novelty", minScore: 1, maxScore: 10 },
+  { criterionId: -2, name: "Technical Quality & Rigor", minScore: 1, maxScore: 10 },
+  { criterionId: -3, name: "Empirical Evaluation", minScore: 1, maxScore: 10 },
+  { criterionId: -4, name: "Clarity & Style", minScore: 1, maxScore: 10 },
 ];
 
 function defaultScoreForCriterion(c: ConferenceCriterionDTO): number {
@@ -696,9 +696,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                                         p.criteria.length
                                       ).toFixed(2),
                                     )
-                                  : p.score > 5
-                                    ? 10
-                                    : 5
+                                  : 10
                               }`
                             : "Not scored"}
                         </strong>

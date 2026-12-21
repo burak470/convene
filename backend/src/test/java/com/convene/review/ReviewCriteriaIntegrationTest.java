@@ -90,13 +90,13 @@ class ReviewCriteriaIntegrationTest {
     }
 
     @Test
-    void rejectsInvalidConferenceCriterionRange() throws Exception {
+    void automaticallyAssignsOneToTenRangeForAllCriteria() throws Exception {
         var chairSession = login(chairEmail);
         var today = LocalDate.now(ZoneOffset.UTC);
 
-        String invalidPayload = """
+        String payload = """
                 {
-                  "name": "Bad Range Conf",
+                  "name": "Auto Range Conf",
                   "startDate": "%s",
                   "endDate": "%s",
                   "submissionDeadline": "%sT12:00:00",
@@ -105,7 +105,9 @@ class ReviewCriteriaIntegrationTest {
                   "maxSubmissionsPerAuthor": 3,
                   "maxPapersPerReviewer": 4,
                   "reviewCriteria": [
-                    {"name": "Invalid Equal", "minScore": 5, "maxScore": 5}
+                    "Originality",
+                    {"name": "Clarity"},
+                    {"name": "Reproducibility", "minScore": 0, "maxScore": 5}
                   ],
                   "tracks": [{"name": "Systems"}],
                   "reviewerIds": [%d]
@@ -120,12 +122,19 @@ class ReviewCriteriaIntegrationTest {
                         .session(chairSession)
                         .header(HEADER, AJAX)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(invalidPayload))
-                .andExpect(status().isBadRequest());
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reviewCriteria.length()").value(3))
+                .andExpect(jsonPath("$.reviewCriteria[0].minScore").value(1))
+                .andExpect(jsonPath("$.reviewCriteria[0].maxScore").value(10))
+                .andExpect(jsonPath("$.reviewCriteria[1].minScore").value(1))
+                .andExpect(jsonPath("$.reviewCriteria[1].maxScore").value(10))
+                .andExpect(jsonPath("$.reviewCriteria[2].minScore").value(1))
+                .andExpect(jsonPath("$.reviewCriteria[2].maxScore").value(10));
     }
 
     @Test
-    void endToEndCustomCriteriaFromChairCreationToReviewerAndChairDecisions() throws Exception {
+    void endToEndCriteriaFromChairCreationToReviewerAndChairDecisions() throws Exception {
         var chairSession = login(chairEmail);
         var reviewerSession = login(reviewerEmail);
         var today = LocalDate.now(ZoneOffset.UTC);
@@ -141,9 +150,9 @@ class ReviewCriteriaIntegrationTest {
                   "maxSubmissionsPerAuthor": 3,
                   "maxPapersPerReviewer": 4,
                   "reviewCriteria": [
-                    {"name": "Originality", "minScore": 1, "maxScore": 10},
-                    {"name": "Reproducibility", "minScore": 0, "maxScore": 3},
-                    {"name": "Methodology", "minScore": 1, "maxScore": 10}
+                    {"name": "Originality"},
+                    {"name": "Reproducibility"},
+                    {"name": "Methodology"}
                   ],
                   "tracks": [{"name": "Databases"}],
                   "reviewerIds": [%d]
@@ -165,8 +174,8 @@ class ReviewCriteriaIntegrationTest {
                 .andExpect(jsonPath("$.reviewCriteria[0].minScore").value(1))
                 .andExpect(jsonPath("$.reviewCriteria[0].maxScore").value(10))
                 .andExpect(jsonPath("$.reviewCriteria[1].name").value("Reproducibility"))
-                .andExpect(jsonPath("$.reviewCriteria[1].minScore").value(0))
-                .andExpect(jsonPath("$.reviewCriteria[1].maxScore").value(3));
+                .andExpect(jsonPath("$.reviewCriteria[1].minScore").value(1))
+                .andExpect(jsonPath("$.reviewCriteria[1].maxScore").value(10));
 
         int conferenceId = db.queryForObject(
                 "SELECT conference_id FROM Conference WHERE chair_id = ? AND name = 'Dynamic Criteria Conf'",
@@ -204,7 +213,7 @@ class ReviewCriteriaIntegrationTest {
         db.update("INSERT INTO Writes (author_id, paper_id) VALUES (?, ?)", authorId, paperId);
         db.update("INSERT INTO Assigned (paper_id, reviewer_id, chair_id) VALUES (?, ?, ?)", paperId, reviewerId, chairId);
 
-        // 1. Reviewer sees conference-specific criteria and ranges on assignment endpoint
+        // 1. Reviewer sees conference-specific criteria automatically bounded to 1..10
         mvc.perform(get("/api/conferences/" + conferenceId + "/reviewer/assignments")
                         .param("reviewerId", String.valueOf(reviewerId))
                         .session(reviewerSession))
@@ -214,16 +223,16 @@ class ReviewCriteriaIntegrationTest {
                 .andExpect(jsonPath("$[0].criteria[0].criterionId").value(origId))
                 .andExpect(jsonPath("$[0].criteria[0].minScore").value(1))
                 .andExpect(jsonPath("$[0].criteria[0].maxScore").value(10))
-                .andExpect(jsonPath("$[0].criteria[1].minScore").value(0))
-                .andExpect(jsonPath("$[0].criteria[1].maxScore").value(3));
+                .andExpect(jsonPath("$[0].criteria[1].minScore").value(1))
+                .andExpect(jsonPath("$[0].criteria[1].maxScore").value(10));
 
-        // 2. Out-of-range score rejected (Reproducibility max is 3, sending 4)
+        // 2. Out-of-range score rejected (sending 11 > 10)
         String outOfRangePayload = """
                 {
                   "reviewerId": %d,
                   "criterionScores": [
                     {"criterionId": %d, "score": 9},
-                    {"criterionId": %d, "score": 4},
+                    {"criterionId": %d, "score": 11},
                     {"criterionId": %d, "score": 8}
                   ],
                   "confidence": "High",
@@ -239,13 +248,13 @@ class ReviewCriteriaIntegrationTest {
                         .content(outOfRangePayload))
                 .andExpect(status().isBadRequest());
 
-        // 3. Save draft with custom scores (9, 2, 7 -> composite 6.00)
+        // 3. Save draft with 1..10 scores (9, 6, 7)
         String draftPayload = """
                 {
                   "reviewerId": %d,
                   "criterionScores": [
                     {"criterionId": %d, "score": 9},
-                    {"criterionId": %d, "score": 2},
+                    {"criterionId": %d, "score": 6},
                     {"criterionId": %d, "score": 7}
                   ],
                   "confidence": "High",
@@ -269,21 +278,21 @@ class ReviewCriteriaIntegrationTest {
                 .andExpect(jsonPath("$[0].reviewStatus").value("Draft Saved"))
                 .andExpect(jsonPath("$[0].criterionScores.length()").value(3))
                 .andExpect(jsonPath("$[0].criterionScores[0].score").value(9))
-                .andExpect(jsonPath("$[0].criterionScores[1].score").value(2))
+                .andExpect(jsonPath("$[0].criterionScores[1].score").value(6))
                 .andExpect(jsonPath("$[0].criterionScores[2].score").value(7));
 
-        // 4. Submit final review with scores > 5 (10, 3, 8 -> composite 7.00, must not trip legacy 1..5 CHECK)
+        // 4. Submit final review with 1..10 scores (10, 8, 9 -> composite 9.00)
         String finalPayload = """
                 {
                   "reviewerId": %d,
                   "criterionScores": [
                     {"criterionId": %d, "score": 10},
-                    {"criterionId": %d, "score": 3},
-                    {"criterionId": %d, "score": 8}
+                    {"criterionId": %d, "score": 8},
+                    {"criterionId": %d, "score": 9}
                   ],
                   "confidence": "Expert",
                   "recommendation": "Strong Accept",
-                  "comments": "Strong custom rubric review",
+                  "comments": "Strong rubric review",
                   "confidentialComments": "Recommend for best paper"
                 }
                 """.formatted(reviewerId, origId, reproId, methId);
@@ -294,16 +303,16 @@ class ReviewCriteriaIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(finalPayload))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.score").value(7.0))
+                .andExpect(jsonPath("$.score").value(9.0))
                 .andExpect(jsonPath("$.criterionScores.length()").value(3))
                 .andExpect(jsonPath("$.criterionScores[0].name").value("Originality"))
                 .andExpect(jsonPath("$.criterionScores[0].score").value(10))
                 .andExpect(jsonPath("$.criterionScores[0].maxScore").value(10))
                 .andExpect(jsonPath("$.criterionScores[1].name").value("Reproducibility"))
-                .andExpect(jsonPath("$.criterionScores[1].score").value(3))
-                .andExpect(jsonPath("$.criterionScores[1].maxScore").value(3))
+                .andExpect(jsonPath("$.criterionScores[1].score").value(8))
+                .andExpect(jsonPath("$.criterionScores[1].maxScore").value(10))
                 .andExpect(jsonPath("$.criterionScores[2].name").value("Methodology"))
-                .andExpect(jsonPath("$.criterionScores[2].score").value(8))
+                .andExpect(jsonPath("$.criterionScores[2].score").value(9))
                 .andExpect(jsonPath("$.criterionScores[2].maxScore").value(10));
 
         assertEquals(0, db.queryForObject(
@@ -323,16 +332,16 @@ class ReviewCriteriaIntegrationTest {
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].criteria.length()").value(3))
                 .andExpect(jsonPath("$[0].reviews.length()").value(1))
-                .andExpect(jsonPath("$[0].reviews[0].score").value(7.0))
+                .andExpect(jsonPath("$[0].reviews[0].score").value(9.0))
                 .andExpect(jsonPath("$[0].reviews[0].criterionScores.length()").value(3))
                 .andExpect(jsonPath("$[0].reviews[0].criterionScores[0].name").value("Originality"))
                 .andExpect(jsonPath("$[0].reviews[0].criterionScores[0].score").value(10))
                 .andExpect(jsonPath("$[0].reviews[0].criterionScores[0].maxScore").value(10))
                 .andExpect(jsonPath("$[0].reviews[0].criterionScores[1].name").value("Reproducibility"))
-                .andExpect(jsonPath("$[0].reviews[0].criterionScores[1].score").value(3))
-                .andExpect(jsonPath("$[0].reviews[0].criterionScores[1].maxScore").value(3))
+                .andExpect(jsonPath("$[0].reviews[0].criterionScores[1].score").value(8))
+                .andExpect(jsonPath("$[0].reviews[0].criterionScores[1].maxScore").value(10))
                 .andExpect(jsonPath("$[0].reviews[0].criterionScores[2].name").value("Methodology"))
-                .andExpect(jsonPath("$[0].reviews[0].criterionScores[2].score").value(8))
+                .andExpect(jsonPath("$[0].reviews[0].criterionScores[2].score").value(9))
                 .andExpect(jsonPath("$[0].reviews[0].criterionScores[2].maxScore").value(10));
     }
 }

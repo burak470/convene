@@ -78,6 +78,26 @@ class ConferenceWorkflowTests {
     }
 
     @Test
+    void conferenceDateErrorsNameTheBrokenRule() throws Exception {
+        db.update("INSERT INTO Reviewer VALUES (?)", id);
+        var academic = login("academic");
+        var today = LocalDate.now(ZoneOffset.UTC);
+        String lateCameraReady = payload(id).replace(today.plusDays(21) + "T12:00:00", today.plusDays(35) + "T12:00:00");
+        mvc.perform(post("/api/conferences").session(academic).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content(lateCameraReady))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("The camera-ready deadline must be before the start date."));
+        String earlyReview = payload(id).replace(today.plusDays(14) + "T12:00:00", today.plusDays(5) + "T12:00:00");
+        mvc.perform(post("/api/conferences").session(academic).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content(earlyReview))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.message").value("The review deadline must be after the submission deadline."));
+        mvc.perform(post("/api/conferences").session(academic).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content(payload(id)))
+            .andExpect(status().isCreated());
+    }
+
+    @Test
     void adminGetsReadableReasonWhenDeletingLinkedAccount() throws Exception {
         db.update("INSERT INTO Reviewer VALUES (?)", id);
         mvc.perform(post("/api/conferences").session(login("academic")).header(HEADER, AJAX)

@@ -451,7 +451,7 @@ export const Decide = ({
         minScore: 0,
         maxScore: 0,
         disagreement: 0,
-        scaleMax: 5,
+        scaleMax: 10,
         isHighDisagreement: false,
         isCompleted: false,
         required: 0,
@@ -468,9 +468,7 @@ export const Decide = ({
       : 1;
     const scaleMax = criteriaList.length > 0
       ? Number((criteriaList.reduce((acc, c) => acc + c.maxScore, 0) / criteriaList.length).toFixed(2))
-      : maxScore > 5
-        ? 10
-        : 5;
+      : 10;
     const rangeSpan = Math.max(1, scaleMax - scaleMin);
     const isHighDisagreement = disagreement >= Math.max(1.5, rangeSpan * 0.35);
     const required = p.requiredReviews ?? 3;

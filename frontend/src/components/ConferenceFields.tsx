@@ -14,6 +14,30 @@ const dateFields = [
   ["registrationDeadline", "Registration deadline (optional, UTC)", "datetime-local", false],
 ] as const;
 
+// Without a max, browsers let the year segment take 5-6 digits when a date is typed,
+// which made every date comparison fail. Capping the year keeps values in YYYY-MM-DD form.
+const maxValue = { date: "9999-12-31", "datetime-local": "9999-12-31T23:59" } as const;
+
+// Same rules as ConferenceModels.Create.validateSchedule, one message per rule.
+// Values are ISO strings with a 4-digit year, so string order is date order.
+function checkSchedule(read: (key: string) => string) {
+  const values = dateFields.map(([name]) => read(name)).filter(Boolean);
+  if (values.some(value => !/^\d{4}-\d{2}-\d{2}/.test(value))) throw new Error("Enter every date with a 4-digit year.");
+  const startsAt = read("startDate") + "T00:00";
+  const submission = read("submissionDeadline");
+  const review = read("reviewDeadline");
+  const cameraReady = read("cameraReadyDeadline");
+  const registration = read("registrationDeadline");
+  if (read("endDate") < read("startDate")) throw new Error("The end date cannot be before the start date.");
+  if (submission <= new Date().toISOString().slice(0, 16)) throw new Error("The submission deadline must be in the future (UTC).");
+  if (review <= submission) throw new Error("The review deadline must be after the submission deadline.");
+  if (cameraReady <= review) throw new Error("The camera-ready deadline must be after the review deadline.");
+  if (cameraReady >= startsAt) throw new Error("The camera-ready deadline must be before the start date.");
+  if (registration && (registration < submission || registration > startsAt)) {
+    throw new Error("The registration deadline must be between the submission deadline and the start date.");
+  }
+}
+
 export function conferencePayload(data: FormData): CreateConferenceRequest {
   const read = (key: string) => String(data.get(key) ?? "").trim();
   const names = data.getAll("track").map(value => String(value).trim());
@@ -23,26 +47,14 @@ export function conferencePayload(data: FormData): CreateConferenceRequest {
     throw new Error("Track names must be unique.");
   }
   const criterionNames = data.getAll("criterion").map(value => String(value).trim());
-  const criterionMins = data.getAll("criterionMin").map(value => Number(value));
-  const criterionMaxs = data.getAll("criterionMax").map(value => Number(value));
   if (!criterionNames.length || criterionNames.some(name => !name)) {
     throw new Error("Enter a name for each criterion.");
   }
   if (new Set(criterionNames.map(name => name.toLowerCase())).size !== criterionNames.length) {
     throw new Error("Review criteria must be unique.");
   }
-  const reviewCriteria = criterionNames.map((name, index) => {
-    const minScore = criterionMins[index];
-    const maxScore = criterionMaxs[index];
-    if (!Number.isInteger(minScore) || !Number.isInteger(maxScore) || minScore < 0 || maxScore > 100 || maxScore <= minScore) {
-      throw new Error(`Criterion "${name}" must have an integer score range with min >= 0 and min < max <= 100.`);
-    }
-    return { name, minScore, maxScore };
-  });
-  if (read("submissionDeadline") >= read("reviewDeadline") || read("reviewDeadline") >= read("cameraReadyDeadline")
-      || read("cameraReadyDeadline") >= read("startDate") + "T00:00") {
-    throw new Error("Set deadlines in order before the start date: submission, review, then camera-ready.");
-  }
+  const reviewCriteria = criterionNames.map(name => ({ name, minScore: 1, maxScore: 10 }));
+  checkSchedule(read);
   return {
     reviewCriteria, cameraReadyDeadline: read("cameraReadyDeadline"),
     maxSubmissionsPerAuthor: Number(read("maxSubmissionsPerAuthor")),
@@ -101,7 +113,7 @@ export function ConferenceFields({ busy, chairs, areas, reviewers }: {
     <label className="admin-field">City<input name="city" required maxLength={100} /></label>
     <label className="admin-field">Country<input name="country" required maxLength={100} /></label>
     {dateFields.map(([name, label, type, required]) => <label className="admin-field" key={name}>
-      {label}<input name={name} type={type} required={required} />
+      {label}<input name={name} type={type} required={required} max={maxValue[type]} />
     </label>)}
     <label className="admin-field">Submissions per author
       <input name="maxSubmissionsPerAuthor" type="number" min={1} max={2147483647} required defaultValue={5} />

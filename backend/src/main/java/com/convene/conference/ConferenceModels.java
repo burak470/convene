@@ -23,14 +23,12 @@ public final class ConferenceModels {
                 @JsonProperty("minScore") Integer minScore,
                 @JsonProperty("maxScore") Integer maxScore
         ) {
-            int min = minScore != null ? minScore : 1;
-            int max = maxScore != null ? maxScore : 5;
-            return new NewCriterion(name, min, max);
+            return new NewCriterion(name, 1, 10);
         }
 
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
         public static NewCriterion fromName(String name) {
-            return new NewCriterion(name, 1, 5);
+            return new NewCriterion(name, 1, 10);
         }
 
         public void validateRange() {
@@ -54,11 +52,24 @@ public final class ConferenceModels {
                          List<@NotNull @Positive Integer> reviewerIds) {
         void validateSchedule() {
             var start = startDate.atStartOfDay();
-            if (!submissionDeadline.isAfter(LocalDateTime.now(ZoneOffset.UTC)) || endDate.isBefore(startDate) || !submissionDeadline.isBefore(start)
-                    || !reviewDeadline.isAfter(submissionDeadline) || !cameraReadyDeadline.isAfter(reviewDeadline)
-                    || !cameraReadyDeadline.isBefore(start)
-                    || registrationDeadline != null && (registrationDeadline.isBefore(submissionDeadline) || registrationDeadline.isAfter(start))) {
-                throw new IllegalArgumentException("Check conference dates and deadline order.");
+            if (endDate.isBefore(startDate)) {
+                throw new IllegalArgumentException("The end date cannot be before the start date.");
+            }
+            if (!submissionDeadline.isAfter(LocalDateTime.now(ZoneOffset.UTC))) {
+                throw new IllegalArgumentException("The submission deadline must be in the future (UTC).");
+            }
+            if (!reviewDeadline.isAfter(submissionDeadline)) {
+                throw new IllegalArgumentException("The review deadline must be after the submission deadline.");
+            }
+            if (!cameraReadyDeadline.isAfter(reviewDeadline)) {
+                throw new IllegalArgumentException("The camera-ready deadline must be after the review deadline.");
+            }
+            if (!cameraReadyDeadline.isBefore(start)) {
+                throw new IllegalArgumentException("The camera-ready deadline must be before the start date.");
+            }
+            if (registrationDeadline != null && (registrationDeadline.isBefore(submissionDeadline) || registrationDeadline.isAfter(start))) {
+                throw new IllegalArgumentException(
+                        "The registration deadline must be between the submission deadline and the start date.");
             }
             if (reviewerIds != null && new HashSet<>(reviewerIds).size() != reviewerIds.size()) {
                 throw new IllegalArgumentException("Invite each reviewer only once.");
