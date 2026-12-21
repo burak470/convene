@@ -2,6 +2,7 @@ package com.convene.session;
 
 import com.convene.core.ResourceNotFoundException;
 import com.convene.session.SessionDtos.*;
+import com.convene.session.SessionRepository.ConferenceDates;
 import com.convene.session.SessionRepository.PaperConferenceInfo;
 import com.convene.session.SessionRepository.SessionRow;
 import org.springframework.stereotype.Service;
@@ -42,6 +43,7 @@ public class SessionService {
     @Transactional
     public SessionResponse createSession(int conferenceId, SessionUpsertRequest req) {
         validateTimeRange(req);
+        requireWithinConference(conferenceId, req);
         sessionRepository.findVenueById(req.venueId())
                 .orElseThrow(() -> new ResourceNotFoundException("Venue #" + req.venueId() + " not found."));
 
@@ -60,8 +62,9 @@ public class SessionService {
     @Transactional
     public SessionResponse updateSession(int sessionId, SessionUpsertRequest req) {
         validateTimeRange(req);
-        sessionRepository.findSessionById(sessionId)
+        SessionRow current = sessionRepository.findSessionById(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Session #" + sessionId + " not found."));
+        requireWithinConference(current.conferenceId(), req);
         sessionRepository.findVenueById(req.venueId())
                 .orElseThrow(() -> new ResourceNotFoundException("Venue #" + req.venueId() + " not found."));
 
@@ -120,6 +123,17 @@ public class SessionService {
     private void validateTimeRange(SessionUpsertRequest req) {
         if (!req.endTime().isAfter(req.startTime())) {
             throw new IllegalArgumentException("Session endTime must be strictly after startTime.");
+        }
+    }
+
+    /** A session must take place on the conference's own days (the session triggers enforce this too). */
+    private void requireWithinConference(int conferenceId, SessionUpsertRequest req) {
+        ConferenceDates dates = sessionRepository.findConferenceDates(conferenceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Conference #" + conferenceId + " not found."));
+        if (req.startTime().toLocalDate().isBefore(dates.startDate())
+                || req.endTime().toLocalDate().isAfter(dates.endDate())) {
+            throw new IllegalArgumentException("Session must take place within the conference dates ("
+                    + dates.startDate() + " – " + dates.endDate() + ").");
         }
     }
 

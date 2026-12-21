@@ -16,6 +16,8 @@ import {
   X,
 } from "lucide-react";
 import { chairApi, USE_MOCK } from "@/api";
+import { resolveConferenceId } from "@/api/client";
+import { conferenceApi } from "@/api/conferenceApi";
 import type { PaperDecideItem } from "@/pages/chair/AcceptanceDecisions";
 import type { SessionDTO, VenueDTO } from "@/types/models";
 
@@ -150,6 +152,8 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
   setPapers,
 }) => {
   const [venues, setVenues] = useState<VenueDTO[]>([]);
+  // The conference's own days: sessions must fall inside them (the backend and DB enforce it too).
+  const [conferenceDates, setConferenceDates] = useState<{ start: string; end: string } | null>(null);
   const [trackSessions, setTrackSessions] = useState<TrackSession[]>(() => {
     if (!USE_MOCK) return [];
     return (
@@ -174,10 +178,13 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
       chairApi.listVenues(),
       chairApi.listSessions(conference),
       setPapers ? chairApi.listConferencePapers(conference) : Promise.resolve(null),
+      conferenceApi.listChairConferences().catch(() => []),
     ])
-      .then(([venueRows, sessionRows, paperRows]) => {
+      .then(([venueRows, sessionRows, paperRows, chaired]) => {
         if (cancelled) return;
         setVenues(venueRows);
+        const own = chaired.find((c) => c.conferenceId === resolveConferenceId(conference));
+        setConferenceDates(own ? { start: own.startDate.slice(0, 10), end: own.endDate.slice(0, 10) } : null);
         setTrackSessions(sessionRows.map(mapSessionDtoToTrackSession));
         if (paperRows && setPapers) {
           setPapers(paperRows);
@@ -318,6 +325,15 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
         }
         if (sessionData.endTime <= sessionData.startTime) {
           showToast("End time must be after start time.");
+          return;
+        }
+        if (
+          conferenceDates &&
+          (sessionData.date < conferenceDates.start || sessionData.date > conferenceDates.end)
+        ) {
+          showToast(
+            `Session must take place within the conference dates (${conferenceDates.start} – ${conferenceDates.end}).`,
+          );
           return;
         }
 
@@ -919,9 +935,12 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  const defaultDate = trackSessions[0]?.day
-                    ? dayToIsoDate(trackSessions[0].day)
-                    : "2027-06-21";
+                  const firstDay = trackSessions[0]?.day ? dayToIsoDate(trackSessions[0].day) : "";
+                  const defaultDate = conferenceDates
+                    ? firstDay >= conferenceDates.start && firstDay <= conferenceDates.end
+                      ? firstDay
+                      : conferenceDates.start
+                    : firstDay || "2027-06-21";
                   setSessionEditModal({
                     isNew: true,
                     trackName: acceptedPapers[0]?.track || "Storage Systems",
@@ -1249,12 +1268,19 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                   <label className="text-heading font-medium block mb-1">Date</label>
                   <input
                     type="date"
+                    min={conferenceDates?.start}
+                    max={conferenceDates?.end}
                     value={sessionEditModal.date}
                     onChange={(e) =>
                       setSessionEditModal({ ...sessionEditModal, date: e.target.value })
                     }
                     className="w-full bg-subtle border border-outline rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary [color-scheme:dark]"
                   />
+                  {conferenceDates && (
+                    <p className="mt-1 text-[11px] text-muted">
+                      Conference runs {conferenceDates.start} – {conferenceDates.end}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="text-heading font-medium block mb-1">Start Time</label>

@@ -45,6 +45,16 @@ public class SessionRepository {
     ) {
     }
 
+    public record ConferenceDates(java.time.LocalDate startDate, java.time.LocalDate endDate) {
+    }
+
+    public Optional<ConferenceDates> findConferenceDates(int conferenceId) {
+        return jdbc.query("SELECT start_date, end_date FROM `Conference` WHERE conference_id = ?",
+                (rs, n) -> new ConferenceDates(rs.getObject("start_date", java.time.LocalDate.class),
+                        rs.getObject("end_date", java.time.LocalDate.class)),
+                conferenceId).stream().findFirst();
+    }
+
     public List<VenueResponse> findAllVenues() {
         String sql = """
                 SELECT venue_id, room_name, capacity, building
