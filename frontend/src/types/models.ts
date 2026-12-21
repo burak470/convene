@@ -188,6 +188,10 @@ export interface AssignedPaperReviewDTO {
   reviewDeadline?: string | null;
   criteria?: ConferenceCriterionDTO[];
   criterionScores?: CriterionScoreDTO[];
+  /** Reviewers open only the latest version, and only after the submission deadline. */
+  latestVersion?: number;
+  submissionDeadline?: string | null;
+  manuscriptAvailable?: boolean;
 }
 
 export interface DecisionRequest {

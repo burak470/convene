@@ -102,6 +102,11 @@ public class ReviewService {
         if (reviewRepository.hasSubmittedReview(paperId, reviewerId)) {
             throw new IllegalStateException("Final review has already been submitted for paper #" + paperId + ".");
         }
+        // Authors may change the manuscript until the submission deadline (also enforced by check_review_deadline).
+        reviewRepository.findOpenSubmissionDeadline(paperId).ifPresent(deadline -> {
+            throw new IllegalStateException("Reviews can be submitted only after the submission deadline ("
+                    + deadline.toString().replace('T', ' ') + "), once the final manuscript is available.");
+        });
         if (req.comments() == null || req.comments().isBlank()) {
             throw new IllegalArgumentException("Review comments for authors cannot be blank.");
         }

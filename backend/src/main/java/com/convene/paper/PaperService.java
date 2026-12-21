@@ -96,8 +96,20 @@ public class PaperService {
     }
 
     public byte[] getVersionFile(int paperId, int versionNo, int userId) {
-        return repository.findVersionFile(paperId, versionNo, userId)
-                .orElseThrow(() -> notFound("Paper version not found."));
+        return repository.findVersionFile(paperId, versionNo, userId).orElseThrow(() -> {
+            // Explain the reviewer rule instead of a bare 404 (see PaperRepository.findVersionFile).
+            var reviewer = repository.findReviewerManuscriptState(paperId, userId);
+            if (reviewer.isPresent() && !reviewer.get().deadlinePassed()) {
+                return new PaperException(HttpStatus.FORBIDDEN,
+                        "The manuscript becomes available to reviewers after the submission deadline ("
+                                + reviewer.get().submissionDeadline().toString().replace('T', ' ') + ").");
+            }
+            if (reviewer.isPresent() && versionNo != reviewer.get().latestVersion()) {
+                return new PaperException(HttpStatus.FORBIDDEN,
+                        "Reviewers can open only the latest version (v" + reviewer.get().latestVersion() + ").");
+            }
+            return notFound("Paper version not found.");
+        });
     }
 
     public AuthorReviewsResponse getVisibleReviews(int paperId, int authorId) {

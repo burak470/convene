@@ -111,6 +111,9 @@ function dtoToAssignedPaper(dto: AssignedPaperReviewDTO): AssignedReviewPaper {
     pdfFileName: dto.hasAttachment ? `review_paper_${dto.paperId}.pdf` : undefined,
     pdfFileSize: dto.hasAttachment ? "Stored in DB" : undefined,
     reviewDeadline: dto.reviewDeadline ?? null,
+    latestVersion: dto.latestVersion ?? 0,
+    submissionDeadline: dto.submissionDeadline ?? null,
+    manuscriptAvailable: dto.manuscriptAvailable ?? USE_MOCK,
     criteria: dto.criteria && dto.criteria.length > 0 ? dto.criteria : DEFAULT_MOCK_CRITERIA,
     criterionScores: dto.criterionScores || [],
     rubric: {
@@ -140,6 +143,9 @@ type AssignedReviewPaper = {
   pdfFileName?: string;
   pdfFileSize?: string;
   reviewDeadline?: string | null;
+  latestVersion?: number;
+  submissionDeadline?: string | null;
+  manuscriptAvailable?: boolean;
   criteria?: ConferenceCriterionDTO[];
   criterionScores?: CriterionScoreDTO[];
   rubric: {
@@ -742,6 +748,35 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                 </button>
               </div>
 
+              {/* Manuscript: only the latest version, and only after the submission deadline */}
+              {!USE_MOCK && (activePaper.manuscriptAvailable ? (
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      reviewerApi
+                        .downloadManuscript(activePaper.id, activePaper.latestVersion ?? 1)
+                        .catch(() => showNotification("Could not download the manuscript."));
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs hover:opacity-90 cursor-pointer"
+                  >
+                    Download Manuscript (v{activePaper.latestVersion}) ↓
+                  </button>
+                  <span className="text-[11px] text-[#86868b]">
+                    Final version submitted by the authors before the submission deadline.
+                  </span>
+                </div>
+              ) : (
+                <div className="mt-1 px-3 py-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200">
+                  🔒 The manuscript opens after the submission deadline
+                  {activePaper.submissionDeadline
+                    ? ` (${activePaper.submissionDeadline.replace("T", " ").slice(0, 16)})`
+                    : ""}
+                  . Until then the authors can still upload new versions, so you will review their latest one.
+                  You can save a draft, but the final review can be submitted only after that date.
+                </div>
+              ))}
+
               {showAbstract && (
                 <div className="p-3 mt-2 rounded-lg bg-black/40 border border-white/5 text-xs text-[#86868b] leading-relaxed">
                   <strong className="text-[#f2e7d5] block mb-1">Abstract:</strong>
@@ -1025,7 +1060,11 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   <Btn onClick={handleSaveDraft} disabled={submitting || loadingList || isReviewDeadlinePassed || activePaper.status === "Completed"}>
                     {submitting ? "Saving..." : "Save Draft"}
                   </Btn>
-                  <Btn solid onClick={handleSubmitReview} disabled={submitting || loadingList || isReviewDeadlinePassed || activePaper.status === "Completed"}>
+                  <Btn
+                    solid
+                    onClick={handleSubmitReview}
+                    disabled={submitting || loadingList || isReviewDeadlinePassed || activePaper.status === "Completed" || (!USE_MOCK && !activePaper.manuscriptAvailable)}
+                  >
                     {activePaper.status === "Completed" ? "Submitted ✓" : submitting ? "Submitting..." : "Submit Review →"}
                   </Btn>
                 </div>
