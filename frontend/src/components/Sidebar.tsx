@@ -2,7 +2,7 @@ import { useState } from "react";
 import { LogoutDialog } from "./LogoutDialog";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
-  Award, BookOpen, CalendarDays, CalendarPlus, ChartColumn, ChevronDown,
+  Award, Bell, BookOpen, CalendarDays, CalendarPlus, ChartColumn, ChevronDown,
   ClipboardCheck, Compass, FileCheck, FileText, Handshake, LayoutDashboard,
   LogOut, Package, PanelsTopLeft, Users, UserRoundCheck, Vote, type LucideIcon,
 } from "lucide-react";
@@ -23,7 +23,7 @@ const sponsorScreens = [
   { id: "portfolio", path: "/sponsor/my-sponsorships", label: "My sponsorships" },
 ];
 
-export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
+export function Sidebar({ open, close, pending }: { pending: number; open: boolean; close: () => void }) {
   const { activeRole, isSponsor } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const navigate = useNavigate();
@@ -38,6 +38,13 @@ export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
   return (
     <aside id="sidebar" className={open ? "sidebar is-open" : "sidebar"}>
       <nav aria-label="Main navigation">
+        <div>
+          <NavLink className="nav-item" onClick={close} to={isSponsor ? "/sponsor/invitations" : "/" + activeRole.toLowerCase() + "/invitations"}>
+            <Bell size={18} aria-hidden="true" />
+            Invitations
+            {pending > 0 && <span aria-label={pending + " pending"} className="ml-auto rounded-full bg-primary/15 px-2 text-xs font-semibold text-primary">{pending}</span>}
+          </NavLink>
+        </div>
         {screens.map(screen => {
           const Icon = activeRole === "Author" && screen.id === "dash" ? FileText : icons[screen.id];
           const scoped = (chair || activeRole === "Reviewer") && !["create", "dash"].includes(screen.id);

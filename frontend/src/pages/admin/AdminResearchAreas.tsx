@@ -201,8 +201,8 @@ function ConferenceApprovals() {
 const dateRange = (start: string, end: string) => [start, end].filter(Boolean).join(" – ");
 const location = (request: ConferenceSummaryDTO) => [request.locationCity, request.locationCountry].filter(Boolean).join(", ");
 
-function ConferenceInspector({ request, onDismiss, onDecided, onDeleted }: {
-  request: ConferenceSummaryDTO; onDismiss: () => void; onDecided: (status: "Approved" | "Rejected") => void; onDeleted: () => void;
+export function ConferenceInspector({ request, onDismiss, onDecided, onDeleted }: {
+  request: ConferenceSummaryDTO; onDismiss: () => void; onDecided: (status: "Approved" | "Rejected") => void; onDeleted?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -219,7 +219,7 @@ function ConferenceInspector({ request, onDismiss, onDecided, onDeleted }: {
       setBusy(false);
     }
   }
-  if (confirmDelete) return <ConfirmAction title="Delete conference?" action="Delete conference"
+  if (confirmDelete && onDeleted) return <ConfirmAction title="Delete conference?" action="Delete conference"
     onCancel={() => setConfirmDelete(false)} onConfirm={async () => {
       await adminApi.deleteConference(request.conferenceId);
       onDeleted();
@@ -251,7 +251,7 @@ function ConferenceInspector({ request, onDismiss, onDecided, onDeleted }: {
     ]} />
     {error && <AdminNotice error>{error}</AdminNotice>}
     <footer className="admin-dialog-actions">
-      <AdminButton disabled={busy} variant="danger" onClick={() => { setConfirmDelete(true); setError(""); }}>Delete conference</AdminButton>
+      {onDeleted && <AdminButton disabled={busy} variant="danger" onClick={() => { setConfirmDelete(true); setError(""); }}>Delete conference</AdminButton>}
       {request.status === "Pending Approval" && <div className="admin-actions">
         <AdminButton disabled={busy} onClick={() => { setConfirmReject(true); setError(""); }}>Reject</AdminButton>
         <AdminButton disabled={busy} variant="primary" onClick={() => void decide("Approved")}>{busy ? "Saving..." : "Approve"}</AdminButton>
