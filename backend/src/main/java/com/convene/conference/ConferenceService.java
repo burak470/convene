@@ -110,10 +110,11 @@ public class ConferenceService {
         // Fetch criteria separately so joining them cannot multiply track counts.
         if (!results.isEmpty()) {
             new NamedParameterJdbcTemplate(db).query("""
-                SELECT conference_id, criterion_id, name FROM Review_Criterion
+                SELECT conference_id, criterion_id, name, min_score, max_score FROM Review_Criterion
                 WHERE conference_id IN (:ids) ORDER BY criterion_id
                 """, Map.of("ids", results.keySet()), rs -> {
-                    results.get(rs.getInt(1)).reviewCriteria().add(new Criterion(rs.getInt(2), rs.getString(3)));
+                    results.get(rs.getInt(1)).reviewCriteria().add(
+                            new Criterion(rs.getInt(2), rs.getString(3), rs.getInt(4), rs.getInt(5)));
                 });
         }
         return List.copyOf(results.values());
@@ -163,8 +164,14 @@ public class ConferenceService {
         for (var t : input.tracks()) {
             db.update("INSERT INTO Track (conference_id, name, description) VALUES (?, ?, ?)", id, t.name().strip(), t.description());
         }
-        for (String criterion : input.reviewCriteria()) {
-            db.update("INSERT INTO Review_Criterion (conference_id, name) VALUES (?, ?)", id, criterion.strip());
+        for (var criterion : input.reviewCriteria()) {
+            db.update(
+                    "INSERT INTO Review_Criterion (conference_id, name, min_score, max_score) VALUES (?, ?, ?, ?)",
+                    id,
+                    criterion.name().strip(),
+                    criterion.minScore(),
+                    criterion.maxScore()
+            );
         }
         if (input.reviewerIds() != null) {
             for (int reviewer : input.reviewerIds()) {

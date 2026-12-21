@@ -16,7 +16,9 @@ import {
 } from "lucide-react";
 import { Btn, Tag } from "@/components/ui";
 import { assignmentApi, chairApi, USE_MOCK } from "@/api";
+import { useConference } from "@/context/ConferenceContext";
 import type { ReviewerCandidateDto } from "@/types/assignment";
+import type { ConferenceCriterionDTO, CriterionScoreDTO } from "@/types/models";
 
 export interface PaperDecideItem {
   id: number;
@@ -27,14 +29,18 @@ export interface PaperDecideItem {
   decision: "Accept" | "Reject" | "Pending";
   requiredReviews?: number;
   isChairAuthor?: boolean;
+  criteria?: ConferenceCriterionDTO[];
   reviews: {
     reviewer: string;
     inst: string;
     score: number;
     recommendation: string;
+    confidence?: string;
     summary: string;
     strengths: string;
     weaknesses: string;
+    confidentialComments?: string;
+    criterionScores?: CriterionScoreDTO[];
     rubric: { novelty: number; rigor: number; evaluation: number; clarity: number };
   }[];
 }
@@ -335,6 +341,8 @@ export const Decide = ({
   setPapers: externalSetPapers,
   onNavigateToSchedule,
 }: DecideProps = {}) => {
+  const { activeChairId } = useConference();
+  const conferenceTarget: number | string = activeChairId ?? conference;
   const [internalPapers, setInternalPapers] = useState<PaperDecideItem[]>(defaultChairPapers);
 
   const papers = externalPapers || internalPapers;
@@ -347,7 +355,7 @@ export const Decide = ({
     if (USE_MOCK) return;
     let cancelled = false;
     chairApi
-      .listConferencePapers(conference)
+      .listConferencePapers(conferenceTarget)
       .then((rows) => {
         if (cancelled) return;
         setPapers(rows);
@@ -361,7 +369,7 @@ export const Decide = ({
     return () => {
       cancelled = true;
     };
-  }, [conference, setPapers]);
+  }, [conferenceTarget, setPapers]);
 
   const [activeReviewDetail, setActiveReviewDetail] = useState<{
     paperTitle: string;
@@ -370,9 +378,12 @@ export const Decide = ({
     inst: string;
     score: number;
     recommendation: string;
+    confidence?: string;
     summary: string;
     strengths: string;
     weaknesses: string;
+    confidentialComments?: string;
+    criterionScores?: CriterionScoreDTO[];
     rubric: { novelty: number; rigor: number; evaluation: number; clarity: number };
   } | null>(null);
 
@@ -451,8 +462,17 @@ export const Decide = ({
     const minScore = scores.length > 0 ? Math.min(...scores) : 0;
     const maxScore = scores.length > 0 ? Math.max(...scores) : 0;
     const disagreement = scores.length > 1 ? maxScore - minScore : 0;
-    const scaleMax = maxScore > 5 ? 10 : 5;
-    const isHighDisagreement = scaleMax === 5 ? disagreement >= 1.5 : disagreement >= 3.0;
+    const criteriaList = p.criteria && p.criteria.length > 0 ? p.criteria : [];
+    const scaleMin = criteriaList.length > 0
+      ? Number((criteriaList.reduce((acc, c) => acc + c.minScore, 0) / criteriaList.length).toFixed(2))
+      : 1;
+    const scaleMax = criteriaList.length > 0
+      ? Number((criteriaList.reduce((acc, c) => acc + c.maxScore, 0) / criteriaList.length).toFixed(2))
+      : maxScore > 5
+        ? 10
+        : 5;
+    const rangeSpan = Math.max(1, scaleMax - scaleMin);
+    const isHighDisagreement = disagreement >= Math.max(1.5, rangeSpan * 0.35);
     const required = p.requiredReviews ?? 3;
     const isCompleted = required > 0 && p.reviews.length >= required;
     const isChairAuthor = !!p.isChairAuthor;
@@ -555,7 +575,7 @@ export const Decide = ({
       setAssigningTieBreaker(true);
       try {
         await assignmentApi.assignReviewer(paperId, selectedTieBreakerId);
-        const refreshed = await chairApi.listConferencePapers(conference);
+        const refreshed = await chairApi.listConferencePapers(conferenceTarget);
         setPapers(refreshed);
         showToast(
           `Assigned ${chosenName} as tie-breaker for Paper #${paperId}. Decision unlocks once all assigned reviews are submitted.`,
@@ -813,32 +833,62 @@ export const Decide = ({
                     /{activeReviewDetail.scaleMax}
                   </span>
                 </span>
+                {activeReviewDetail.confidence && (
+                  <span className="text-xs text-muted">
+                    · Confidence{" "}
+                    <strong className="text-heading">{activeReviewDetail.confidence}</strong>
+                  </span>
+                )}
               </div>
-              <Tag dark={activeReviewDetail.score >= (activeReviewDetail.scaleMax === 5 ? 4 : 8)}>
+              <Tag dark={activeReviewDetail.score >= activeReviewDetail.scaleMax * 0.75}>
                 {activeReviewDetail.recommendation}
               </Tag>
             </div>
 
-            <div className="grid grid-cols-4 gap-2.5 text-center">
-              {(
-                [
-                  ["Novelty", activeReviewDetail.rubric.novelty],
-                  ["Rigor", activeReviewDetail.rubric.rigor],
-                  ["Evaluation", activeReviewDetail.rubric.evaluation],
-                  ["Clarity", activeReviewDetail.rubric.clarity],
-                ] as const
-              ).map(([label, val]) => (
-                <div
-                  key={label}
-                  className="py-2.5 px-2 rounded-xl bg-subtle border border-line"
-                >
-                  <div className="text-[10px] text-muted uppercase tracking-wider">{label}</div>
-                  <div className="text-sm font-semibold text-heading mt-0.5">
-                    {val}/{activeReviewDetail.scaleMax}
+            {activeReviewDetail.criterionScores && activeReviewDetail.criterionScores.length > 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                {activeReviewDetail.criterionScores.map((cs) => (
+                  <div
+                    key={cs.criterionId}
+                    className="py-2.5 px-2 rounded-xl bg-subtle border border-line"
+                  >
+                    <div
+                      className="text-[10px] text-muted uppercase tracking-wider truncate"
+                      title={cs.name}
+                    >
+                      {cs.name}
+                    </div>
+                    <div className="text-sm font-semibold text-heading mt-0.5">
+                      {cs.score}/{cs.maxScore}
+                    </div>
+                    <div className="text-[10px] text-muted">
+                      range {cs.minScore}–{cs.maxScore}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-4 gap-2.5 text-center">
+                {(
+                  [
+                    ["Novelty", activeReviewDetail.rubric.novelty],
+                    ["Rigor", activeReviewDetail.rubric.rigor],
+                    ["Evaluation", activeReviewDetail.rubric.evaluation],
+                    ["Clarity", activeReviewDetail.rubric.clarity],
+                  ] as const
+                ).map(([label, val]) => (
+                  <div
+                    key={label}
+                    className="py-2.5 px-2 rounded-xl bg-subtle border border-line"
+                  >
+                    <div className="text-[10px] text-muted uppercase tracking-wider">{label}</div>
+                    <div className="text-sm font-semibold text-heading mt-0.5">
+                      {val}/{activeReviewDetail.scaleMax}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="space-y-3 text-xs leading-relaxed max-h-[240px] overflow-y-auto pr-1">
               <div>
@@ -859,6 +909,15 @@ export const Decide = ({
                   {activeReviewDetail.weaknesses}
                 </p>
               </div>
+              {activeReviewDetail.confidentialComments && (
+                <div className="p-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.06]">
+                  <span className="font-semibold text-rose-300 flex items-center gap-1.5 mb-1">
+                    <span>🔒</span>
+                    <span>Confidential Comments to PC Chair (Hidden from Authors):</span>
+                  </span>
+                  <p className="text-rose-100/90">{activeReviewDetail.confidentialComments}</p>
+                </div>
+              )}
             </div>
 
             <div className="pt-3 border-t border-line flex justify-end">
@@ -1280,29 +1339,47 @@ export const Decide = ({
                               {rev.reviewer}
                             </span>
                             <span className="text-xs text-muted">{rev.inst}</span>
-                            <Tag dark={rev.score >= (selectedStats.scaleMax === 5 ? 4 : 8)}>
+                            <Tag dark={rev.score >= selectedStats.scaleMax * 0.75}>
                               {rev.recommendation}
                             </Tag>
+                            {rev.confidence && (
+                              <span className="text-[11px] text-muted">
+                                · Confidence {rev.confidence}
+                              </span>
+                            )}
                           </div>
 
                           <p className="text-xs text-copy/80 line-clamp-2">"{rev.summary}"</p>
 
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted pt-0.5">
-                            <span>
-                              Novelty{" "}
-                              <strong className="text-heading">{rev.rubric.novelty}</strong>
-                            </span>
-                            <span>
-                              Rigor <strong className="text-heading">{rev.rubric.rigor}</strong>
-                            </span>
-                            <span>
-                              Evaluation{" "}
-                              <strong className="text-heading">{rev.rubric.evaluation}</strong>
-                            </span>
-                            <span>
-                              Clarity{" "}
-                              <strong className="text-heading">{rev.rubric.clarity}</strong>
-                            </span>
+                            {rev.criterionScores && rev.criterionScores.length > 0 ? (
+                              rev.criterionScores.map((cs) => (
+                                <span key={cs.criterionId}>
+                                  {cs.name}{" "}
+                                  <strong className="text-heading">
+                                    {cs.score}/{cs.maxScore}
+                                  </strong>
+                                </span>
+                              ))
+                            ) : (
+                              <>
+                                <span>
+                                  Novelty{" "}
+                                  <strong className="text-heading">{rev.rubric.novelty}</strong>
+                                </span>
+                                <span>
+                                  Rigor <strong className="text-heading">{rev.rubric.rigor}</strong>
+                                </span>
+                                <span>
+                                  Evaluation{" "}
+                                  <strong className="text-heading">{rev.rubric.evaluation}</strong>
+                                </span>
+                                <span>
+                                  Clarity{" "}
+                                  <strong className="text-heading">{rev.rubric.clarity}</strong>
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
 

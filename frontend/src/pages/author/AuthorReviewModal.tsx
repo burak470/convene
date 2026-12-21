@@ -169,7 +169,7 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                     Recommendation: <strong className="text-[#fcd386]">{rev.recommendation}</strong>
                   </span>
                   <span className="text-xs px-2.5 py-1 rounded-md bg-[#fcd386]/15 text-[#fcd386] border border-[#fcd386]/30 font-bold font-mono">
-                    {rev.overallScore ?? "–"}/10
+                    {rev.overallScore ?? "–"}/{rev.overallScore != null && rev.overallScore > 5 ? 10 : 5}
                   </span>
                 </div>
               </div>

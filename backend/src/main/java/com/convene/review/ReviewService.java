@@ -2,6 +2,8 @@ package com.convene.review;
 
 import com.convene.core.ResourceNotFoundException;
 import com.convene.review.ReviewDtos.AssignedPaperReviewResponse;
+import com.convene.review.ReviewDtos.ConferenceCriterionResponse;
+import com.convene.review.ReviewDtos.CriterionScoreResponse;
 import com.convene.review.ReviewDtos.ReviewDetailResponse;
 import com.convene.review.ReviewDtos.ReviewUpsertRequest;
 import org.springframework.stereotype.Service;
@@ -10,20 +12,40 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ReviewService {
 
     private final ReviewRepository reviewRepository;
+    private final ReviewCriterionRepository criterionRepository;
+    private final ReviewScoreCalculator scoreCalculator;
 
-    public ReviewService(ReviewRepository reviewRepository) {
+    public ReviewService(
+            ReviewRepository reviewRepository,
+            ReviewCriterionRepository criterionRepository,
+            ReviewScoreCalculator scoreCalculator
+    ) {
         this.reviewRepository = reviewRepository;
+        this.criterionRepository = criterionRepository;
+        this.scoreCalculator = scoreCalculator;
     }
 
     public List<AssignedPaperReviewResponse> listAssignedPapers(int conferenceId, int reviewerId) {
-        return reviewRepository.findAssignedPapersWithReviewState(conferenceId, reviewerId);
+        List<ConferenceCriterionResponse> conferenceCriteria =
+                criterionRepository.findCriteriaByConferenceId(conferenceId);
+
+        return reviewRepository.findAssignedPapersWithReviewState(conferenceId, reviewerId).stream()
+                .map(row -> {
+                    List<CriterionScoreResponse> scores = row.reviewId() != null
+                            ? criterionRepository.findReviewCriterionScores(row.reviewId())
+                            : criterionRepository.findDraftCriterionScores(row.paperId(), reviewerId);
+                    return row.withCriteria(conferenceCriteria, scores);
+                })
+                .toList();
     }
 
     @Transactional
@@ -35,20 +57,41 @@ public class ReviewService {
             throw new IllegalStateException("Final review has already been submitted for paper #" + paperId + ".");
         }
 
+        List<ConferenceCriterionResponse> criteria = criterionRepository.findCriteriaByPaperId(paperId);
+        Map<Integer, Integer> validatedCriteria = scoreCalculator.validateForDraft(criteria, req.criterionScores());
+        List<Integer> orderedValues = new ArrayList<>(validatedCriteria.values());
+
+        Integer legOrig = req.originalityScore() != null
+                ? req.originalityScore()
+                : scoreCalculator.toLegacyFivePointScore(orderedValues.size() > 0 ? orderedValues.get(0) : null);
+        Integer legTech = req.technicalQualityScore() != null
+                ? req.technicalQualityScore()
+                : scoreCalculator.toLegacyFivePointScore(orderedValues.size() > 1 ? orderedValues.get(1) : null);
+        Integer legEval = req.evaluationScore() != null
+                ? req.evaluationScore()
+                : scoreCalculator.toLegacyFivePointScore(orderedValues.size() > 2 ? orderedValues.get(2) : null);
+        Integer legClar = req.clarityScore() != null
+                ? req.clarityScore()
+                : scoreCalculator.toLegacyFivePointScore(orderedValues.size() > 3 ? orderedValues.get(3) : null);
+
         byte[] attachment = decodeAttachment(req.attachmentBase64());
         reviewRepository.upsertDraft(
                 paperId,
                 reviewerId,
-                req.originalityScore(),
-                req.technicalQualityScore(),
-                req.evaluationScore(),
-                req.clarityScore(),
+                legOrig,
+                legTech,
+                legEval,
+                legClar,
                 trimToLength(req.confidence(), 30),
                 trimToLength(req.recommendation(), 40),
                 req.comments(),
                 req.confidentialComments(),
                 attachment
         );
+
+        if (!validatedCriteria.isEmpty()) {
+            criterionRepository.replaceDraftCriterionScores(paperId, reviewerId, validatedCriteria);
+        }
     }
 
     @Transactional
@@ -59,22 +102,43 @@ public class ReviewService {
         if (reviewRepository.hasSubmittedReview(paperId, reviewerId)) {
             throw new IllegalStateException("Final review has already been submitted for paper #" + paperId + ".");
         }
-        if (req.originalityScore() == null || req.technicalQualityScore() == null
-                || req.evaluationScore() == null || req.clarityScore() == null) {
-            throw new IllegalArgumentException("All four criteria scores (1..5) are required.");
-        }
         if (req.comments() == null || req.comments().isBlank()) {
             throw new IllegalArgumentException("Review comments for authors cannot be blank.");
         }
 
-        BigDecimal overallScore = req.score() != null
-                ? req.score().setScale(2, RoundingMode.HALF_UP)
-                : BigDecimal.valueOf(
-                        req.originalityScore()
-                                + req.technicalQualityScore()
-                                + req.evaluationScore()
-                                + req.clarityScore()
-                ).divide(BigDecimal.valueOf(4), 2, RoundingMode.HALF_UP);
+        List<ConferenceCriterionResponse> criteria = criterionRepository.findCriteriaByPaperId(paperId);
+        Map<Integer, Integer> validatedCriteria;
+        BigDecimal overallScore;
+        Integer legOrig;
+        Integer legTech;
+        Integer legEval;
+        Integer legClar;
+
+        if (!criteria.isEmpty()) {
+            validatedCriteria = scoreCalculator.validateForFinal(criteria, req.criterionScores());
+            overallScore = scoreCalculator.computeOverallScore(validatedCriteria);
+            List<Integer> orderedValues = criteria.stream()
+                    .map(c -> validatedCriteria.get(c.criterionId()))
+                    .toList();
+            legOrig = scoreCalculator.toLegacyFivePointScore(orderedValues.size() > 0 ? orderedValues.get(0) : null);
+            legTech = scoreCalculator.toLegacyFivePointScore(orderedValues.size() > 1 ? orderedValues.get(1) : null);
+            legEval = scoreCalculator.toLegacyFivePointScore(orderedValues.size() > 2 ? orderedValues.get(2) : null);
+            legClar = scoreCalculator.toLegacyFivePointScore(orderedValues.size() > 3 ? orderedValues.get(3) : null);
+        } else {
+            validatedCriteria = Map.of();
+            if (req.originalityScore() == null || req.technicalQualityScore() == null
+                    || req.evaluationScore() == null || req.clarityScore() == null) {
+                throw new IllegalArgumentException("All four criteria scores (1..5) are required.");
+            }
+            legOrig = req.originalityScore();
+            legTech = req.technicalQualityScore();
+            legEval = req.evaluationScore();
+            legClar = req.clarityScore();
+            overallScore = req.score() != null
+                    ? req.score().setScale(2, RoundingMode.HALF_UP)
+                    : BigDecimal.valueOf(legOrig + legTech + legEval + legClar)
+                            .divide(BigDecimal.valueOf(4), 2, RoundingMode.HALF_UP);
+        }
 
         byte[] attachment = decodeAttachment(req.attachmentBase64());
         if (attachment == null) {
@@ -86,10 +150,10 @@ public class ReviewService {
                 paperId,
                 reviewerId,
                 overallScore,
-                req.originalityScore(),
-                req.technicalQualityScore(),
-                req.evaluationScore(),
-                req.clarityScore(),
+                legOrig,
+                legTech,
+                legEval,
+                legClar,
                 trimToLength(req.confidence(), 30),
                 trimToLength(req.recommendation(), 40),
                 req.comments().trim(),
@@ -98,14 +162,25 @@ public class ReviewService {
                 LocalDateTime.now()
         );
 
+        if (!validatedCriteria.isEmpty()) {
+            criterionRepository.insertReviewCriterionScores(reviewId, validatedCriteria);
+        }
+
         reviewRepository.deleteDraft(paperId, reviewerId);
 
         return reviewRepository.findReviewById(reviewId)
+                .map(r -> r.withCriterionScores(criterionRepository.findReviewCriterionScores(reviewId)))
                 .orElseThrow(() -> new ResourceNotFoundException("Review #" + reviewId + " not found after insert."));
     }
 
     public List<ReviewDetailResponse> listReviewsForPaper(int paperId) {
-        return reviewRepository.findReviewsByPaperId(paperId);
+        return reviewRepository.findReviewsByPaperId(paperId).stream()
+                .map(r -> r.withCriterionScores(criterionRepository.findReviewCriterionScores(r.reviewId())))
+                .toList();
+    }
+
+    public List<ConferenceCriterionResponse> listConferenceCriteria(int conferenceId) {
+        return criterionRepository.findCriteriaByConferenceId(conferenceId);
     }
 
     public byte[] getReviewAttachment(int reviewId) {

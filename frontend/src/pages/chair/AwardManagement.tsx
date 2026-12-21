@@ -427,7 +427,7 @@ export const Awards = ({
                         {namingSponsor ? `Funded by ${namingSponsor.company}` : "Conference Endowment"}
                       </span>
                       <span className="font-semibold text-primary shrink-0">
-                        {winner.avgScore} / 10
+                        {winner.avgScore} / {winner.avgScore > 5 ? 10 : 5}
                       </span>
                     </div>
                   </div>

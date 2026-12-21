@@ -23,7 +23,7 @@ export function ConferenceOverview() {
         <MetricCard label="Papers per reviewer" value={chaired.maxPapersPerReviewer} />
       </div>
       {chaired.reviewCriteria.length > 0 && <p className="text-sm text-heading">
-        <strong>Review criteria</strong> &middot; {chaired.reviewCriteria.map(item => item.name).join(", ")}
+        <strong>Review criteria</strong> &middot; {chaired.reviewCriteria.map(item => `${item.name} (${item.minScore}–${item.maxScore})`).join(", ")}
       </p>}
       <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-primary">Submissions by track</h2>

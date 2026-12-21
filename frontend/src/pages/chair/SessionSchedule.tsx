@@ -1131,7 +1131,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                                 )}
                               </div>
                               <div className="text-[11px] text-[#86868b]">
-                                Authors: {paper.authors} · Score: {paper.avgScore}/10
+                                Authors: {paper.authors} · Score: {paper.avgScore}/{Number(paper.avgScore) > 5 ? 10 : 5}
                               </div>
                               {slot.notes && (
                                 <div className="text-[10px] text-[#86868b] italic">
@@ -1270,7 +1270,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                             </div>
                           </div>
                           <span className="text-xs font-semibold text-[#fcd386]">
-                            {p.avgScore}/10
+                            {p.avgScore}/{Number(p.avgScore) > 5 ? 10 : 5}
                           </span>
                         </div>
 

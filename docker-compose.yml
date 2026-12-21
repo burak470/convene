@@ -15,5 +15,13 @@ services:
       - ./db:/docker-entrypoint-initdb.d
       - mysql_data:/var/lib/mysql
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: convene_mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
 volumes:
   mysql_data:

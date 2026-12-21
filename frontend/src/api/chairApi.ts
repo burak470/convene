@@ -3,8 +3,10 @@ import type {
   ApprovedSponsorshipOptionDTO,
   AssignPaperSessionResponse,
   AwardDTO,
+  ConferenceCriterionDTO,
   CreateAwardRequest,
   CreateSessionRequest,
+  CriterionScoreDTO,
   DecisionRequest,
   PaperDecideItem,
   SessionDTO,
@@ -27,6 +29,7 @@ interface BackendReviewDetailDTO {
   recommendation?: string | null;
   comments?: string | null;
   confidentialComments?: string | null;
+  criterionScores?: CriterionScoreDTO[];
 }
 
 interface BackendPaperDecisionDTO {
@@ -43,6 +46,7 @@ interface BackendPaperDecisionDTO {
   assignedReviewerCount: number;
   avgScore: number | null;
   scoreDisagreement: number | null;
+  criteria?: ConferenceCriterionDTO[];
   reviews: BackendReviewDetailDTO[];
 }
 
@@ -73,10 +77,11 @@ function mapBackendPaperToDecideItem(dto: BackendPaperDecisionDTO): PaperDecideI
     title: dto.title,
     track: dto.trackName,
     authors: dto.authors || "Unknown Authors",
-    avgScore: dto.avgScore != null ? Number(dto.avgScore).toFixed(1) : "—",
+    avgScore: dto.avgScore != null ? Number(dto.avgScore).toFixed(2) : "—",
     decision: mapPaperStatusToDecision(dto.status),
     requiredReviews: dto.assignedReviewerCount || 0,
     isChairAuthor: dto.isChairAuthor,
+    criteria: dto.criteria || [],
     reviews: (dto.reviews || []).map((r) => {
       const parsed = unpackReviewComments(r.comments);
       return {
@@ -84,9 +89,12 @@ function mapBackendPaperToDecideItem(dto: BackendPaperDecisionDTO): PaperDecideI
         inst: r.reviewerAffiliation || "Program Committee",
         score: r.score != null ? Number(r.score) : 0,
         recommendation: r.recommendation || "Reviewed",
+        confidence: r.confidence || undefined,
         summary: parsed.summary || r.comments || "",
         strengths: parsed.strengths || "—",
         weaknesses: parsed.weaknesses || "—",
+        confidentialComments: r.confidentialComments || undefined,
+        criterionScores: r.criterionScores || [],
         rubric: {
           novelty: r.originalityScore ?? 0,
           rigor: r.technicalQualityScore ?? 0,
