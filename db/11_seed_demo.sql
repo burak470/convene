@@ -616,3 +616,10 @@ UPDATE `Conference`
 SET `submission_deadline` = NOW() - INTERVAL 30 DAY
 WHERE `conference_id` = 3
   AND `submission_deadline` > NOW();
+
+-- Assigned.assigned_at defaults to the load time, which is after the seeded review dates.
+-- Move each reviewed assignment a few days before its review so review times are realistic.
+UPDATE `Assigned` a
+    JOIN `Review` r ON r.paper_id = a.paper_id AND r.reviewer_id = a.reviewer_id
+SET a.assigned_at = r.submission_date - INTERVAL (3 + r.review_id MOD 5) DAY
+WHERE a.assigned_at > r.submission_date;

@@ -1,7 +1,7 @@
 import { adminApi } from "@/api/adminApi";
 import type { ConferenceSummaryDTO, ConferenceReport } from "@/types/models";
 import { useState, useEffect } from "react";
-import { AdminButton, AdminCell, AdminFilters, AdminNotice, AdminTable } from "./AdminUI";
+import { AdminCell, AdminFilters, AdminNotice, AdminTable } from "./AdminUI";
 
 const tabs = [
   { id: "tracks", label: "Tracks" },
@@ -17,7 +17,6 @@ export function Reports() {
   const [report, setReport] = useState<ConferenceReport>();
   const [scopeError, setScopeError] = useState("");
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -32,18 +31,6 @@ export function Reports() {
       .catch(() => { if (live) setError("Could not load statistics."); });
     return () => { live = false; };
   }, [selectedConf]);
-
-  async function generate() {
-    setSaving(true);
-    setError("");
-    try {
-      setReport(await adminApi.generateConferenceReport(Number(selectedConf)));
-    } catch {
-      setError("Could not generate the report.");
-    } finally {
-      setSaving(false);
-    }
-  }
 
   const tracks = report?.tracks ?? [];
   const reviewers = report?.reviewers ?? [];
@@ -65,7 +52,7 @@ export function Reports() {
     {scopeError && <AdminNotice error>{scopeError}</AdminNotice>}
     {error && <AdminNotice error>{error}</AdminNotice>}
     <div className="admin-toolbar">
-      <select className="admin-select" aria-label="Conference" value={selectedConf} disabled={saving} onChange={event => {
+      <select className="admin-select" aria-label="Conference" value={selectedConf} onChange={event => {
         setReport(undefined);
         setError("");
         setSelectedConf(event.target.value);
@@ -75,12 +62,6 @@ export function Reports() {
           {conference.name}{conferences.some(other => other.conferenceId !== conference.conferenceId && other.name === conference.name) ? " #" + conference.conferenceId : ""}
         </option>)}
       </select>
-      {!all && <div className="admin-actions">
-        {report?.generation?.generatedAt && <span className="admin-muted" role="status">
-          Last generated {report.generation.generatedAt.replace("T", " ")} UTC
-        </span>}
-        <AdminButton variant="primary" disabled={saving || !report} onClick={() => void generate()}>{saving ? "Generating…" : "Generate report"}</AdminButton>
-      </div>}
     </div>
     {report ? <>
       <dl className="admin-summary">{metrics.map(metric => <div className="admin-metric" key={metric.label}>
