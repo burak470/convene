@@ -62,8 +62,7 @@
 .conference-tracks legend { margin-bottom: 7px; }
 .conference-track { display: flex; gap: 8px; align-items: center; }
 .conference-track > input { flex: 1; }
-.conference-criterion-row { display: grid; grid-template-columns: minmax(0, 1fr) 76px auto 76px auto; gap: 8px; align-items: center; }
-.conference-criterion-sep { color: var(--color-muted); text-align: center; font-weight: 600; }
+.conference-criterion-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .conference-criterion-row button {
   display: inline-flex;
   align-items: center;

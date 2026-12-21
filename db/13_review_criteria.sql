@@ -10,11 +10,15 @@ SET @rc_min_ddl = IF(EXISTS (
       AND column_name = 'min_score'
 ), 'SELECT 1', 'ALTER TABLE `Review_Criterion`
     ADD COLUMN `min_score` INT NOT NULL DEFAULT 1,
-    ADD COLUMN `max_score` INT NOT NULL DEFAULT 5,
+    ADD COLUMN `max_score` INT NOT NULL DEFAULT 10,
     ADD CONSTRAINT `chk_review_criterion_range` CHECK (`min_score` >= 0 AND `max_score` > `min_score` AND `max_score` <= 100)');
 PREPARE rc_min_ddl FROM @rc_min_ddl;
 EXECUTE rc_min_ddl;
 DEALLOCATE PREPARE rc_min_ddl;
+
+ALTER TABLE `Review_Criterion`
+    ALTER COLUMN `min_score` SET DEFAULT 1,
+    ALTER COLUMN `max_score` SET DEFAULT 10;
 
 -- 2. Per-criterion integer scores for submitted reviews
 CREATE TABLE IF NOT EXISTS `Review_Criterion_Score`
@@ -119,9 +123,9 @@ END//
 
 DELIMITER ;
 
--- 5. Backfill default 1-5 criteria for seeded conferences that do not yet have Review_Criterion rows
+-- 5. Backfill default 1-10 criteria for seeded conferences that do not yet have Review_Criterion rows
 INSERT IGNORE INTO `Review_Criterion` (`conference_id`, `name`, `min_score`, `max_score`)
-SELECT c.conference_id, def.name, 1, 5
+SELECT c.conference_id, def.name, 1, 10
 FROM `Conference` c
          CROSS JOIN (SELECT 'Originality & Novelty' AS name
                      UNION ALL

@@ -47,22 +47,13 @@ export function conferencePayload(data: FormData): CreateConferenceRequest {
     throw new Error("Track names must be unique.");
   }
   const criterionNames = data.getAll("criterion").map(value => String(value).trim());
-  const criterionMins = data.getAll("criterionMin").map(value => Number(value));
-  const criterionMaxs = data.getAll("criterionMax").map(value => Number(value));
   if (!criterionNames.length || criterionNames.some(name => !name)) {
     throw new Error("Enter a name for each criterion.");
   }
   if (new Set(criterionNames.map(name => name.toLowerCase())).size !== criterionNames.length) {
     throw new Error("Review criteria must be unique.");
   }
-  const reviewCriteria = criterionNames.map((name, index) => {
-    const minScore = criterionMins[index];
-    const maxScore = criterionMaxs[index];
-    if (!Number.isInteger(minScore) || !Number.isInteger(maxScore) || minScore < 0 || maxScore > 100 || maxScore <= minScore) {
-      throw new Error(`Criterion "${name}" must have an integer score range with min >= 0 and min < max <= 100.`);
-    }
-    return { name, minScore, maxScore };
-  });
+  const reviewCriteria = criterionNames.map(name => ({ name, minScore: 1, maxScore: 10 }));
   checkSchedule(read);
   return {
     reviewCriteria, cameraReadyDeadline: read("cameraReadyDeadline"),

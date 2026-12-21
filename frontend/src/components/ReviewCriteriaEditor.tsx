@@ -3,7 +3,7 @@ import { Plus, X } from "lucide-react";
 
 /**
  * Single Responsibility: renders and manages dynamic conference review criteria
- * (criterion name + integer min/max score bounds) inside conference creation forms.
+ * (automatically scored 1–10) inside conference creation forms.
  */
 export function ReviewCriteriaEditor() {
   const nextId = useRef(1);
@@ -11,7 +11,7 @@ export function ReviewCriteriaEditor() {
 
   return (
     <fieldset className="admin-field admin-field-wide conference-tracks">
-      <legend>Review criteria &amp; integer score ranges</legend>
+      <legend>Review criteria (scored 1–10)</legend>
       {ids.map((id, index) => (
         <div key={id} className="conference-criterion-row">
           <input
@@ -21,33 +21,6 @@ export function ReviewCriteriaEditor() {
             placeholder="Criterion name (e.g. Originality, Rigor)"
             aria-label={`Criterion ${index + 1} name`}
             autoFocus={id > 0}
-          />
-          <input
-            name="criterionMin"
-            type="number"
-            required
-            min={0}
-            max={99}
-            step={1}
-            defaultValue={1}
-            placeholder="Min"
-            aria-label={`Criterion ${index + 1} minimum score`}
-            title="Minimum integer score"
-          />
-          <span className="conference-criterion-sep" aria-hidden="true">
-            –
-          </span>
-          <input
-            name="criterionMax"
-            type="number"
-            required
-            min={1}
-            max={100}
-            step={1}
-            defaultValue={5}
-            placeholder="Max"
-            aria-label={`Criterion ${index + 1} maximum score`}
-            title="Maximum integer score"
           />
           {ids.length > 1 && (
             <button

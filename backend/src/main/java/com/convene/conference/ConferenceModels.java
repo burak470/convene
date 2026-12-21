@@ -23,14 +23,12 @@ public final class ConferenceModels {
                 @JsonProperty("minScore") Integer minScore,
                 @JsonProperty("maxScore") Integer maxScore
         ) {
-            int min = minScore != null ? minScore : 1;
-            int max = maxScore != null ? maxScore : 5;
-            return new NewCriterion(name, min, max);
+            return new NewCriterion(name, 1, 10);
         }
 
         @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
         public static NewCriterion fromName(String name) {
-            return new NewCriterion(name, 1, 5);
+            return new NewCriterion(name, 1, 10);
         }
 
         public void validateRange() {
