@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Btn, Tag, Card, Stat } from "@/components/ui";
-import { chairApi, USE_MOCK } from "@/api";
+import { assignmentApi, chairApi, USE_MOCK } from "@/api";
+import type { ReviewerCandidateDto } from "@/types/assignment";
 
 export interface PaperDecideItem {
   id: number;
@@ -334,9 +335,52 @@ export const Decide = ({
     rubric: { novelty: number; rigor: number; evaluation: number; clarity: number };
   } | null>(null);
 
-  // Tie-breaker assignment modal state (CS 353 PDF: 2.b)
+  // Tie-breaker assignment modal state (CS 353 PDF: 1.2.b)
   const [tieBreakerModalPaper, setTieBreakerModalPaper] = useState<PaperDecideItem | null>(null);
   const [selectedTieBreakerReviewer, setSelectedTieBreakerReviewer] = useState("Dr. Elif Kaya (METU)");
+  const [tieBreakerCandidates, setTieBreakerCandidates] = useState<ReviewerCandidateDto[]>([]);
+  const [selectedTieBreakerId, setSelectedTieBreakerId] = useState<number | null>(null);
+  const [loadingCandidates, setLoadingCandidates] = useState(false);
+  const [assigningTieBreaker, setAssigningTieBreaker] = useState(false);
+  const [candidateError, setCandidateError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!tieBreakerModalPaper || USE_MOCK) {
+      setTieBreakerCandidates([]);
+      setSelectedTieBreakerId(null);
+      setCandidateError(null);
+      setLoadingCandidates(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingCandidates(true);
+    setCandidateError(null);
+    assignmentApi
+      .listCandidates(tieBreakerModalPaper.id)
+      .then((rows) => {
+        if (cancelled) return;
+        setTieBreakerCandidates(rows);
+        const firstEligible = rows.find(
+          (c) => !c.assigned && c.conflictType === null && c.assignedCount < c.workloadCap,
+        );
+        setSelectedTieBreakerId(firstEligible ? firstEligible.reviewerId : null);
+      })
+      .catch((err: Error) => {
+        if (!cancelled) {
+          setCandidateError(err.message);
+          setTieBreakerCandidates([]);
+          setSelectedTieBreakerId(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingCandidates(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tieBreakerModalPaper]);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
@@ -354,6 +398,7 @@ export const Decide = ({
         minScore: 0,
         maxScore: 0,
         disagreement: 0,
+        scaleMax: 5,
         isHighDisagreement: false,
         isCompleted: false,
         required: 0,
@@ -364,7 +409,8 @@ export const Decide = ({
     const minScore = scores.length > 0 ? Math.min(...scores) : 0;
     const maxScore = scores.length > 0 ? Math.max(...scores) : 0;
     const disagreement = scores.length > 1 ? maxScore - minScore : 0;
-    const isHighDisagreement = disagreement >= 3.0;
+    const scaleMax = maxScore > 5 ? 10 : 5;
+    const isHighDisagreement = scaleMax === 5 ? disagreement >= 1.5 : disagreement >= 3.0;
     const required = p.requiredReviews ?? 3;
     const isCompleted = required > 0 && p.reviews.length >= required;
     const isChairAuthor = !!p.isChairAuthor;
@@ -372,6 +418,7 @@ export const Decide = ({
       minScore,
       maxScore,
       disagreement,
+      scaleMax,
       isHighDisagreement,
       isCompleted,
       required,
@@ -447,10 +494,38 @@ export const Decide = ({
     }
   };
 
-  // Assign additional tie-breaker reviewer when disagreement is high (CS 353 PDF: 2.b)
-  const handleConfirmTieBreaker = () => {
+  // Assign additional tie-breaker reviewer when disagreement is high (CS 353 PDF: 1.2.b)
+  const handleConfirmTieBreaker = async () => {
     if (!tieBreakerModalPaper) return;
     const paperId = tieBreakerModalPaper.id;
+
+    if (!USE_MOCK) {
+      if (selectedTieBreakerId == null) {
+        showToast("❌ Select an eligible reviewer to assign as tie-breaker.");
+        return;
+      }
+      const chosen = tieBreakerCandidates.find((c) => c.reviewerId === selectedTieBreakerId);
+      const chosenName = chosen
+        ? `${chosen.title ? `${chosen.title} ` : ""}${chosen.firstName} ${chosen.lastName}`.trim()
+        : `Reviewer #${selectedTieBreakerId}`;
+
+      setAssigningTieBreaker(true);
+      try {
+        await assignmentApi.assignReviewer(paperId, selectedTieBreakerId);
+        const refreshed = await chairApi.listConferencePapers(conference);
+        setPapers(refreshed);
+        showToast(
+          `✓ Additional reviewer ${chosenName} assigned as tie-breaker for Paper #${paperId}. Decision will unlock once all assigned reviews are submitted.`
+        );
+        setTieBreakerModalPaper(null);
+      } catch (err) {
+        showToast(`❌ Could not assign tie-breaker reviewer: ${(err as Error).message}`);
+      } finally {
+        setAssigningTieBreaker(false);
+      }
+      return;
+    }
+
     const reviewerParts = selectedTieBreakerReviewer.split(" (");
     const revName = reviewerParts[0];
     const revInst = reviewerParts[1]?.replace(")", "") || "Bilkent University";
@@ -536,38 +611,94 @@ export const Decide = ({
 
             <div className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-200">
               <strong className="block mb-1 text-rose-300">High Reviewer Disagreement Detected</strong>
-              Current committee ratings span from{" "}
-              <strong>
-                {Math.min(...tieBreakerModalPaper.reviews.map((r) => r.score))}/10
-              </strong>{" "}
-              to{" "}
-              <strong>
-                {Math.max(...tieBreakerModalPaper.reviews.map((r) => r.score))}/10
-              </strong>{" "}
-              (Score disagreement Δ ={" "}
-              {(
-                Math.max(...tieBreakerModalPaper.reviews.map((r) => r.score)) -
-                Math.min(...tieBreakerModalPaper.reviews.map((r) => r.score))
-              ).toFixed(1)}
-              ). Under conference policy, you may invite an additional senior PC member to break the tie.
+              {(() => {
+                const modalStats = getPaperStats(tieBreakerModalPaper);
+                return (
+                  <>
+                    Current committee ratings span from{" "}
+                    <strong>
+                      {modalStats.minScore}/{modalStats.scaleMax}
+                    </strong>{" "}
+                    to{" "}
+                    <strong>
+                      {modalStats.maxScore}/{modalStats.scaleMax}
+                    </strong>{" "}
+                    (Score disagreement Δ = {modalStats.disagreement.toFixed(2)}). Under conference
+                    policy, you may assign an additional conflict-free PC member to break the tie.
+                  </>
+                );
+              })()}
             </div>
 
             <div className="space-y-2">
               <span className="block text-xs font-medium text-[#f2e7d5]">
                 Select Additional Expert Reviewer from Program Committee:
               </span>
-              <select
-                value={selectedTieBreakerReviewer}
-                onChange={(e) => setSelectedTieBreakerReviewer(e.target.value)}
-                className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
-              >
-                <option value="Dr. Elif Kaya (METU)">Dr. Elif Kaya (METU) · Bidding: Willing · Workload: 3/5</option>
-                <option value="Prof. David DeWitt (MIT)">Prof. David DeWitt (MIT) · Bidding: Willing · Workload: 2/5</option>
-                <option value="Dr. Elena Rostova (Stanford University)">Dr. Elena Rostova (Stanford University) · Bidding: Eager · Workload: 2/5</option>
-                <option value="Dr. Kemal Lindholm (KTH)">Dr. Kemal Lindholm (KTH) · Bidding: Willing · Workload: 1/5</option>
-              </select>
+              {!USE_MOCK ? (
+                loadingCandidates ? (
+                  <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-3 text-xs text-[#86868b]">
+                    Loading conflict-free Program Committee candidates...
+                  </div>
+                ) : candidateError ? (
+                  <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-3 text-xs text-rose-200">
+                    Failed to load candidates: {candidateError}
+                  </div>
+                ) : tieBreakerCandidates.length === 0 ? (
+                  <div className="rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-3 text-xs text-[#86868b]">
+                    No Program Committee members found for this conference. Add reviewers on the Paper Assignment page first.
+                  </div>
+                ) : (
+                  <select
+                    value={selectedTieBreakerId ?? ""}
+                    onChange={(e) =>
+                      setSelectedTieBreakerId(e.target.value ? Number(e.target.value) : null)
+                    }
+                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+                  >
+                    {!tieBreakerCandidates.some(
+                      (c) => !c.assigned && c.conflictType === null && c.assignedCount < c.workloadCap,
+                    ) && (
+                      <option value="">-- No eligible conflict-free reviewer available --</option>
+                    )}
+                    {tieBreakerCandidates.map((c) => {
+                      const fullName = `${c.title ? `${c.title} ` : ""}${c.firstName} ${c.lastName}`.trim();
+                      const aff = c.affiliation ? ` (${c.affiliation})` : "";
+                      const bid = c.bidLevel ? c.bidLevel.replace("_", " ") : "No bid";
+                      const ineligibleReason = c.assigned
+                        ? "Already assigned"
+                        : c.conflictType
+                          ? `COI: ${c.conflictType}`
+                          : c.assignedCount >= c.workloadCap
+                            ? "Workload full"
+                            : null;
+                      return (
+                        <option
+                          key={c.reviewerId}
+                          value={c.reviewerId}
+                          disabled={ineligibleReason !== null}
+                        >
+                          {fullName}
+                          {aff} · Bid: {bid} · Load: {c.assignedCount}/{c.workloadCap}
+                          {ineligibleReason ? ` [${ineligibleReason}]` : ""}
+                        </option>
+                      );
+                    })}
+                  </select>
+                )
+              ) : (
+                <select
+                  value={selectedTieBreakerReviewer}
+                  onChange={(e) => setSelectedTieBreakerReviewer(e.target.value)}
+                  className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+                >
+                  <option value="Dr. Elif Kaya (METU)">Dr. Elif Kaya (METU) · Bidding: Willing · Workload: 3/5</option>
+                  <option value="Prof. David DeWitt (MIT)">Prof. David DeWitt (MIT) · Bidding: Willing · Workload: 2/5</option>
+                  <option value="Dr. Elena Rostova (Stanford University)">Dr. Elena Rostova (Stanford University) · Bidding: Eager · Workload: 2/5</option>
+                  <option value="Dr. Kemal Lindholm (KTH)">Dr. Kemal Lindholm (KTH) · Bidding: Willing · Workload: 1/5</option>
+                </select>
+              )}
               <p className="text-[11px] text-[#86868b]">
-                Reviewer must have no institutional or co-authorship conflict of interest with the authors.
+                Reviewer must have no declared or co-authorship conflict of interest and must be under the conference workload cap.
               </p>
             </div>
 
@@ -579,8 +710,15 @@ export const Decide = ({
               >
                 Cancel
               </button>
-              <Btn solid onClick={handleConfirmTieBreaker}>
-                Confirm Tie-Breaker Assignment →
+              <Btn
+                solid
+                onClick={handleConfirmTieBreaker}
+                disabled={
+                  assigningTieBreaker ||
+                  (!USE_MOCK && (loadingCandidates || selectedTieBreakerId === null))
+                }
+              >
+                {assigningTieBreaker ? "Assigning..." : "Confirm Tie-Breaker Assignment →"}
               </Btn>
             </div>
           </div>
@@ -940,7 +1078,7 @@ export const Decide = ({
                   </button>
                 </div>
                 <p className="text-[#d0d0d5] leading-relaxed">
-                  The difference between maximum ({selectedStats.maxScore}/10) and minimum ({selectedStats.minScore}/10) review scores is high. The Program Committee Chair may assign an additional tie-breaker reviewer to resolve conflicting recommendations.
+                  The difference between maximum ({selectedStats.maxScore}/{selectedStats.scaleMax}) and minimum ({selectedStats.minScore}/{selectedStats.scaleMax}) review scores is high. The Program Committee Chair may assign an additional tie-breaker reviewer to resolve conflicting recommendations.
                 </p>
               </div>
             )}
