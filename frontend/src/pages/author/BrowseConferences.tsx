@@ -1,6 +1,7 @@
 import { CalendarDays, ChevronDown, Clock, Files, MapPin, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { conferenceApi, USE_PAPER_MOCK } from "@/api";
+import { PdfFileInput } from "@/components/PdfFileInput";
 import type { ConferenceSummaryDTO } from "@/types/models";
 import React, { useState, useMemo, useEffect } from "react";
 
@@ -107,7 +108,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
     email: currentUser?.email ?? "", affiliation: currentUser?.affiliation ?? "", isCorresponding: true,
   };
   const [newAuthors, setNewAuthors] = useState<CoAuthor[]>([lead]);
-  const [file, setFile] = useState<File>();
+  const [file, setFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const newFileName = file?.name ?? "";
   const newFileSize = file ? (file.size / 1048576).toFixed(2) + " MB" : "";
@@ -139,7 +140,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
     deadlineNotice: string,
     daysLeft: number
   ) => {
-    setFile(undefined);
+    setFile(null);
     setNewAuthors([lead]);
     setSubmittingTrack({
       conferenceId, trackId,
@@ -211,6 +212,11 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
       return;
     }
 
+    if (!file) {
+      setFormError("Please choose the manuscript PDF file.");
+      return;
+    }
+
     const createdPaper: AuthorManuscript = {
       id: `m-${Date.now()}`,
       title: newTitle.trim(),
@@ -239,7 +245,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
     setSaving(true);
     try {
-      await onPaperSubmitted?.(createdPaper, file);
+      await onPaperSubmitted?.(createdPaper, file ?? undefined);
       setSubmittingTrack(null);
       onNavigateToDashboard?.();
     } catch (err) {
@@ -744,8 +750,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block mb-1.5">
                   Manuscript PDF File *
                 </label>
-                <input required type="file" accept=".pdf,application/pdf" aria-label="Manuscript PDF"
-                  onChange={e => setFile(e.target.files?.[0])} className="block p-3 w-full" />
+                <PdfFileInput file={file} onChange={setFile} />
                 {USE_PAPER_MOCK && <p>Paper submission is in demo mode. This file will not be uploaded.</p>}
               </div>
 
