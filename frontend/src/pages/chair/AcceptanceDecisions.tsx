@@ -17,9 +17,11 @@ export interface PaperDecideItem {
     inst: string;
     score: number;
     recommendation: string;
+    confidence?: string;
     summary: string;
     strengths: string;
     weaknesses: string;
+    confidentialComments?: string;
     rubric: { novelty: number; rigor: number; evaluation: number; clarity: number };
   }[];
 }
@@ -329,9 +331,11 @@ export const Decide = ({
     inst: string;
     score: number;
     recommendation: string;
+    confidence?: string;
     summary: string;
     strengths: string;
     weaknesses: string;
+    confidentialComments?: string;
     rubric: { novelty: number; rigor: number; evaluation: number; clarity: number };
   } | null>(null);
 
@@ -753,43 +757,52 @@ export const Decide = ({
             </div>
 
             <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] border border-white/5">
-              <div className="text-sm">
-                <span className="text-[#86868b]">Reviewer Score:</span>{" "}
-                <span className="text-2xl font-light text-[#fcd386] ml-1">
-                  {activeReviewDetail.score}/10
-                </span>
+              <div className="text-sm flex flex-wrap items-center gap-3">
+                <div>
+                  <span className="text-[#86868b]">Reviewer Score:</span>{" "}
+                  <span className="text-2xl font-light text-[#fcd386] ml-1">
+                    {activeReviewDetail.score}/{activeReviewDetail.score > 5 ? 10 : 5}
+                  </span>
+                </div>
+                {activeReviewDetail.confidence && (
+                  <span className="text-xs px-2.5 py-0.5 rounded-full border border-white/10 bg-white/5 text-[#d0d0d5]">
+                    Confidence: <strong className="text-[#f2e7d5]">{activeReviewDetail.confidence}</strong>
+                  </span>
+                )}
               </div>
-              <Tag dark={activeReviewDetail.score >= 8}>{activeReviewDetail.recommendation}</Tag>
+              <Tag dark={activeReviewDetail.score >= (activeReviewDetail.score > 5 ? 8 : 4)}>
+                {activeReviewDetail.recommendation}
+              </Tag>
             </div>
 
             <div className="grid grid-cols-4 gap-2 text-center text-xs">
               <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
                 <div className="text-[10px] text-[#86868b] uppercase font-medium">Novelty</div>
                 <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.novelty}/10
+                  {activeReviewDetail.rubric.novelty}/{activeReviewDetail.rubric.novelty > 5 ? 10 : 5}
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
                 <div className="text-[10px] text-[#86868b] uppercase font-medium">Rigor</div>
                 <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.rigor}/10
+                  {activeReviewDetail.rubric.rigor}/{activeReviewDetail.rubric.rigor > 5 ? 10 : 5}
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
                 <div className="text-[10px] text-[#86868b] uppercase font-medium">Evaluation</div>
                 <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.evaluation}/10
+                  {activeReviewDetail.rubric.evaluation}/{activeReviewDetail.rubric.evaluation > 5 ? 10 : 5}
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-white/[0.02] border border-white/5">
                 <div className="text-[10px] text-[#86868b] uppercase font-medium">Clarity</div>
                 <div className="text-base font-semibold text-[#f2e7d5] mt-1">
-                  {activeReviewDetail.rubric.clarity}/10
+                  {activeReviewDetail.rubric.clarity}/{activeReviewDetail.rubric.clarity > 5 ? 10 : 5}
                 </div>
               </div>
             </div>
 
-            <div className="space-y-3 text-xs leading-relaxed max-h-[220px] overflow-y-auto pr-1">
+            <div className="space-y-3 text-xs leading-relaxed max-h-[260px] overflow-y-auto pr-1">
               <div>
                 <span className="font-semibold text-[#f2e7d5] block mb-1">Qualitative Summary:</span>
                 <p className="bg-white/[0.02] p-2.5 rounded-lg border border-white/5 text-[#d0d0d5]">
@@ -808,6 +821,15 @@ export const Decide = ({
                   {activeReviewDetail.weaknesses}
                 </p>
               </div>
+              {activeReviewDetail.confidentialComments && (
+                <div className="p-3 rounded-xl border border-rose-500/25 bg-rose-500/[0.06]">
+                  <span className="font-semibold text-rose-300 flex items-center gap-1.5 mb-1">
+                    <span>🔒</span>
+                    <span>Confidential Comments to PC Chair (Hidden from Authors):</span>
+                  </span>
+                  <p className="text-rose-100/90">{activeReviewDetail.confidentialComments}</p>
+                </div>
+              )}
             </div>
 
             <div className="pt-3 border-t border-white/10 flex justify-end">
@@ -1001,7 +1023,7 @@ export const Decide = ({
                 </span>
                 <span>·</span>
                 <span className="text-[#fcd386] font-semibold">
-                  Composite Review Score: {selectedPaper.avgScore} / 10
+                  Composite Review Score: {selectedPaper.avgScore} / {selectedStats.scaleMax}
                 </span>
               </div>
             </div>
@@ -1258,24 +1280,41 @@ export const Decide = ({
                   className="p-4 rounded-xl border border-white/10 bg-white/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-white/20 transition"
                 >
                   <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-sm text-[#f2e7d5]">{rev.reviewer}</span>
                       <span className="text-xs text-[#86868b]">({rev.inst})</span>
-                      <Tag dark={rev.score >= 8}>{rev.recommendation}</Tag>
+                      <Tag dark={rev.score >= (rev.score > 5 ? 8 : 4)}>{rev.recommendation}</Tag>
+                      {rev.confidence && (
+                        <span className="text-[11px] text-[#86868b]">· Conf: {rev.confidence}</span>
+                      )}
                     </div>
 
                     <p className="text-xs text-[#86868b] line-clamp-2 italic">"{rev.summary}"</p>
 
-                    <div className="flex items-center gap-4 text-xs pt-1">
+                    <div className="flex flex-wrap items-center gap-4 text-xs pt-1">
                       <span className="text-[#86868b]">
-                        Novelty: <strong className="text-[#f2e7d5]">{rev.rubric.novelty}/10</strong>
+                        Novelty:{" "}
+                        <strong className="text-[#f2e7d5]">
+                          {rev.rubric.novelty}/{rev.rubric.novelty > 5 ? 10 : 5}
+                        </strong>
                       </span>
                       <span className="text-[#86868b]">
-                        Rigor: <strong className="text-[#f2e7d5]">{rev.rubric.rigor}/10</strong>
+                        Rigor:{" "}
+                        <strong className="text-[#f2e7d5]">
+                          {rev.rubric.rigor}/{rev.rubric.rigor > 5 ? 10 : 5}
+                        </strong>
                       </span>
                       <span className="text-[#86868b]">
                         Evaluation:{" "}
-                        <strong className="text-[#f2e7d5]">{rev.rubric.evaluation}/10</strong>
+                        <strong className="text-[#f2e7d5]">
+                          {rev.rubric.evaluation}/{rev.rubric.evaluation > 5 ? 10 : 5}
+                        </strong>
+                      </span>
+                      <span className="text-[#86868b]">
+                        Clarity:{" "}
+                        <strong className="text-[#f2e7d5]">
+                          {rev.rubric.clarity}/{rev.rubric.clarity > 5 ? 10 : 5}
+                        </strong>
                       </span>
                     </div>
                   </div>
@@ -1284,7 +1323,7 @@ export const Decide = ({
                     <div className="text-right">
                       <div className="text-3xl font-light text-[#fcd386] tracking-tight">
                         {rev.score}
-                        <span className="text-xs text-[#86868b]">/10</span>
+                        <span className="text-xs text-[#86868b]">/{rev.score > 5 ? 10 : 5}</span>
                       </div>
                       <div className="text-[10px] text-[#86868b]">Reviewer Score</div>
                     </div>

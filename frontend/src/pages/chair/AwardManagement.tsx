@@ -415,7 +415,9 @@ export const Awards = ({
                       </div>
                       <div className="flex items-center justify-between text-xs pt-1">
                         <span className="text-[11px] text-[#86868b]">Score:</span>
-                        <span className="font-bold text-[#fcd386]">{winner.avgScore} / 10</span>
+                        <span className="font-bold text-[#fcd386]">
+                          {winner.avgScore} / {winner.avgScore > 5 ? 10 : 5}
+                        </span>
                       </div>
                       <div
                         className="text-[10px] text-[#d0d0d5] bg-black/25 px-2 py-1 rounded-md border border-white/5 truncate"
@@ -435,7 +437,7 @@ export const Awards = ({
                       </div>
                       {topCandidate && (
                         <div className="text-[11px] text-[#a0a0a5]">
-                          Top Nominee: <strong className="text-[#f2e7d5]">{topCandidate.avgScore}/10</strong> ({topCandidate.title.substring(0, 30)}...)
+                          Top Nominee: <strong className="text-[#f2e7d5]">{topCandidate.avgScore}/{topCandidate.avgScore > 5 ? 10 : 5}</strong> ({topCandidate.title.substring(0, 30)}...)
                         </div>
                       )}
                     </div>

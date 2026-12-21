@@ -252,7 +252,6 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     papersList[0] ||
     ({} as AssignedReviewPaper);
 
-  const [score, setScore] = useState<number>(activePaper.score || 8);
   const [originalityScore, setOriginalityScore] = useState<number>(
     activePaper.rubric?.novelty ? Math.min(5, Math.max(1, activePaper.rubric.novelty)) : 4,
   );
@@ -260,11 +259,34 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     activePaper.rubric?.rigor ? Math.min(5, Math.max(1, activePaper.rubric.rigor)) : 4,
   );
   const [evaluationScore, setEvaluationScore] = useState<number>(
-    activePaper.rubric?.empirical ? Math.min(5, Math.max(1, activePaper.rubric.empirical)) : 5,
+    activePaper.rubric?.empirical ? Math.min(5, Math.max(1, activePaper.rubric.empirical)) : 4,
   );
   const [clarityScore, setClarityScore] = useState<number>(
     activePaper.rubric?.clarity ? Math.min(5, Math.max(1, activePaper.rubric.clarity)) : 4,
   );
+  const score = Number(
+    ((originalityScore + rigorScore + evaluationScore + clarityScore) / 4).toFixed(2),
+  );
+  const suggestRecommendation = (avg: number): string => {
+    if (avg >= 4.5) return "Strong Accept";
+    if (avg >= 3.75) return "Accept";
+    if (avg >= 3.25) return "Weak Accept";
+    if (avg >= 2.75) return "Borderline";
+    if (avg >= 2.0) return "Weak Reject";
+    return "Reject";
+  };
+  const updateCriterion = (
+    setter: React.Dispatch<React.SetStateAction<number>>,
+    nextVal: number,
+    nextOrig: number,
+    nextRigor: number,
+    nextEval: number,
+    nextClarity: number,
+  ) => {
+    setter(nextVal);
+    const nextAvg = (nextOrig + nextRigor + nextEval + nextClarity) / 4;
+    setRecommendation(suggestRecommendation(nextAvg));
+  };
   const [confidenceLevel, setConfidenceLevel] = useState<string>(
     activePaper.confidence || "4 — High (Very familiar with literature and baselines)",
   );
@@ -288,15 +310,18 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
 
   const applyPaperToForm = (paper: AssignedReviewPaper) => {
     setSelectedPaperId(paper.id);
-    setScore(paper.score ? Math.round(paper.score) : 8);
-    setOriginalityScore(Math.min(5, Math.max(1, paper.rubric?.novelty ?? 4)));
-    setRigorScore(Math.min(5, Math.max(1, paper.rubric?.rigor ?? 4)));
-    setEvaluationScore(Math.min(5, Math.max(1, paper.rubric?.empirical ?? 4)));
-    setClarityScore(Math.min(5, Math.max(1, paper.rubric?.clarity ?? 4)));
+    const orig = Math.min(5, Math.max(1, paper.rubric?.novelty ?? 4));
+    const rig = Math.min(5, Math.max(1, paper.rubric?.rigor ?? 4));
+    const ev = Math.min(5, Math.max(1, paper.rubric?.empirical ?? 4));
+    const clar = Math.min(5, Math.max(1, paper.rubric?.clarity ?? 4));
+    setOriginalityScore(orig);
+    setRigorScore(rig);
+    setEvaluationScore(ev);
+    setClarityScore(clar);
     setConfidenceLevel(
       paper.confidence || "4 — High (Very familiar with literature and baselines)",
     );
-    setRecommendation(paper.recommendation || "Accept");
+    setRecommendation(paper.recommendation || suggestRecommendation((orig + rig + ev + clar) / 4));
     setSummary(paper.summary || "");
     setStrengths(paper.strengths || "");
     setWeaknesses(paper.weaknesses || "");
@@ -360,27 +385,13 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     showNotification(`Attached review PDF: ${file.name}`);
   };
 
-  const scoreLabels: Record<number, string> = {
-    10: "10 — Outstanding (Best Paper Candidate)",
-    9: "9 — Strong Accept (Definite accept, milestone paper)",
-    8: "8 — Accept (Solid technical contribution with sound evaluation)",
-    7: "7 — Weak Accept (Leaning accept, minor rebuttal clarifications needed)",
-    6: "6 — Borderline (Could go either way)",
-    5: "5 — Weak Reject (Leaning reject, missing important baselines)",
-    4: "4 — Reject (Significant flaws or insufficient novelty)",
-    3: "3 — Strong Reject (Major technical inaccuracies)",
-    2: "2 — Strong Reject (Out of scope or severely flawed)",
-    1: "1 — Fatal Flaws (Trivial or duplicate work)",
-  };
-
-  const handleScoreChange = (newScore: number) => {
-    setScore(newScore);
-    if (newScore >= 9) setRecommendation("Strong Accept");
-    else if (newScore === 8) setRecommendation("Accept");
-    else if (newScore === 7) setRecommendation("Weak Accept");
-    else if (newScore === 6) setRecommendation("Borderline");
-    else if (newScore === 5) setRecommendation("Weak Reject");
-    else setRecommendation("Reject");
+  const recommendationDescriptions: Record<string, string> = {
+    "Strong Accept": "Definite accept — strong novelty, technical depth, and evaluation",
+    Accept: "Solid technical contribution with sound methodology",
+    "Weak Accept": "Leaning accept — minor clarifications or polish needed",
+    Borderline: "Mixed strengths and weaknesses — needs committee discussion",
+    "Weak Reject": "Leaning reject — missing baselines or evaluation gaps",
+    Reject: "Significant technical flaws or insufficient contribution",
   };
 
   // Save as Draft
@@ -493,7 +504,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
       setPapersList(updated);
 
       showNotification(
-        `✓ Review successfully submitted for "#P-${activePaper.id}: ${activePaper.title}"! (Score: ${score}/10).`,
+        `✓ Review successfully submitted for "#P-${activePaper.id}: ${activePaper.title}"! (Composite Score: ${score.toFixed(2)}/5, ${recommendation}).`,
       );
     } catch (err) {
       showNotification(`✕ Review submission rejected: ${(err as Error).message}`);
@@ -618,7 +629,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                       <span className="text-[#86868b]">
                         Score:{" "}
                         <strong className="text-[#fcd386]">
-                          {p.score ? `${p.score}/10` : "Not scored"}
+                          {p.score != null ? `${Number(p.score).toFixed(2)}/${p.score > 5 ? 10 : 5}` : "Not scored"}
                         </strong>
                       </span>
                       <span className="text-[#fcd386] font-medium">
@@ -724,7 +735,9 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                         <button
                           key={n}
                           type="button"
-                          onClick={() => setOriginalityScore(n)}
+                          onClick={() =>
+                            updateCriterion(setOriginalityScore, n, n, rigorScore, evaluationScore, clarityScore)
+                          }
                           className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
                             originalityScore === n
                               ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
@@ -748,7 +761,9 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                         <button
                           key={n}
                           type="button"
-                          onClick={() => setRigorScore(n)}
+                          onClick={() =>
+                            updateCriterion(setRigorScore, n, originalityScore, n, evaluationScore, clarityScore)
+                          }
                           className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
                             rigorScore === n
                               ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
@@ -772,7 +787,9 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                         <button
                           key={n}
                           type="button"
-                          onClick={() => setEvaluationScore(n)}
+                          onClick={() =>
+                            updateCriterion(setEvaluationScore, n, originalityScore, rigorScore, n, clarityScore)
+                          }
                           className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
                             evaluationScore === n
                               ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
@@ -796,7 +813,9 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                         <button
                           key={n}
                           type="button"
-                          onClick={() => setClarityScore(n)}
+                          onClick={() =>
+                            updateCriterion(setClarityScore, n, originalityScore, rigorScore, evaluationScore, n)
+                          }
                           className={`py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ${
                             clarityScore === n
                               ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386]"
@@ -834,32 +853,33 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   </p>
                 </div>
 
-                {/* Overall Score */}
-                <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2 text-xs">
+                {/* Overall Score (auto-computed 1 - 5) & Recommendation */}
+                <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2.5 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] uppercase tracking-widest text-[#86868b] font-medium">
-                      Overall Composite Score (1 - 10) *
+                      Overall Score (1 - 5) & Recommendation *
                     </span>
-                    <span className="text-xs font-semibold text-[#fcd386]">{recommendation}</span>
+                    <span className="text-sm font-bold text-[#fcd386] font-mono">
+                      {score.toFixed(2)} / 5.00
+                    </span>
                   </div>
-                  <div className="grid grid-cols-5 sm:grid-cols-10 gap-1">
-                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        onClick={() => handleScoreChange(n)}
-                        className={`h-9 rounded-lg border font-semibold text-xs cursor-pointer transition ${
-                          score === n
-                            ? "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386] font-bold"
-                            : "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:text-white"
-                        }`}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                  </div>
+                  <select
+                    value={recommendation}
+                    onChange={(e) => setRecommendation(e.target.value)}
+                    className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+                  >
+                    <option value="Strong Accept">Strong Accept</option>
+                    <option value="Accept">Accept</option>
+                    <option value="Weak Accept">Weak Accept</option>
+                    <option value="Borderline">Borderline</option>
+                    <option value="Weak Reject">Weak Reject</option>
+                    <option value="Reject">Reject</option>
+                  </select>
                   <p className="text-[11px] text-[#86868b]">
-                    Rubric recommendation: <strong className="text-[#f2e7d5]">{scoreLabels[score]}</strong>
+                    Auto-averaged from the 4 criteria above:{" "}
+                    <strong className="text-[#f2e7d5]">
+                      {recommendationDescriptions[recommendation] || recommendation}
+                    </strong>
                   </p>
                 </div>
               </div>
@@ -1021,7 +1041,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
               {/* ACTION BUTTONS (SUBMIT REVIEW & SAVE DRAFT) */}
               <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="text-[11px] text-[#86868b] font-mono">
-                  RELATIONAL INTEGRITY: CHECK (score &gt;= 1 AND score &lt;= 10) PASSED
+                  RELATIONAL INTEGRITY: CHECK (criteria BETWEEN 1 AND 5) · SCORE = AVG(4 CRITERIA)
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Btn onClick={handleSaveDraft} disabled={submitting || loadingList || isReviewDeadlinePassed || activePaper.status === "Completed"}>
