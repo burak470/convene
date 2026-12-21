@@ -138,35 +138,55 @@ WHERE NOT EXISTS (SELECT 1
                   FROM `Review_Criterion` existing
                   WHERE existing.conference_id = c.conference_id);
 
--- 6. Backfill Review_Criterion_Score for existing seeded Review rows
+-- 6. Backfill Review_Criterion_Score for existing seeded Review rows on the 1-10 scale
 INSERT IGNORE INTO `Review_Criterion_Score` (`review_id`, `criterion_id`, `score`)
-SELECT r.review_id, rc.criterion_id, r.originality_score
+SELECT r.review_id,
+       rc.criterion_id,
+       CASE
+           WHEN r.originality_score IS NOT NULL THEN LEAST(10, r.originality_score * 2)
+           ELSE LEAST(10, GREATEST(1, CEIL(r.score)))
+       END
 FROM `Review` r
          JOIN `Paper` p ON p.paper_id = r.paper_id
          JOIN `Track` t ON t.track_id = p.track_id
          JOIN `Review_Criterion` rc ON rc.conference_id = t.conference_id AND rc.name = 'Originality & Novelty'
-WHERE r.originality_score IS NOT NULL;
+WHERE r.score IS NOT NULL;
 
 INSERT IGNORE INTO `Review_Criterion_Score` (`review_id`, `criterion_id`, `score`)
-SELECT r.review_id, rc.criterion_id, r.technical_quality_score
+SELECT r.review_id,
+       rc.criterion_id,
+       CASE
+           WHEN r.technical_quality_score IS NOT NULL THEN LEAST(10, r.technical_quality_score * 2)
+           ELSE LEAST(10, GREATEST(1, ROUND(r.score)))
+       END
 FROM `Review` r
          JOIN `Paper` p ON p.paper_id = r.paper_id
          JOIN `Track` t ON t.track_id = p.track_id
          JOIN `Review_Criterion` rc ON rc.conference_id = t.conference_id AND rc.name = 'Technical Quality & Rigor'
-WHERE r.technical_quality_score IS NOT NULL;
+WHERE r.score IS NOT NULL;
 
 INSERT IGNORE INTO `Review_Criterion_Score` (`review_id`, `criterion_id`, `score`)
-SELECT r.review_id, rc.criterion_id, r.evaluation_score
+SELECT r.review_id,
+       rc.criterion_id,
+       CASE
+           WHEN r.evaluation_score IS NOT NULL THEN LEAST(10, r.evaluation_score * 2)
+           ELSE LEAST(10, GREATEST(1, FLOOR(r.score)))
+       END
 FROM `Review` r
          JOIN `Paper` p ON p.paper_id = r.paper_id
          JOIN `Track` t ON t.track_id = p.track_id
          JOIN `Review_Criterion` rc ON rc.conference_id = t.conference_id AND rc.name = 'Empirical Evaluation'
-WHERE r.evaluation_score IS NOT NULL;
+WHERE r.score IS NOT NULL;
 
 INSERT IGNORE INTO `Review_Criterion_Score` (`review_id`, `criterion_id`, `score`)
-SELECT r.review_id, rc.criterion_id, r.clarity_score
+SELECT r.review_id,
+       rc.criterion_id,
+       CASE
+           WHEN r.clarity_score IS NOT NULL THEN LEAST(10, r.clarity_score * 2)
+           ELSE LEAST(10, GREATEST(1, ROUND(r.score * 4) - CEIL(r.score) - ROUND(r.score) - FLOOR(r.score)))
+       END
 FROM `Review` r
          JOIN `Paper` p ON p.paper_id = r.paper_id
          JOIN `Track` t ON t.track_id = p.track_id
          JOIN `Review_Criterion` rc ON rc.conference_id = t.conference_id AND rc.name = 'Clarity & Style'
-WHERE r.clarity_score IS NOT NULL;
+WHERE r.score IS NOT NULL;

@@ -35,14 +35,18 @@ VALUES (1),
 
 -- Note: ICDE 2027 (conference_id = 3) starts with an open deadline and is closed at the end of this file.
 INSERT IGNORE INTO `Conference` (`conference_id`, `name`, `location_city`, `location_country`, `start_date`, `end_date`,
-                                 `submission_deadline`, `review_deadline`, `registration_deadline`, `attendee_count`,
-                                 `chair_id`, `area_id`, `approval_status`)
+                                 `submission_deadline`, `review_deadline`, `camera_ready_deadline`,
+                                 `registration_deadline`, `attendee_count`, `chair_id`, `area_id`, `approval_status`)
 VALUES (1, 'SIGMOD 2027', 'Ankara', 'Turkiye', '2027-06-21', '2027-06-26', '2027-02-01 23:59:59', '2027-03-15 23:59:59',
-        '2027-05-15 23:59:59', 420, 1, 1, 'Approved'),
+        '2027-05-01 23:59:59', '2027-05-15 23:59:59', 420, 1, 1, 'Approved'),
        (2, 'VLDB 2027', 'London', 'United Kingdom', '2027-08-31', '2027-09-04', '2027-03-10 23:59:59',
-        '2027-04-20 23:59:59', '2027-07-15 23:59:59', 380, 2, 1, 'Approved'),
+        '2027-04-20 23:59:59', '2027-07-01 23:59:59', '2027-07-15 23:59:59', 380, 2, 1, 'Approved'),
        (3, 'ICDE 2027', 'Berlin', 'Germany', '2027-04-12', '2027-04-16', NOW() + INTERVAL 1 DAY, NULL,
-        '2027-03-20 23:59:59', 300, 1, 1, 'Approved');
+        '2027-03-30 23:59:59', '2027-03-20 23:59:59', 300, 1, 1, 'Approved'),
+       (4, 'KDD 2027', 'Tokyo', 'Japan', '2027-09-14', '2027-09-18', '2027-04-15 23:59:59', '2027-06-01 23:59:59',
+        '2027-07-20 23:59:59', '2027-08-15 23:59:59', 0, 2, 3, 'Pending Approval'),
+       (5, 'SOSP 2027', 'Zurich', 'Switzerland', '2027-10-18', '2027-10-21', '2027-05-10 23:59:59',
+        '2027-06-25 23:59:59', '2027-08-15 23:59:59', '2027-09-20 23:59:59', 260, 2, 2, 'Approved');
 
 INSERT IGNORE INTO `Track` (`track_id`, `name`, `description`, `conference_id`)
 VALUES (1, 'Storage Systems', 'LSM trees, NVRAM, flash storage, and write-amplification minimization', 1),
@@ -51,6 +55,10 @@ VALUES (1, 'Storage Systems', 'LSM trees, NVRAM, flash storage, and write-amplif
        (4, 'Distributed Systems', 'Cloud-native transactions, replication, and consensus protocols', 1),
        (5, 'Machine Learning & Databases', 'ML-enhanced database internals and data systems for AI workloads', 2),
        (6, 'Core Database Systems', 'Concurrency control, indexing, and buffer management', 2),
+       (7, 'Graph & Foundation Models', 'Large-scale graph mining and data-centric AI pipelines', 4),
+       (8, 'Applied Data Science', 'Industrial data mining, recommender systems, and anomaly detection', 4),
+       (9, 'Consensus & Replication', 'Fault-tolerant state-machine replication and geo-distributed storage', 5),
+       (10, 'Cloud Native Infrastructure', 'Serverless runtimes, isolation, and kernel-bypass networking', 5),
        (101, 'Graph Data Management', 'Graph storage, traversal and vector search', 3),
        (102, 'Query Optimization', 'Cost models, cardinality estimation and plan search', 3);
 
@@ -218,6 +226,13 @@ VALUES (1, 1),
        (11, 2),
        (12, 2),
        (14, 2);
+
+-- Pending PC Invitations so reviewers can test Accept / Decline (Requirement 2.a)
+INSERT IGNORE INTO `PC_Invitation` (`conference_id`, `reviewer_id`, `status`)
+VALUES (2, 13, 'Pending'),
+       (2, 15, 'Pending'),
+       (5, 1, 'Pending'),
+       (5, 10, 'Pending');
 
 INSERT IGNORE INTO `Paper` (`paper_id`, `title`, `abstract`, `submission_date`, `status`, `track_id`,
                             `decision_chair_id`)
@@ -511,7 +526,9 @@ INSERT IGNORE INTO `Session` (`session_id`, `title`, `session_chair`, `start_tim
 VALUES (1, 'Storage & Indexing Innovations', 'Prof. Michael Stonebraker', '2027-06-21 09:00:00',
         '2027-06-21 11:00:00', 1, 1),
        (2, 'Next-Gen Query Optimization', 'Prof. Rana Hakem', '2027-06-21 13:30:00',
-        '2027-06-21 15:30:00', 1, 2);
+        '2027-06-21 15:30:00', 1, 2),
+       (3, 'Distributed Transactions & Cloud', 'Prof. Leo Referee', '2027-06-21 09:00:00',
+        '2027-06-21 11:00:00', 1, 3);
 
 INSERT IGNORE INTO `Paper` (`paper_id`, `title`, `abstract`, `submission_date`, `status`, `track_id`, `session_id`,
                             `decision_chair_id`, `decision_date`)
@@ -532,7 +549,13 @@ VALUES (1, 'Adaptive LSM-Tree Compaction for NVMe Arrays',
         '2026-12-05 16:20:00', 'Under Review', 1, NULL, 1, NULL),
        (6, 'Vectorized Join Execution on Heterogeneous GPUs',
         'Hybrid CPU-GPU hash join pipeline with adaptive memory spilling.',
-        '2026-12-06 12:00:00', 'Under Review', 2, NULL, 1, NULL);
+        '2026-12-06 12:00:00', 'Under Review', 2, NULL, 1, NULL),
+       (7, 'Main-Memory Hybrid HTAP Storage Engines',
+        'Low-overhead snapshot isolation combining row-oriented OLTP deltas with columnar analytical partitions.',
+        '2026-12-07 09:30:00', 'Under Review', 1, NULL, 1, NULL),
+       (8, 'Cost-Based Materialized View Selection for Lakehouses',
+        'Incremental view maintenance optimizer balancing cloud object-store scan savings against storage budget.',
+        '2026-12-08 11:15:00', 'Under Review', 2, NULL, 1, NULL);
 
 INSERT IGNORE INTO `Writes` (`author_id`, `paper_id`, `author_order`)
 VALUES (201, 1, 1),
@@ -543,7 +566,11 @@ VALUES (201, 1, 1),
        (201, 3, 2),
        (201, 4, 1),
        (202, 5, 1),
-       (203, 6, 1);
+       (203, 6, 1),
+       (1, 7, 1),
+       (201, 7, 2),
+       (202, 8, 1),
+       (203, 8, 2);
 
 INSERT IGNORE INTO `PaperKeyword` (`paper_id`, `keyword`)
 VALUES (1, 'LSM-Tree'),
@@ -553,7 +580,15 @@ VALUES (1, 'LSM-Tree'),
        (3, 'Distributed Transactions'),
        (4, 'Graph Partitioning'),
        (5, 'Flash Caching'),
-       (6, 'GPU Joins');
+       (6, 'GPU Joins'),
+       (7, 'HTAP'),
+       (8, 'Materialized Views');
+
+-- Sample PDF version 1 for all remaining seeded papers so downloads work everywhere
+INSERT IGNORE INTO `PaperVersion` (`paper_id`, `version_no`, `file`, `submitted_at`, `revision_note`)
+SELECT p.paper_id, 1, @demo_pdf, p.submission_date, NULL
+FROM `Paper` p
+WHERE NOT EXISTS (SELECT 1 FROM `PaperVersion` pv WHERE pv.paper_id = p.paper_id);
 
 INSERT IGNORE INTO `Assigned` (`paper_id`, `reviewer_id`, `chair_id`)
 VALUES (1, 211, 1),
@@ -566,38 +601,54 @@ VALUES (1, 211, 1),
        (4, 212, 1),
        (5, 211, 1),
        (5, 212, 1),
-       (6, 213, 1);
+       (6, 213, 1),
+       (7, 11, 1),
+       (7, 12, 1),
+       (8, 11, 1),
+       (8, 12, 1);
 
 INSERT IGNORE INTO `Review` (`review_id`, `comments`, `score`, `submission_date`, `paper_id`, `reviewer_id`,
                              `originality_score`, `technical_quality_score`, `evaluation_score`, `clarity_score`,
                              `confidence`, `recommendation`, `confidential_comments`)
 VALUES (201, 'Strong systems contribution with thorough NVMe benchmarks and clean ablation studies.',
-        4.75, '2026-12-12 10:00:00', 1, 211, 5, 5, 5, 4, 'High', 'Strong Accept',
+        9.25, '2026-12-12 10:00:00', 1, 211, NULL, NULL, NULL, NULL, '4 - High', 'Strong Accept',
         'Top candidate for Storage Systems Best Paper Award.'),
        (202, 'Very solid experimental design and practical compaction heuristics.',
-        4.50, '2026-12-13 11:00:00', 1, 212, 4, 5, 5, 4, 'High', 'Strong Accept',
+        8.75, '2026-12-13 11:00:00', 1, 212, NULL, NULL, NULL, NULL, '4 - High', 'Strong Accept',
         'Clearly above SIGMOD bar.'),
        (203, 'Impressive accuracy on skewed multi-join benchmarks with tiny model footprint.',
-        4.50, '2026-12-12 14:00:00', 2, 211, 5, 4, 5, 4, 'High', 'Accept',
+        8.75, '2026-12-12 14:00:00', 2, 211, NULL, NULL, NULL, NULL, '4 - High', 'Accept',
         'Well-written paper.'),
        (204, 'Compelling evaluation against PostgreSQL and DuckDB optimizers.',
-        4.25, '2026-12-13 16:00:00', 2, 213, 4, 4, 5, 4, 'Medium', 'Accept',
+        8.25, '2026-12-13 16:00:00', 2, 213, NULL, NULL, NULL, NULL, '3 - Medium', 'Accept',
         'Minor typos in Section 4.'),
        (205, 'Clean deterministic protocol with strong geo-distributed latency results.',
-        4.75, '2026-12-14 09:30:00', 3, 212, 5, 5, 4, 5, 'High', 'Strong Accept',
+        9.25, '2026-12-14 09:30:00', 3, 212, NULL, NULL, NULL, NULL, '4 - High', 'Strong Accept',
         'Excellent distributed systems contribution.'),
        (206, 'Great scalability numbers across five regions; proofs are rigorous.',
-        4.50, '2026-12-14 15:00:00', 3, 213, 4, 5, 5, 4, 'High', 'Accept',
+        8.75, '2026-12-14 15:00:00', 3, 213, NULL, NULL, NULL, NULL, '4 - High', 'Accept',
         'Ready for acceptance.'),
        (207, 'Novel streaming partitioning formulation with impressive throughput on trillion-edge graphs.',
-        4.75, '2026-12-15 10:00:00', 4, 211, 5, 5, 4, 5, 'High', 'Strong Accept',
+        9.25, '2026-12-15 10:00:00', 4, 211, NULL, NULL, NULL, NULL, '4 - High', 'Strong Accept',
         'Exciting work.'),
        (208, 'Missing comparisons against recent distributed partitioners and unclear memory bounds.',
-        2.50, '2026-12-15 18:00:00', 4, 212, 3, 2, 2, 3, 'Medium', 'Weak Reject',
-        'Notable disagreement with other reviewer; needs chair discussion.'),
+        3.50, '2026-12-15 18:00:00', 4, 212, NULL, NULL, NULL, NULL, '3 - Medium', 'Strong Reject',
+        'Major disagreement with other reviewer; needs tie-breaker.'),
        (209, 'Promising io_uring design, though tail latency under contention needs more analysis.',
-        3.75, '2026-12-16 11:00:00', 5, 211, 4, 4, 3, 4, 'Medium', 'Weak Accept',
-        'Waiting for second reviewer before final decision.');
+        7.50, '2026-12-16 11:00:00', 5, 211, NULL, NULL, NULL, NULL, '3 - Medium', 'Weak Accept',
+        'Waiting for second reviewer before final decision.'),
+       (210, 'Well-engineered HTAP storage layer with strong analytical scan throughput.',
+        8.50, '2026-12-16 14:00:00', 7, 11, NULL, NULL, NULL, NULL, '4 - High', 'Accept',
+        'Chair is co-author; decision must be delegated.'),
+       (211, 'Solid experimental methodology and clear concurrency proofs.',
+        8.00, '2026-12-17 09:00:00', 7, 12, NULL, NULL, NULL, NULL, '4 - High', 'Accept',
+        'Strong paper overall.'),
+       (212, 'Practical lakehouse view selection model with realistic TPC-DS workloads.',
+        8.25, '2026-12-16 15:30:00', 8, 11, NULL, NULL, NULL, NULL, '4 - High', 'Accept',
+        'Ready for chair decision.'),
+       (213, 'Clear cost model; incremental refresh overhead is well bounded.',
+        7.75, '2026-12-17 11:20:00', 8, 12, NULL, NULL, NULL, NULL, '3 - Medium', 'Weak Accept',
+        'Recommended for acceptance.');
 
 INSERT IGNORE INTO `Award` (`award_id`, `name`, `award_date`, `description`, `prize_amount`, `conference_id`,
                             `paper_id`)
