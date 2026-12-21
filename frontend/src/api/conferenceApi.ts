@@ -1,6 +1,13 @@
 import { apiClient } from "@/api/client";
 import type { ConferenceSummaryDTO, CreateConferenceRequest } from "@/types/models";
 
+export interface CommitteeInvitation {
+  conferenceId: number;
+  name: string;
+  reviewDeadline: string;
+  invitedAt: string;
+}
+
 export interface DirectoryItem { id: number; name: string; affiliation?: string }
 
 async function list(scope: string): Promise<ConferenceSummaryDTO[]> {
@@ -8,6 +15,12 @@ async function list(scope: string): Promise<ConferenceSummaryDTO[]> {
 }
 
 export const conferenceApi = {
+  async invitations() {
+    return (await apiClient.get<CommitteeInvitation[]>("/conferences/invitations")).data;
+  },
+  async respond(conferenceId: number, decision: "Accepted" | "Declined") {
+    await apiClient.patch("/conferences/" + conferenceId + "/invitation", { decision });
+  },
   listSponsorable: () => list("sponsorable"),
   listChairConferences: () => list("chair"),
   listReviewerConferences: () => list("reviewer"),

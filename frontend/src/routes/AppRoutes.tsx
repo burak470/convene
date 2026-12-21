@@ -3,6 +3,7 @@ import type { ConfSponsorshipApplication } from "@/types/models";
 import { sponsorshipApi } from "@/api/sponsorshipApi";
 import { authApi } from "@/api";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Invitations } from "@/pages/Invitations";
 import { AppLayout } from "@/routes/AppLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useConference } from "@/context/ConferenceContext";
@@ -118,6 +119,7 @@ export const AppRoutes = () => {
         {/* Protected Routes */}
         {authed && (
           <>
+            <Route path={"/" + section + "/invitations"} element={<Invitations />} />
             {/* Chair Module */}
             <Route
               path="/chair/dashboard"
