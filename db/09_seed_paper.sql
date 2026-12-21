@@ -1,9 +1,10 @@
 SET NAMES utf8mb4;
 USE convene_db;
 
--- Demo data of the Author / Paper module.
+-- Demo data of the Author / Paper module. Local development only.
 -- Users, conferences and tracks 1-6 are the same rows as in 04_seed_sponsor.sql; INSERT IGNORE lets
 -- either file run with or without the other.
+-- Ada Yazar (ada.yazar@example.edu) and Can Ortak (can.ortak@example.edu) sign in with the password author123.
 
 -- Chairs
 INSERT IGNORE INTO `User` (`user_id`, `first_name`, `last_name`, `email`, `password`, `is_admin`, `affiliation`,
@@ -17,12 +18,14 @@ INSERT IGNORE INTO `Chair` (`user_id`)
 VALUES (1),
        (2);
 
--- Authors (101, 102), a registered user without any role yet (103) and reviewers (111, 112)
+-- Authors (101, 102), a registered author without papers (103) and reviewers (111, 112)
 INSERT IGNORE INTO `User` (`user_id`, `first_name`, `last_name`, `email`, `password`, `affiliation`, `title`,
                            `address_country`, `address_city`)
-VALUES (101, 'Ada', 'Yazar', 'ada.yazar@example.edu', 'demo-author-hash', 'Bilkent University', 'PhD Student',
+VALUES (101, 'Ada', 'Yazar', 'ada.yazar@example.edu',
+        'f9b30fd9aeae6c5f6f6dbae00def499f6355c6849bfc3e42e9e854a89e306ea775a8136a9459061315b9be3e9087fb2d', 'Bilkent University', 'PhD Student',
         'Türkiye', 'Ankara'),
-       (102, 'Can', 'Ortak', 'can.ortak@example.edu', 'demo-author-hash', 'METU', 'Dr.', 'Türkiye', 'Ankara'),
+       (102, 'Can', 'Ortak', 'can.ortak@example.edu',
+        'f9b30fd9aeae6c5f6f6dbae00def499f6355c6849bfc3e42e9e854a89e306ea775a8136a9459061315b9be3e9087fb2d', 'METU', 'Dr.', 'Türkiye', 'Ankara'),
        (103, 'Elif', 'Aday', 'elif.aday@example.edu', 'demo-author-hash', 'Boğaziçi University', 'Dr.', 'Türkiye',
         'İstanbul'),
        (111, 'Rana', 'Hakem', 'rana.hakem@example.edu', 'demo-reviewer-hash', 'TU Munich', 'Prof.', 'Germany',
@@ -32,7 +35,8 @@ VALUES (101, 'Ada', 'Yazar', 'ada.yazar@example.edu', 'demo-author-hash', 'Bilke
 
 INSERT IGNORE INTO `Author` (`user_id`)
 VALUES (101),
-       (102);
+       (102),
+       (103);
 
 INSERT IGNORE INTO `Reviewer` (`user_id`)
 VALUES (111),
