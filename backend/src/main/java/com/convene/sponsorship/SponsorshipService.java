@@ -16,6 +16,7 @@ import com.convene.sponsorship.dto.SponsorshipOverviewDto;
 import com.convene.sponsorship.dto.TrackOptionDto;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,11 +28,11 @@ import java.util.Set;
 public class SponsorshipService {
 
     private final SponsorshipRepository repo;
-    private final SponsorPasswordHasher passwordHasher;
+    private final PasswordEncoder passwordEncoder;
 
-    public SponsorshipService(SponsorshipRepository repo, SponsorPasswordHasher passwordHasher) {
+    public SponsorshipService(SponsorshipRepository repo, PasswordEncoder passwordEncoder) {
         this.repo = repo;
-        this.passwordHasher = passwordHasher;
+        this.passwordEncoder = passwordEncoder;
     }
 
 
@@ -50,7 +51,7 @@ public class SponsorshipService {
             normalizedEmails.add(clean);
         }
 
-        String passwordHash = passwordHasher.hash(req.password());
+        String passwordHash = passwordEncoder.encode(req.password());
         int sponsorId = repo.insertSponsor(
                 "Active",
                 req.name().trim(),
@@ -83,7 +84,7 @@ public class SponsorshipService {
         SponsorAuthRecord auth = repo.findSponsorByEmail(cleanEmail)
                 .orElseThrow(() -> new SponsorshipException(HttpStatus.UNAUTHORIZED, "Invalid corporate email or password."));
 
-        if (!passwordHasher.matches(req.password(), auth.passwordHash())) {
+        if (!passwordEncoder.matches(req.password(), auth.passwordHash())) {
             throw new SponsorshipException(HttpStatus.UNAUTHORIZED, "Invalid corporate email or password.");
         }
 
@@ -203,6 +204,17 @@ public class SponsorshipService {
     public List<TrackOptionDto> listTrackOptionsForDecision(int sponsorshipId) {
         repo.findApplicationById(sponsorshipId)
                 .orElseThrow(() -> new SponsorshipException(HttpStatus.NOT_FOUND, "Sponsorship not found: " + sponsorshipId));
+
+        return repo.findTrackOptionsForDecision(sponsorshipId);
+    }
+
+    public List<TrackOptionDto> listTrackOptionsForDecision(int sponsorshipId, int chairId) {
+        SponsorshipOverviewDto existing = repo.findApplicationById(sponsorshipId)
+                .orElseThrow(() -> new SponsorshipException(HttpStatus.NOT_FOUND, "Sponsorship not found: " + sponsorshipId));
+
+        if (!repo.isChairOfConference(existing.conferenceId(), chairId)) {
+            throw new SponsorshipException(HttpStatus.FORBIDDEN, "You are not the chair of this sponsorship's conference.");
+        }
 
         return repo.findTrackOptionsForDecision(sponsorshipId);
     }

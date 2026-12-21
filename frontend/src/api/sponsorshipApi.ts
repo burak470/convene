@@ -9,9 +9,6 @@ import type {
   CreatePackageRequest,
   CreateSponsorshipRequest,
   PackageCatalogDto,
-  RegisterSponsorRequest,
-  SponsorAuthResponse,
-  SponsorLoginRequest,
   SponsorPortfolioResponse,
   SponsorProfileDto,
   SponsorshipDecisionRequestDto,
@@ -23,16 +20,8 @@ import {
   defaultSponsorshipPackages,
 } from "@/data/mockData";
 
-const chairHeaders = () => ({
-  "X-User-Id": localStorage.getItem("convene_user_id") || "1",
-});
-
-const sponsorHeaders = () => ({
-  "X-Sponsor-Id": localStorage.getItem("convene_sponsor_id") || "2",
-});
-
 export const sponsorshipApi = {
-  // --- Live Spring Boot DTO methods (Role 5) ---
+  // --- Live Spring Boot DTO methods (authenticated via HTTP session cookie) ---
 
   async getBenefits(): Promise<BenefitDto[]> {
     if (USE_MOCK) return [];
@@ -41,8 +30,8 @@ export const sponsorshipApi = {
   },
 
   async getCatalogPackages(
-      conferenceId?: number,
-      chairOnly = false,
+    conferenceId?: number,
+    chairOnly = false,
   ): Promise<PackageCatalogDto[]> {
     if (USE_MOCK) return [];
     const { data } = await apiClient.get<PackageCatalogDto[]>("/sponsorships/packages", {
@@ -50,24 +39,19 @@ export const sponsorshipApi = {
         ...(conferenceId !== undefined ? { conferenceId } : {}),
         ...(chairOnly ? { chairOnly: true } : {}),
       },
-      headers: chairOnly ? chairHeaders() : undefined,
     });
     return data;
   },
 
   async createPackageDto(payload: CreatePackageRequest): Promise<PackageCatalogDto> {
-    const { data } = await apiClient.post<PackageCatalogDto>(
-        "/sponsorships/packages",
-        payload,
-        { headers: chairHeaders() },
-    );
+    const { data } = await apiClient.post<PackageCatalogDto>("/sponsorships/packages", payload);
     return data;
   },
 
   async getPackageTracks(packageId: number): Promise<TrackOptionDto[]> {
     if (USE_MOCK) return [];
     const { data } = await apiClient.get<TrackOptionDto[]>(
-        `/sponsorships/packages/${packageId}/tracks`,
+      `/sponsorships/packages/${packageId}/tracks`,
     );
     return data;
   },
@@ -76,79 +60,52 @@ export const sponsorshipApi = {
     if (USE_MOCK) return [];
     const { data } = await apiClient.get<SponsorshipOverviewDto[]>("/sponsorships", {
       params: { conferenceId },
-      headers: chairHeaders(),
     });
     return data;
   },
 
   async getMyPortfolio(): Promise<SponsorPortfolioResponse> {
-    const { data } = await apiClient.get<SponsorPortfolioResponse>("/sponsorships/mine", {
-      headers: sponsorHeaders(),
-    });
+    const { data } = await apiClient.get<SponsorPortfolioResponse>("/sponsorships/mine");
     return data;
   },
 
   async submitSponsorshipDto(
-      payload: CreateSponsorshipRequest,
+    payload: CreateSponsorshipRequest,
   ): Promise<SponsorshipOverviewDto> {
-    const { data } = await apiClient.post<SponsorshipOverviewDto>(
-        "/sponsorships",
-        payload,
-        { headers: sponsorHeaders() },
-    );
+    const { data } = await apiClient.post<SponsorshipOverviewDto>("/sponsorships", payload);
     return data;
   },
 
   async getTrackOptions(sponsorshipId: number): Promise<TrackOptionDto[]> {
     const { data } = await apiClient.get<TrackOptionDto[]>(
-        `/sponsorships/${sponsorshipId}/track-options`,
-        { headers: chairHeaders() },
+      `/sponsorships/${sponsorshipId}/track-options`,
     );
     return data;
   },
 
   async decideSponsorship(
-      sponsorshipId: number,
-      payload: SponsorshipDecisionRequestDto,
+    sponsorshipId: number,
+    payload: SponsorshipDecisionRequestDto,
   ): Promise<SponsorshipOverviewDto> {
     const { data } = await apiClient.patch<SponsorshipOverviewDto>(
-        `/sponsorships/${sponsorshipId}/status`,
-        payload,
-        { headers: chairHeaders() },
+      `/sponsorships/${sponsorshipId}/status`,
+      payload,
     );
     return data;
   },
 
-  // --- Sponsor Auth endpoints ---
-
-  async registerSponsor(payload: RegisterSponsorRequest): Promise<SponsorAuthResponse> {
-    const { data } = await apiClient.post<SponsorAuthResponse>("/sponsors/register", payload);
-    localStorage.setItem("convene_sponsor_id", String(data.sponsor.sponsorId));
-    localStorage.setItem("convene_sponsor_name", data.sponsor.name);
-    return data;
-  },
-
-  async loginSponsor(payload: SponsorLoginRequest): Promise<SponsorAuthResponse> {
-    const { data } = await apiClient.post<SponsorAuthResponse>("/sponsors/login", payload);
-    localStorage.setItem("convene_sponsor_id", String(data.sponsor.sponsorId));
-    localStorage.setItem("convene_sponsor_name", data.sponsor.name);
-    return data;
-  },
-
   async getSponsorProfile(): Promise<SponsorProfileDto> {
-    const { data } = await apiClient.get<SponsorProfileDto>("/sponsors/me", {
-      headers: sponsorHeaders(),
-    });
+    const { data } = await apiClient.get<SponsorProfileDto>("/sponsors/me");
     return data;
   },
 
-  // --- Legacy compatibility wrappers for ConferenceContext ---
+  // --- Compatibility wrappers for ConferenceContext ---
 
   async listPackages(conferenceId?: number): Promise<ConfSponsorshipPackage[]> {
     if (USE_MOCK) {
       return defaultSponsorshipPackages;
     }
-    const list = await this.getCatalogPackages(conferenceId);
+    const list = await this.getCatalogPackages(conferenceId, conferenceId !== undefined);
     return list.map((p) => ({
       id: String(p.packageId),
       conference: p.conferenceName,
@@ -163,15 +120,16 @@ export const sponsorshipApi = {
 
   async createPackage(pkg: ConfSponsorshipPackage): Promise<ConfSponsorshipPackage> {
     if (USE_MOCK) return pkg;
-    const { data } = await apiClient.post<ConfSponsorshipPackage>("/sponsorships/packages", pkg, {
-      headers: chairHeaders(),
-    });
+    const { data } = await apiClient.post<ConfSponsorshipPackage>("/sponsorships/packages", pkg);
     return data;
   },
 
-  async listApplications(conferenceId = 1): Promise<ConfSponsorshipApplication[]> {
+  async listApplications(conferenceId?: number): Promise<ConfSponsorshipApplication[]> {
     if (USE_MOCK) {
       return defaultSponsorshipApplications;
+    }
+    if (conferenceId === undefined) {
+      return [];
     }
     const list = await this.getChairApplications(conferenceId);
     return list.map((a) => ({
@@ -192,15 +150,15 @@ export const sponsorshipApi = {
   },
 
   async submitApplication(
-      application: ConfSponsorshipApplication,
+    application: ConfSponsorshipApplication,
   ): Promise<ConfSponsorshipApplication> {
     if (USE_MOCK) return application;
     return application;
   },
 
   async decideApplication(
-      sponsorshipId: number,
-      payload: SponsorshipDecisionRequest,
+    sponsorshipId: number,
+    payload: SponsorshipDecisionRequest,
   ): Promise<void> {
     if (USE_MOCK) return;
     await this.decideSponsorship(sponsorshipId, payload);

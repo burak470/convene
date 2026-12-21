@@ -150,19 +150,34 @@ public class SponsorshipRepository {
 
     public List<PackageCatalogDto> findActivePackages(Integer conferenceId) {
         String sql = """
-                SELECT package_id, package_type, description, package_cost,
-                       conference_id, conference_name, start_date, end_date,
-                       has_naming_rights, benefits, approved_sponsors, spots_remaining
-                FROM PackageCatalog
-                WHERE end_date >= CURDATE()
-                  AND (:conferenceId IS NULL OR conference_id = :conferenceId)
-                ORDER BY conference_name, package_cost DESC
+                SELECT pc.package_id, pc.package_type, pc.description, pc.package_cost,
+                       pc.conference_id, pc.conference_name, pc.start_date, pc.end_date,
+                       pc.has_naming_rights, pc.benefits, pc.approved_sponsors, pc.spots_remaining
+                FROM PackageCatalog pc
+                JOIN `Conference` c ON c.conference_id = pc.conference_id
+                WHERE pc.end_date >= CURDATE()
+                  AND c.approval_status = 'Approved'
+                  AND (:conferenceId IS NULL OR pc.conference_id = :conferenceId)
+                ORDER BY pc.conference_name, pc.package_cost DESC
                 """;
 
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("conferenceId", conferenceId);
 
         return jdbc.query(sql, params, PACKAGE_CATALOG_MAPPER);
+    }
+
+    public boolean isChairOfConference(int conferenceId, int chairId) {
+        String sql = """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM `Conference`
+                    WHERE conference_id = :conferenceId
+                      AND chair_id = :chairId
+                )
+                """;
+        Integer exists = jdbc.queryForObject(sql, Map.of("conferenceId", conferenceId, "chairId", chairId), Integer.class);
+        return exists != null && exists == 1;
     }
 
     public List<PackageCatalogDto> findChairConferencePackages(int conferenceId, int chairId) {

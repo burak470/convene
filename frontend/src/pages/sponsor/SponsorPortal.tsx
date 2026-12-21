@@ -31,9 +31,13 @@ export const SponsorPortal = ({
                                 companyName,
                                 onAddApplication,
                               }: SponsorPortalProps) => {
-  const [activeCompanyName, setActiveCompanyName] = useState(
-      localStorage.getItem("convene_sponsor_name") || companyName,
-  );
+  const [activeCompanyName, setActiveCompanyName] = useState(companyName);
+
+  useEffect(() => {
+    if (companyName) {
+      setActiveCompanyName(companyName);
+    }
+  }, [companyName]);
 
   const [packages, setPackages] = useState<PackageCatalogDto[]>([]);
   const [myApplications, setMyApplications] = useState<SponsorshipOverviewDto[]>([]);
@@ -52,13 +56,11 @@ export const SponsorPortal = ({
   const [modalError, setModalError] = useState<string | null>(null);
 
   // Application form state inside modal
-  const [applicantRep, setApplicantRep] = useState("Jane Doe");
-  const [applicantEmail, setApplicantEmail] = useState("partnerships@acmedata.com");
+  const [applicantRep, setApplicantRep] = useState("");
+  const [applicantEmail, setApplicantEmail] = useState("");
   const [pledgedAmount, setPledgedAmount] = useState<number>(35000);
   const [selectedTrackIds, setSelectedTrackIds] = useState<number[]>([]);
-  const [boothNotes, setBoothNotes] = useState(
-      "Corner booth preferred, 32A power drop, 2x 4K displays, dedicated gigabit network.",
-  );
+  const [boothNotes, setBoothNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [appSubmitted, setAppSubmitted] = useState(false);
 
@@ -728,6 +730,7 @@ export const SponsorPortal = ({
                             <input
                                 type="email"
                                 required
+                                placeholder="partnerships@company.com"
                                 value={applicantEmail}
                                 onChange={(e) => setApplicantEmail(e.target.value)}
                                 className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 outline-none focus:border-[#fcd386]"
@@ -743,6 +746,7 @@ export const SponsorPortal = ({
                             <input
                                 type="text"
                                 required
+                                placeholder="e.g. Jane Doe"
                                 value={applicantRep}
                                 onChange={(e) => setApplicantRep(e.target.value)}
                                 className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 outline-none focus:border-[#fcd386]"
