@@ -47,7 +47,29 @@ public class AdminController {
     @Transactional
     public void delete(@PathVariable int id) {
         checkTarget(id);
-        db.update("DELETE FROM `User` WHERE user_id = ?", id);
+        // Foreign keys with ON DELETE RESTRICT that point at this user's roles.
+        var reasons = new ArrayList<String>();
+        if (references("SELECT 1 FROM Conference WHERE chair_id = ?", id)) reasons.add("chairs a conference");
+        if (references("SELECT 1 FROM Paper WHERE decision_chair_id = ?", id)) reasons.add("is the deciding chair of submitted papers");
+        if (references("SELECT 1 FROM Assigned WHERE chair_id = ?", id)) reasons.add("assigned reviewers to papers");
+        if (references("SELECT 1 FROM Assigned WHERE reviewer_id = ?", id)) reasons.add("has review assignments");
+        if (references("SELECT 1 FROM Report WHERE admin_id = ?", id)) reasons.add("generated admin reports");
+        if (!reasons.isEmpty()) {
+            String last = reasons.removeLast();
+            String list = reasons.isEmpty() ? last : String.join(", ", reasons) + " and " + last;
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This account cannot be deleted because the user "
+                    + list + ". These records must be reassigned or removed first.");
+        }
+        try {
+            db.update("DELETE FROM `User` WHERE user_id = ?", id);
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This account is still linked to conference data and cannot be deleted.");
+        }
+    }
+
+    private boolean references(String query, int id) {
+        return Boolean.TRUE.equals(db.queryForObject("SELECT EXISTS (" + query + ")", Boolean.class, id));
     }
 
     @PutMapping("/users/{id}/roles/{role}")

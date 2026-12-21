@@ -78,6 +78,26 @@ class ConferenceWorkflowTests {
     }
 
     @Test
+    void adminGetsReadableReasonWhenDeletingLinkedAccount() throws Exception {
+        db.update("INSERT INTO Reviewer VALUES (?)", id);
+        mvc.perform(post("/api/conferences").session(login("academic")).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content(payload(id)))
+            .andExpect(status().isCreated());
+        var admin = login("admin");
+        int other = auth.register(new Registration(new Name("Other", "Chair"), UUID.randomUUID() + "@example.test",
+            password, List.of("123"), "Bilkent", "Dr.", new Address("TR", "Ankara", "06800"))).user_id();
+        db.update("INSERT INTO Chair VALUES (?)", other);
+        db.update("UPDATE Conference SET chair_id = ? WHERE chair_id = ?", other, id);
+        mvc.perform(delete("/api/admin/users/" + other).header(HEADER, AJAX).session(admin))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("chairs a conference")))
+            .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("foreign key"))));
+        db.update("UPDATE Conference SET chair_id = ? WHERE chair_id = ?", id, other);
+        mvc.perform(delete("/api/admin/users/" + other).header(HEADER, AJAX).session(admin))
+            .andExpect(status().isNoContent());
+    }
+
+    @Test
     void publishesAfterApprovalAndRegeneratesOneReport() throws Exception {
         db.update("INSERT INTO Reviewer VALUES (?)", id);
         var academic = login("academic");
