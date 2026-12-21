@@ -53,7 +53,7 @@ export function AdminChairPapers() {
       { label: "Reviews", width: "12%", align: "right" },
       { label: "Avg. score", width: "12%", align: "right" },
       { label: "Status", width: "12%" },
-      { label: "", width: "12%", action: true },
+      { label: "", width: "140px", action: true },
     ]} rows={papers.map(paper => ({
       key: paper.paperId, cells: [
         <AdminCell title={`#${paper.paperId} · ${paper.title}`} detail={`${paper.conferenceName} · ${paper.trackName}`} />,
@@ -113,18 +113,19 @@ function ChairPaperDialog({ paper, onChanged, onDismiss }: {
       { label: "Authors", value: paper.authors },
       { label: "Chair (author)", value: paper.chairName },
       { label: "Status", value: paper.status },
-      { label: "Reviews", value: `${paper.completedReviews} of ${paper.assignedReviewers} assigned (${paper.requiredReviewers} recommended)` },
+      { label: "Reviewers", value: `${paper.assignedReviewers} assigned · ${paper.requiredReviewers} recommended` },
+      { label: "Reviews", value: `${paper.completedReviews} of ${paper.assignedReviewers} submitted` },
       { label: "Avg. score", value: score(paper.avgScore) },
       { label: "Score disagreement", value: score(paper.scoreDisagreement) },
     ]} />
 
     <h3>Reviewers</h3>
     {candidates ? <AdminTable label="Program committee members" columns={[
-      { label: "Reviewer", width: "36%" },
-      { label: "Bid", width: "14%" },
+      { label: "Reviewer", width: "34%" },
+      { label: "Bid", width: "16%" },
       { label: "Load", width: "12%", align: "right" },
-      { label: "Conflict", width: "24%" },
-      { label: "", width: "14%", action: true },
+      { label: "Conflict" },
+      { label: "", width: "140px", action: true },
     ]} rows={candidates.map(rev => {
       const full = !rev.assigned && rev.assignedCount >= rev.workloadCap;
       return {

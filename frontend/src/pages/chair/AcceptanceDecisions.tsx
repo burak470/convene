@@ -1226,11 +1226,14 @@ export const Decide = ({
                       <div className="text-[11px] text-muted">Reviews</div>
                       <div
                         className={`font-medium ${
-                          selectedStats.isCompleted ? "text-emerald-300" : "text-amber-300"
+                          selectedStats.isChairAuthor
+                            ? "text-amber-300"
+                            : selectedStats.isCompleted ? "text-emerald-300" : "text-amber-300"
                         }`}
                       >
-                        {selectedPaper.reviews.length}/{selectedStats.required}{" "}
-                        {selectedStats.isCompleted ? "Completed" : "Incomplete"}
+                        {selectedStats.isChairAuthor
+                          ? "Hidden from you"
+                          : `${selectedPaper.reviews.length}/${selectedStats.required} ${selectedStats.isCompleted ? "Completed" : "Incomplete"}`}
                       </div>
                     </div>
                   </div>
@@ -1248,8 +1251,9 @@ export const Decide = ({
                           selectedStats.isHighDisagreement ? "text-rose-300" : "text-heading"
                         }`}
                       >
-                        Δ = {selectedStats.disagreement.toFixed(1)} ({selectedStats.minScore}–
-                        {selectedStats.maxScore})
+                        {selectedStats.isChairAuthor
+                          ? "Hidden from you"
+                          : `Δ = ${selectedStats.disagreement.toFixed(1)} (${selectedStats.minScore}–${selectedStats.maxScore})`}
                       </div>
                     </div>
                   </div>
@@ -1296,13 +1300,15 @@ export const Decide = ({
                 {selectedStats.isChairAuthor && (
                   <div className="px-3.5 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200">
                     <strong className="text-amber-300">Authorship COI Lock:</strong> You are listed
-                    as an author ({selectedPaper.authors}). An administrator assigns its reviewers
-                    and makes the decision; its reviews and scores are hidden from you.
+                    as an author ({selectedPaper.authors}).{" "}
+                    <strong className="text-amber-300">You cannot see who is reviewing this paper</strong>{" "}
+                    or its reviews and scores. An administrator assigns its reviewers and makes the
+                    decision.
                   </div>
                 )}
 
                 {/* Alert: Incomplete Reviews */}
-                {!selectedStats.isCompleted && (
+                {!selectedStats.isCompleted && !selectedStats.isChairAuthor && (
                   <div className="px-3.5 py-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200">
                     <strong className="text-amber-300">Waiting on reviews:</strong>{" "}
                     {selectedPaper.reviews.length} of {selectedStats.required} assigned reviews
@@ -1315,14 +1321,20 @@ export const Decide = ({
               <div className="p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-heading">
-                    Committee Reviews ({selectedPaper.reviews.length})
+                    Committee Reviews{selectedStats.isChairAuthor ? "" : ` (${selectedPaper.reviews.length})`}
                   </h3>
                   <span className="text-[11px] text-muted">
                     Scale 1–{selectedStats.scaleMax}
                   </span>
                 </div>
 
-                {selectedPaper.reviews.length === 0 ? (
+                {selectedStats.isChairAuthor ? (
+                  <div className="py-8 px-4 text-center text-xs text-amber-200 border border-amber-500/30 bg-amber-500/10 rounded-xl">
+                    <Lock className="w-4 h-4 text-amber-400 mx-auto mb-2" />
+                    You cannot see who is reviewing this paper. You are one of its authors, so its
+                    reviewers, reviews and scores stay hidden from you.
+                  </div>
+                ) : selectedPaper.reviews.length === 0 ? (
                   <div className="py-8 text-center text-xs text-muted">
                     No reviews submitted yet for this paper.
                   </div>
