@@ -1,7 +1,8 @@
-import React, { useEffect, useState, useMemo } from "react";
-import { paperApi, type SubmissionContext } from "@/api/paperApi";
-import { PdfFileInput } from "@/components/PdfFileInput";
-import { type UserAccount, initialMockUsers } from "@/pages/auth/CreateAccount";
+import { CalendarDays, ChevronDown, Clock, Files, MapPin, X } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { conferenceApi, USE_MOCK } from "@/api";
+import type { ConferenceSummaryDTO } from "@/types/models";
+import React, { useState, useMemo, useEffect } from "react";
 
 export interface CoAuthor {
   id: string;
@@ -14,6 +15,8 @@ export interface CoAuthor {
 export interface AuthorManuscript {
   id: string;
   title: string;
+  conferenceId?: number;
+  trackId?: number;
   conference: string;
   track: string;
   keywords: string;
@@ -31,180 +34,16 @@ export interface AuthorManuscript {
   versions: { version: string; date: string; note: string; fileName?: string }[];
 }
 
-export interface OpenConference {
-  id: string;
-  acronym: string;
-  name: string;
-  researchArea?: string;
-  city: string;
-  country: string;
-  locationRegion?: "Europe" | "North America" | "Asia" | "Other";
-  conferenceDates: string;
-  season: string;
-  submissionDeadline: string; // ISO date or readable string
-  deadlineLabel?: string;
-  daysLeft: number;
-  isOpen: boolean;
-  maxSubmissionsPerAuthor: number;
-  submissionsUsed?: number;
-  acceptanceRateGoal?: string;
-  tracks: {
-    id?: number; // Track.track_id, absent in mock data
-    name: string;
-    description: string;
-    deadlineNotice: string;
-  }[];
+function openConference(c: ConferenceSummaryDTO) {
+  const deadlineNotice = c.submissionDeadline.replace("T", " ") + " UTC";
+  return {
+    deadlineNotice, id: c.conferenceId, acronym: c.name, name: c.name, researchArea: c.researchArea || "General",
+    city: c.locationCity || "", country: c.locationCountry || "",
+    conferenceDates: c.startDate + " – " + c.endDate, season: c.startDate.slice(0, 7),
+    daysLeft: c.daysLeft, maxSubmissionsPerAuthor: 5,
+    tracks: c.tracks.map(t => ({ ...t, deadlineNotice })),
+  };
 }
-
-export const initialOpenConferences: OpenConference[] = [
-  {
-    id: "sigmod-2026",
-    acronym: "SIGMOD 2026",
-    name: "ACM International Conference on Management of Data",
-    researchArea: "Database & Storage Systems",
-    city: "Ankara",
-    country: "Türkiye",
-    locationRegion: "Europe",
-    conferenceDates: "June 21–26, 2026",
-    season: "Summer 2026",
-    submissionDeadline: "2026-02-01T23:59:00Z",
-    daysLeft: 12,
-    isOpen: true,
-    maxSubmissionsPerAuthor: 3,
-    acceptanceRateGoal: "~25%",
-    tracks: [
-      {
-        name: "Storage Systems",
-        description: "LSM trees, NVRAM, flash storage, write-amplification minimization",
-        deadlineNotice: "Feb 01, 2026 (12 days remaining)",
-      },
-      {
-        name: "Query Processing",
-        description: "Vectorized query execution, learned cardinality estimation, JIT compilation",
-        deadlineNotice: "Feb 01, 2026 (12 days remaining)",
-      },
-      {
-        name: "Data Mining",
-        description: "Scalable graph analytics, pattern mining on large distributed datasets",
-        deadlineNotice: "Feb 01, 2026 (12 days remaining)",
-      },
-      {
-        name: "Distributed Systems",
-        description: "Geo-distributed consensus, Raft variants, multi-leader replication",
-        deadlineNotice: "Feb 01, 2026 (12 days remaining)",
-      },
-      {
-        name: "Database Hardware Acceleration",
-        description: "GPU acceleration, FPGA-accelerated query filters, CXL memory fabrics",
-        deadlineNotice: "Feb 01, 2026 (12 days remaining)",
-      },
-    ],
-  },
-  {
-    id: "vldb-2026",
-    acronym: "VLDB 2026",
-    name: "52nd International Conference on Very Large Data Bases",
-    researchArea: "Machine Learning & Databases",
-    city: "London",
-    country: "United Kingdom",
-    locationRegion: "Europe",
-    conferenceDates: "Aug 31–Sept 04, 2026",
-    season: "Summer 2026",
-    submissionDeadline: "2026-03-15T23:59:00Z",
-    daysLeft: 28,
-    isOpen: true,
-    maxSubmissionsPerAuthor: 4,
-    acceptanceRateGoal: "~23%",
-    tracks: [
-      {
-        name: "Core Database Systems",
-        description: "Transaction processing, isolation levels, buffer management, recovery",
-        deadlineNotice: "Mar 15, 2026 (28 days remaining)",
-      },
-      {
-        name: "Machine Learning & Databases",
-        description: "AI-driven autonomous index tuning, learned optimizers, vector embeddings",
-        deadlineNotice: "Mar 15, 2026 (28 days remaining)",
-      },
-      {
-        name: "Data Integration & ETL",
-        description: "Schema mapping, real-time data ingestion pipelines, entity resolution",
-        deadlineNotice: "Mar 15, 2026 (28 days remaining)",
-      },
-      {
-        name: "Cloud-Native DB Architectures",
-        description: "Serverless data stores, shared-storage disaggregation, autoscaling",
-        deadlineNotice: "Mar 15, 2026 (28 days remaining)",
-      },
-    ],
-  },
-  {
-    id: "icde-2026",
-    acronym: "ICDE 2026",
-    name: "42nd IEEE International Conference on Data Engineering",
-    researchArea: "Database & Storage Systems",
-    city: "Helsinki",
-    country: "Finland",
-    locationRegion: "Europe",
-    conferenceDates: "May 18–22, 2026",
-    season: "Spring 2026",
-    submissionDeadline: "2026-04-10T23:59:00Z",
-    daysLeft: 45,
-    isOpen: true,
-    maxSubmissionsPerAuthor: 3,
-    acceptanceRateGoal: "~22%",
-    tracks: [
-      {
-        name: "Graph & Semi-Structured Data",
-        description: "Graph neural networks, RDF query processing, property graph stores",
-        deadlineNotice: "Apr 10, 2026 (45 days remaining)",
-      },
-      {
-        name: "Cloud Computing & Storage",
-        description: "Cost-optimized data placement, cold storage tiers, object stores",
-        deadlineNotice: "Apr 10, 2026 (45 days remaining)",
-      },
-      {
-        name: "Information Retrieval & Search",
-        description: "Hybrid vector-keyword search, BM25 indexing, neural reranking",
-        deadlineNotice: "Apr 10, 2026 (45 days remaining)",
-      },
-    ],
-  },
-  {
-    id: "kdd-2026",
-    acronym: "KDD 2026",
-    name: "ACM SIGKDD Conference on Knowledge Discovery and Data Mining",
-    researchArea: "Data Mining & Analytics",
-    city: "San Diego",
-    country: "United States",
-    locationRegion: "North America",
-    conferenceDates: "Aug 14–18, 2026",
-    season: "Summer 2026",
-    submissionDeadline: "2026-05-01T23:59:00Z",
-    daysLeft: 60,
-    isOpen: true,
-    maxSubmissionsPerAuthor: 5,
-    acceptanceRateGoal: "~20%",
-    tracks: [
-      {
-        name: "Deep Learning on Graphs",
-        description: "Graph transformers, topological representation learning, link prediction",
-        deadlineNotice: "May 01, 2026 (60 days remaining)",
-      },
-      {
-        name: "Large Language Models & Data Mining",
-        description: "LLM agents for data extraction, automated ontology generation",
-        deadlineNotice: "May 01, 2026 (60 days remaining)",
-      },
-      {
-        name: "Applied Data Science in Industry",
-        description: "Production recommendation engines, anomaly detection in finance",
-        deadlineNotice: "May 01, 2026 (60 days remaining)",
-      },
-    ],
-  },
-];
 
 const DEADLINE_FILTERS = [
   { id: "all", label: "All Deadlines" },
@@ -212,131 +51,129 @@ const DEADLINE_FILTERS = [
   { id: "next_60", label: "Open (< 60 days)" },
 ];
 
-const distinct = (values: string[]): string[] => [...new Set(values.filter(Boolean))].sort();
-
-const NO_MANUSCRIPTS: AuthorManuscript[] = [];
-
 export interface BrowseConferencesProps {
   onSelectTrackToSubmit?: (conferenceName: string, trackName: string) => void;
-  onPaperSubmitted?: (
-    manuscript: AuthorManuscript,
-    trackId: number | undefined,
-    file: File,
-  ) => Promise<void>;
+  onPaperSubmitted?: (manuscript: AuthorManuscript, file?: File) => Promise<void>;
   onNavigateToDashboard?: () => void;
-  registeredUsers?: UserAccount[];
   existingManuscripts?: AuthorManuscript[];
 }
 
 export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
   onPaperSubmitted,
   onNavigateToDashboard,
-  registeredUsers = initialMockUsers,
-  existingManuscripts = NO_MANUSCRIPTS,
+  existingManuscripts = [],
 }) => {
+  const { currentUser } = useAuth();
+  const [catalog, setCatalog] = useState<ReturnType<typeof openConference>[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    conferenceApi.listOpenConferences()
+      .then(rows => { if (live) setCatalog(rows.map(openConference)); })
+      .catch(() => { if (live) setFailed(true); })
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
+  }, []);
+  const areas = ["All Areas", ...new Set(catalog.map(c => c.researchArea))];
+  const countries = [...new Set(catalog.map(c => c.country).filter(Boolean))];
+  const months = [...new Set(catalog.map(c => c.season))].sort();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedArea, setSelectedArea] = useState("All Areas");
   const [selectedDeadline, setSelectedDeadline] = useState("all");
   const [selectedRegion, setSelectedRegion] = useState("all");
   const [selectedSeason, setSelectedSeason] = useState("all");
-  const [expandedConference, setExpandedConference] = useState<string | null>(null);
-
-  const [conferences, setConferences] = useState<OpenConference[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    paperApi
-      .listOpenConferences(existingManuscripts)
-      .then((list) => {
-        if (cancelled) return;
-        setConferences(list);
-        setLoadError(null);
-      })
-      .catch((error: Error) => {
-        if (!cancelled) setLoadError(error.message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [existingManuscripts]);
+  const [expandedConference, setExpandedConference] = useState<number | null>(null);
 
   // In-place Submission Modal State
   const [submittingTrack, setSubmittingTrack] = useState<{
+    conferenceId: number;
+    trackId: number;
     confAcronym: string;
     confName: string;
-    trackId?: number;
     trackName: string;
+    maxSubmissions: number;
     deadlineNotice: string;
+    daysLeft: number;
   } | null>(null);
-  const [submissionContext, setSubmissionContext] = useState<SubmissionContext | null>(null);
-  const [submitting, setSubmitting] = useState(false);
 
   const [newTitle, setNewTitle] = useState("");
   const [newKeywords, setNewKeywords] = useState("");
   const [newAbstract, setNewAbstract] = useState("");
-  const [newAuthors, setNewAuthors] = useState<CoAuthor[]>([]);
-  const [newFile, setNewFile] = useState<File | null>(null);
+  const lead: CoAuthor = {
+    id: String(currentUser?.user_id), name: [currentUser?.name.first_name, currentUser?.name.last_name].join(" "),
+    email: currentUser?.email ?? "", affiliation: currentUser?.affiliation ?? "", isCorresponding: true,
+  };
+  const [newAuthors, setNewAuthors] = useState<CoAuthor[]>([lead]);
+  const [file, setFile] = useState<File>();
+  const [saving, setSaving] = useState(false);
+  const newFileName = file?.name ?? "";
+  const newFileSize = file ? (file.size / 1048576).toFixed(2) + " MB" : "";
   const [showAddCoAuthor, setShowAddCoAuthor] = useState(false);
   const [selectedUserEmail, setSelectedUserEmail] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  const usersList = registeredUsers || initialMockUsers;
+  const [lookingUp, setLookingUp] = useState(false);
 
-  const quotaUsed = submissionContext?.quotaUsed ?? 0;
-  const quotaLimit = submissionContext?.quotaLimit ?? 0;
-  const isQuotaExceeded = submissionContext !== null && quotaUsed >= quotaLimit;
+  // Check submissions count for the selected conference
+  const conferenceSubmissionsCount = submittingTrack
+    ? existingManuscripts.filter(
+        (m) =>
+          m.conferenceId === submittingTrack.conferenceId &&
+          m.authors.some((a) => a.email.toLowerCase() === lead.email.toLowerCase())
+      ).length
+    : 0;
 
-  const handleOpenSubmitModal = async (
-    conf: OpenConference,
-    track: OpenConference["tracks"][number],
+  const isQuotaExceeded = submittingTrack
+    ? conferenceSubmissionsCount >= submittingTrack.maxSubmissions
+    : false;
+
+  const handleOpenSubmitModal = (
+    conferenceId: number, trackId: number,
+    confAcronym: string,
+    confName: string,
+    trackName: string,
+    maxSubmissions: number,
+    deadlineNotice: string,
+    daysLeft: number
   ) => {
+    setFile(undefined);
+    setNewAuthors([lead]);
     setSubmittingTrack({
-      confAcronym: conf.acronym,
-      confName: conf.name,
-      trackId: track.id,
-      trackName: track.name,
-      deadlineNotice: track.deadlineNotice,
+      conferenceId, trackId,
+      confAcronym,
+      confName,
+      trackName,
+      maxSubmissions,
+      deadlineNotice,
+      daysLeft,
     });
-    setSubmissionContext(null);
-    setNewAuthors([]);
     setNewTitle("");
     setNewKeywords("");
     setNewAbstract("");
-    setNewFile(null);
     setFormError(null);
     setShowAddCoAuthor(false);
     setSelectedUserEmail("");
-    try {
-      const context = await paperApi.getSubmissionContext(conf, track.id);
-      setSubmissionContext(context);
-      setNewAuthors([context.submitter]);
-    } catch (error) {
-      setFormError((error as Error).message);
-    }
   };
 
   const handleAddCoAuthor = async () => {
-    const email = selectedUserEmail.trim();
-    if (!email) return;
-    if (newAuthors.some((a) => a.email.toLowerCase() === email.toLowerCase())) {
-      setFormError(`Author ${email} is already in the co-author list.`);
-      return;
-    }
+    if (!selectedUserEmail.trim() || lookingUp) return;
+    setLookingUp(true);
     try {
-      const coAuthor = await paperApi.findCoAuthor(email, usersList);
-      setNewAuthors((prev) =>
-        prev.some((a) => a.id === coAuthor.id) ? prev : [...prev, coAuthor],
-      );
+      const found = await conferenceApi.author(selectedUserEmail.trim());
+      const id = String(found.user_id);
+      if (newAuthors.some(a => a.id === id)) {
+        setFormError("That author is already listed.");
+        return;
+      }
+      setNewAuthors(authors => [...authors, { id, name: found.name, email: found.email, affiliation: found.affiliation }]);
       setSelectedUserEmail("");
       setShowAddCoAuthor(false);
       setFormError(null);
-    } catch (error) {
-      setFormError((error as Error).message);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Could not find that author.");
+    } finally {
+      setLookingUp(false);
     }
   };
 
@@ -355,10 +192,10 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
   const handleSubmitPaper = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!submittingTrack || !submissionContext || submitting) return;
+    if (!submittingTrack) return;
 
     if (isQuotaExceeded) {
-      setFormError(`Cannot submit: Conference submission limit of ${quotaLimit} reached.`);
+      setFormError(`Cannot submit: Conference submission limit of ${submittingTrack.maxSubmissions} reached.`);
       return;
     }
 
@@ -372,25 +209,17 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
       return;
     }
 
-    if (!newKeywords.split(",").some((k) => k.trim())) {
-      setFormError("Please enter at least one keyword.");
-      return;
-    }
-
-    if (!newFile) {
-      setFormError("Please choose the manuscript PDF.");
-      return;
-    }
-
     const createdPaper: AuthorManuscript = {
       id: `m-${Date.now()}`,
       title: newTitle.trim(),
+      conferenceId: submittingTrack.conferenceId, trackId: submittingTrack.trackId,
       conference: submittingTrack.confAcronym,
       track: submittingTrack.trackName,
       keywords: newKeywords.trim(),
       abstract: newAbstract.trim(),
       authors: [...newAuthors],
-      fileName: newFile.name,
+      fileName: newFileName,
+      fileSize: newFileSize,
       status: "Submitted",
       isDeadlinePassed: false,
       version: "v1",
@@ -401,26 +230,25 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
           version: "v1",
           date: "Just now",
           note: "Initial manuscript submission",
-          fileName: newFile.name,
+          fileName: newFileName,
         },
       ],
     };
 
-    setSubmitting(true);
-    setFormError(null);
+    setSaving(true);
     try {
-      await onPaperSubmitted?.(createdPaper, submittingTrack.trackId, newFile);
+      await onPaperSubmitted?.(createdPaper, file);
       setSubmittingTrack(null);
       onNavigateToDashboard?.();
-    } catch (error) {
-      setFormError((error as Error).message);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Submission failed.");
     } finally {
-      setSubmitting(false);
+      setSaving(false);
     }
   };
 
   const filteredConferences = useMemo(() => {
-    return conferences.filter((conf) => {
+    return catalog.filter((conf) => {
       // 1. Search Query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -435,7 +263,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
       }
 
       // 2. Research Area Filter
-      if (selectedArea !== "All Areas" && !conf.tracks.some((t) => t.name === selectedArea)) {
+      if (selectedArea !== "All Areas" && conf.researchArea !== selectedArea) {
         return false;
       }
 
@@ -459,12 +287,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
       return true;
     });
-  }, [conferences, searchQuery, selectedArea, selectedDeadline, selectedRegion, selectedSeason]);
-
-  // The research area filter matches the track names (design report 4.1.5)
-  const researchAreas = distinct(conferences.flatMap((c) => c.tracks.map((t) => t.name)));
-  const locations = distinct(conferences.map((c) => c.country));
-  const seasons = distinct(conferences.map((c) => c.season));
+  }, [catalog, searchQuery, selectedArea, selectedDeadline, selectedRegion, selectedSeason]);
 
   const resetFilters = () => {
     setSearchQuery("");
@@ -483,47 +306,27 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Status Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-white/10">
-        <p className="text-xs text-[#86868b]">
-          Select an open research track below to begin your manuscript submission.
-        </p>
-        <span className="px-3 py-1 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-[#fcd386] font-mono whitespace-nowrap self-start sm:self-auto">
-          {filteredConferences.length} Conferences Open
-        </span>
-      </div>
-
-      {/* Multi-Attribute Filters */}
-      <div className="p-4 sm:p-5 rounded-2xl border border-white/10 bg-white/[0.02] space-y-4">
-        <div className="flex items-center justify-between gap-2 border-b border-white/5 pb-2.5">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#fcd386] flex items-center gap-2">
-            <span>🔍 Filter Open Venues</span>
-          </div>
-          {hasActiveFilters && (
-            <button
-              onClick={resetFilters}
-              className="text-xs text-[#86868b] hover:text-[#fcd386] cursor-pointer underline transition"
-            >
-              Reset all filters
-            </button>
-          )}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span role="status">
+            {!loading && !failed && (filteredConferences.length + (filteredConferences.length === 1 ? " conference found" : " conferences found"))}
+          </span>
+          {hasActiveFilters && <button className="auth-link" onClick={resetFilters}>Clear filters</button>}
         </div>
 
-        {/* Search input */}
         <div className="relative">
           <input
             type="text"
-            placeholder="Search conference name, acronym, city, or track keywords..."
+            aria-label="Search conferences" placeholder="Search by conference, city or track"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3.5 py-2.5 text-xs outline-none focus:border-[#fcd386] placeholder:text-[#666]"
+            className="w-full rounded-lg border border-outline bg-raised text-copy px-3.5 py-2.5 text-xs outline-none focus:border-primary placeholder:text-muted"
           />
           {searchQuery && (
             <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#86868b] hover:text-white"
-            >
-              ✕
+              aria-label="Clear search" onClick={() => setSearchQuery("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 hover:text-heading">
+              <X size={16} />
             </button>
           )}
         </div>
@@ -532,15 +335,15 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           {/* Research Area Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block">
+            <label className="text-xs text-muted block">
               Research Area
             </label>
             <select
               value={selectedArea}
               onChange={(e) => setSelectedArea(e.target.value)}
-              className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+              className="w-full rounded-lg border border-outline bg-raised text-copy px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
-              {["All Areas", ...researchAreas].map((area) => (
+              {areas.map((area) => (
                 <option key={area} value={area}>
                   {area}
                 </option>
@@ -550,13 +353,13 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
           {/* Submission Deadline Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block">
+            <label className="text-xs text-muted block">
               Submission Deadline
             </label>
             <select
               value={selectedDeadline}
               onChange={(e) => setSelectedDeadline(e.target.value)}
-              className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+              className="w-full rounded-lg border border-outline bg-raised text-copy px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
               {DEADLINE_FILTERS.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -568,18 +371,17 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
           {/* Location Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block">
-              Location
+            <label className="text-xs text-muted block">
+              Country
             </label>
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}
-              className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+              className="w-full rounded-lg border border-outline bg-raised text-copy px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
-              <option value="all">All Locations</option>
-              {locations.map((location) => (
-                <option key={location} value={location}>
-                  {location}
+              {[{ id: "all", label: "All countries" }, ...countries.map(id => ({ id, label: id }))].map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
                 </option>
               ))}
             </select>
@@ -587,18 +389,17 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
           {/* Conference Dates Filter */}
           <div className="space-y-1">
-            <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block">
+            <label className="text-xs text-muted block">
               Conference Dates
             </label>
             <select
               value={selectedSeason}
               onChange={(e) => setSelectedSeason(e.target.value)}
-              className="w-full rounded-xl border border-[#4d4d4d] bg-[#2d2d2d] text-white px-3 py-2 text-xs outline-none focus:border-[#fcd386] cursor-pointer"
+              className="w-full rounded-lg border border-outline bg-raised text-copy px-3 py-2 text-xs outline-none focus:border-primary cursor-pointer"
             >
-              <option value="all">All Dates</option>
-              {seasons.map((season) => (
-                <option key={season} value={season}>
-                  {season}
+              {[{ id: "all", label: "All months" }, ...months.map(id => ({ id, label: id }))].map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
                 </option>
               ))}
             </select>
@@ -608,87 +409,59 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
       {/* Conferences List */}
       <div className="space-y-4">
-        {loading || loadError ? (
-          <div
-            className={`p-10 rounded-2xl border border-white/10 bg-white/[0.01] text-center text-xs ${
-              loadError ? "text-rose-300" : "text-[#86868b]"
-            }`}
-          >
-            {loadError ? `Conferences could not be loaded: ${loadError}` : "Loading conferences..."}
-          </div>
-        ) : filteredConferences.length === 0 ? (
-          <div className="p-10 rounded-2xl border border-white/10 bg-white/[0.01] text-center space-y-3">
-            <div className="text-2xl">🔍</div>
-            <div className="text-sm text-[#f2e7d5] font-medium">No conferences match your filters</div>
-            <p className="text-xs text-[#86868b]">
-              Try resetting one or more criteria to browse other open academic venues.
-            </p>
-            <button
-              onClick={resetFilters}
-              className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90 transition"
-            >
-              Reset Filters
-            </button>
-          </div>
+        {loading ? <p>Loading conferences…</p> : failed ? <p role="alert">Unable to load open conferences.</p> : filteredConferences.length === 0 ? (
+          <p className="py-10 text-center text-sm">
+            {hasActiveFilters ? "No conferences match your filters." : "No conferences are open for submissions."}
+          </p>
         ) : (
           filteredConferences.map((conf) => {
             const isExpanded = expandedConference === conf.id;
             return (
               <div
                 key={conf.id}
-                className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 transition space-y-4 hover:border-white/20"
+                className="border-t border-line py-5 space-y-4"
               >
                 {/* Conference Primary Card Header */}
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-md bg-[#fcd386]/15 text-[#fcd386] text-xs font-semibold border border-[#fcd386]/30">
-                        {conf.acronym}
-                      </span>
-                      {(conf.researchArea ? [conf.researchArea] : conf.tracks.map((t) => t.name)).map(
-                        (tag) => (
-                          <span
-                            key={tag}
-                            className="px-2.5 py-0.5 rounded-md bg-white/5 text-[#f2e7d5] text-xs border border-white/10"
-                          >
-                            {tag}
-                          </span>
-                        ),
-                      )}
-                      <span className="text-xs px-2.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
-                        ● Open for Submissions ({conf.daysLeft} days left)
-                      </span>
+                      <span className="text-xs text-muted">{conf.researchArea}</span>
+                      <span className="text-xs text-accent">{conf.daysLeft} days left</span>
                     </div>
 
-                    <h2 className="text-lg font-medium text-[#f2e7d5] tracking-tight">
+                    <h2 className="text-lg font-medium text-heading tracking-tight">
                       {conf.name}
                     </h2>
 
                     {/* Metadata Row: Location, Dates, Deadline, Limits */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-xs text-[#86868b]">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-xs text-muted">
                       <div className="flex items-center gap-1.5">
-                        <span className="text-white/60">📍</span>
+                        <MapPin size={15} />
                         <span>
-                          {conf.city}, {conf.country}
+                          {[conf.city, conf.country].filter(Boolean).join(", ") || "TBD"}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-white/60">📅</span>
+                        <CalendarDays size={15} />
                         <span>{conf.conferenceDates}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[#fcd386]">⏳</span>
+                        <Clock size={15} />
                         <span>
-                          Deadline: {" "}
-                          <strong className="text-[#f2e7d5]">
-                            {conf.deadlineLabel ?? conf.submissionDeadline.slice(0, 10)}
-                          </strong>
+                          Deadline: <strong className="text-heading">{conf.deadlineNotice}</strong>
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-white/60">🛡️</span>
+                        <Files size={15} />
                         <span>
-                          Quota: {conf.submissionsUsed ?? 0}/{conf.maxSubmissionsPerAuthor} used
+                          Quota: {(() => {
+                            const count = existingManuscripts.filter(
+                              (m) =>
+                                m.conferenceId === conf.id &&
+                                m.authors.some((a) => a.email.toLowerCase() === lead.email.toLowerCase())
+                            ).length;
+                            return count + "/" + conf.maxSubmissionsPerAuthor + " used";
+                          })()}
                         </span>
                       </div>
                     </div>
@@ -701,14 +474,9 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                       onClick={() =>
                         setExpandedConference(isExpanded ? null : conf.id)
                       }
-                      className={`px-4 py-2 rounded-xl text-xs font-semibold transition cursor-pointer flex items-center gap-2 ${
-                        isExpanded
-                          ? "bg-[#fcd386] text-[#1d1d1f]"
-                          : "border border-white/15 bg-white/5 text-[#f2e7d5] hover:bg-white/10"
-                      }`}
-                    >
-                      <span>{isExpanded ? "Hide Tracks" : `Explore Tracks (${conf.tracks.length})`}</span>
-                      <span>{isExpanded ? "▲" : "▼"}</span>
+                      aria-expanded={isExpanded} className="action">
+                      Tracks ({conf.tracks.length})
+                      <ChevronDown className={isExpanded ? "rotate-180" : ""} />
                     </button>
                   </div>
                 </div>
@@ -716,14 +484,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 {/* Tracks Expandable List: Yazarın track seçip submit'e geçmesi (PDF 1.a) */}
                 {isExpanded && (
                   <div className="border-t border-white/5 pt-4 space-y-3">
-                    <div className="flex items-center justify-between text-xs text-[#86868b]">
-                      <span className="font-semibold uppercase tracking-wider text-[#fcd386]">
-                        Available Submission Tracks · Select a Track to Submit
-                      </span>
-                      <span>Pick a track to pre-fill your manuscript workspace</span>
-                    </div>
-
-                    <div className="divide-y divide-white/5 rounded-xl border border-white/5 bg-black/20 overflow-hidden">
+                    <div className="divide-y divide-line">
                       {conf.tracks.map((track) => (
                         <div
                           key={track.name}
@@ -731,30 +492,31 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                         >
                           <div className="space-y-0.5 flex-1 min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="font-medium text-sm text-[#f2e7d5]">
+                              <span className="font-medium text-sm text-heading">
                                 {track.name}
                               </span>
-                              <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">
-                                Submissions Open
-                              </span>
+
                             </div>
-                            <p className="text-xs text-[#86868b] leading-relaxed">
+                            <p className="text-xs text-muted leading-relaxed">
                               {track.description}
                             </p>
-                            <div className="text-[11px] text-[#86868b] font-mono pt-0.5">
-                              Track Deadline: {track.deadlineNotice}
-                            </div>
+
                           </div>
 
                           <button
                             type="button"
                             onClick={() => {
-                              void handleOpenSubmitModal(conf, track);
+                              handleOpenSubmitModal(
+                                conf.id, track.trackId, conf.acronym,
+                                conf.name,
+                                track.name,
+                                conf.maxSubmissionsPerAuthor,
+                                track.deadlineNotice,
+                                conf.daysLeft
+                              );
                             }}
-                            className="px-4 py-2 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90 transition shadow-sm flex items-center gap-1.5 self-start sm:self-auto shrink-0"
-                          >
-                            <span>Submit to Track</span>
-                            <span className="font-bold">→</span>
+                            className="action primary self-start sm:self-auto">
+                            Submit to track
                           </button>
                         </div>
                       ))}
@@ -808,11 +570,11 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 <span>
                   Author Submission Quota:{" "}
                   <strong className={isQuotaExceeded ? "text-rose-400" : "text-[#fcd386]"}>
-                    {!submissionContext
-                      ? "checking..."
+                    {conferenceSubmissionsCount === 0
+                      ? `0 of ${submittingTrack.maxSubmissions} used (${submittingTrack.maxSubmissions} slots available · Empty Quota)`
                       : isQuotaExceeded
-                      ? `${quotaUsed} of ${quotaLimit} used (Quota Full · Limit Reached)`
-                      : `${quotaUsed} of ${quotaLimit} used (${quotaLimit - quotaUsed} slots remaining)`}
+                      ? `${conferenceSubmissionsCount} of ${submittingTrack.maxSubmissions} used (Quota Full · Limit Reached)`
+                      : `${conferenceSubmissionsCount} of ${submittingTrack.maxSubmissions} used (${submittingTrack.maxSubmissions - conferenceSubmissionsCount} slots remaining)`}
                   </strong>
                 </span>
               </div>
@@ -823,7 +585,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
 
             {isQuotaExceeded && (
               <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-300">
-                ⚠️ You have already reached the maximum allowed submissions ({quotaLimit} papers) for {submittingTrack.confAcronym}.
+                ⚠️ You have already reached the maximum allowed submissions ({submittingTrack.maxSubmissions} papers) for {submittingTrack.confAcronym}.
               </div>
             )}
 
@@ -905,24 +667,14 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 {/* Quick Registered User Picker */}
                 {showAddCoAuthor && (
                   <div className="p-3 rounded-lg border border-white/10 bg-black/40 space-y-2">
-                    <span className="text-[10px] text-[#86868b] block">E-mail address of the registered co-author:</span>
+                    <span className="text-[10px] text-[#86868b] block">Registered author email</span>
                     <div className="flex gap-2">
-                      <input
-                        type="email"
-                        value={selectedUserEmail}
-                        onChange={(e) => setSelectedUserEmail(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault(); // Enter would submit the whole paper form
-                            void handleAddCoAuthor();
-                          }
-                        }}
-                        placeholder="name@university.edu"
-                        className="flex-1 rounded-lg border border-[#4d4d4d] bg-[#2d2d2d] text-white px-2.5 py-1.5 text-xs outline-none focus:border-[#fcd386]"
-                      />
+                      <input type="email" value={selectedUserEmail} aria-label="Registered author email"
+                        onChange={e => setSelectedUserEmail(e.target.value)}
+                        className="flex-1 rounded-lg border border-[#4d4d4d] bg-[#2d2d2d] text-white px-2.5 py-1.5 text-xs" />
                       <button
                         type="button"
-                        onClick={handleAddCoAuthor}
+                        disabled={lookingUp} onClick={handleAddCoAuthor}
                         className="px-3 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs cursor-pointer hover:opacity-90"
                       >
                         Add
@@ -990,7 +742,9 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block mb-1.5">
                   Manuscript PDF File *
                 </label>
-                <PdfFileInput file={newFile} onChange={setNewFile} />
+                <input required type="file" accept=".pdf,application/pdf" aria-label="Manuscript PDF"
+                  onChange={e => setFile(e.target.files?.[0])} className="block p-3 w-full" />
+                {USE_MOCK && <p>Paper submission is in demo mode. This file will not be uploaded.</p>}
               </div>
 
               {/* Modal Footer */}
@@ -1004,14 +758,14 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={isQuotaExceeded || !submissionContext || submitting}
+                  disabled={isQuotaExceeded || saving || lookingUp}
                   className={`px-5 py-2.5 rounded-xl font-semibold text-xs transition shadow-sm flex items-center gap-1.5 ${
-                    isQuotaExceeded || !submissionContext || submitting
+                    isQuotaExceeded
                       ? "bg-white/10 text-[#86868b] cursor-not-allowed opacity-50"
                       : "bg-[#fcd386] text-[#1d1d1f] hover:opacity-90 cursor-pointer"
                   }`}
                 >
-                  <span>{submitting ? "Submitting..." : "Submit Paper to Track"}</span>
+                  <span>Submit Paper to Track</span>
                   <span className="font-bold">→</span>
                 </button>
               </div>

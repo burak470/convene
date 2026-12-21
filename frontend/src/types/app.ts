@@ -9,142 +9,110 @@ export type LoginMode =
 export type Role = "Chair" | "Reviewer" | "Author" | "Admin";
 export type Screen = {
   id: string;
-  no: string;
   label: string;
   role: Role;
   path: string;
-  fr: string;
 };
 
 export const roleScreens: Record<Role, Screen[]> = {
   Chair: [
-    { id: "dash", no: "00", label: "Dashboard", role: "Chair", path: "/chair/dashboard", fr: "" },
+    { id: "dash", label: "Dashboard", role: "Chair", path: "/chair/dashboard" },
     {
       id: "conf-overview",
-      no: "01",
-      label: "Conference Overview",
+      label: "Conference overview",
       role: "Chair",
       path: "/chair/overview",
-      fr: "",
     },
     {
       id: "assign",
-      no: "02",
-      label: "Paper Assignment",
+      label: "Paper assignment",
       role: "Chair",
       path: "/chair/assign",
-      fr: "",
     },
     {
       id: "decide",
-      no: "03",
-      label: "Acceptance Decisions",
+      label: "Acceptance decisions",
       role: "Chair",
       path: "/chair/decisions",
-      fr: "",
     },
     {
       id: "schedule",
-      no: "04",
-      label: "Session Schedule",
+      label: "Session schedule",
       role: "Chair",
       path: "/chair/schedule",
-      fr: "",
     },
     {
       id: "sponsorships",
-      no: "05",
       label: "Sponsorships",
       role: "Chair",
       path: "/chair/sponsorships",
-      fr: "",
     },
-    { id: "awards", no: "06", label: "Awards", role: "Chair", path: "/chair/awards", fr: "" },
+    { id: "awards", label: "Awards", role: "Chair", path: "/chair/awards" },
     {
       id: "create",
-      no: "07",
-      label: "Create Conference",
+      label: "Create conference",
       role: "Chair",
       path: "/chair/create",
-      fr: "",
     },
   ],
   Reviewer: [
     {
       id: "dash",
-      no: "00",
-      label: "Reviewer Dashboard",
+      label: "Dashboard",
       role: "Reviewer",
       path: "/reviewer/dashboard",
-      fr: "",
     },
     {
       id: "bid",
-      no: "01",
-      label: "Paper Bidding & COI",
+      label: "Paper bidding & COI",
       role: "Reviewer",
       path: "/reviewer/bidding",
-      fr: "",
     },
     {
       id: "review",
-      no: "02",
-      label: "Submit Review",
+      label: "Submit review",
       role: "Reviewer",
       path: "/reviewer/reviews",
-      fr: "",
     },
   ],
   Author: [
     {
       id: "dash",
-      no: "00",
-      label: "Author Dashboard",
+      label: "My manuscripts",
       role: "Author",
       path: "/author/dashboard",
-      fr: "",
     },
     {
       id: "browse",
-      no: "01",
-      label: "Browse Conferences",
+      label: "Browse conferences",
       role: "Author",
       path: "/author/conferences",
-      fr: "",
     },
   ],
   Admin: [
     {
       id: "users",
-      no: "01",
-      label: "User Management",
+      label: "User management",
       role: "Admin",
       path: "/admin/users",
-      fr: "",
     },
     {
       id: "research",
-      no: "02",
-      label: "Research Areas",
+      label: "Research areas",
       role: "Admin",
       path: "/admin/research-areas",
-      fr: "",
     },
     {
       id: "approvals",
-      no: "03",
-      label: "Conference Approvals",
+      label: "Conferences",
       role: "Admin",
       path: "/admin/approvals",
-      fr: "",
     },
     {
       id: "reports",
-      no: "04",
-      label: "Statistical Reports",
+      label: "Statistical reports",
       role: "Admin",
       path: "/admin/reports",
-      fr: "",
     },
   ],
 };

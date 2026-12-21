@@ -1,36 +1,7 @@
 import { apiClient, USE_MOCK } from "@/api/client";
-import { authorPaperReviewsData } from "@/data/mockData";
-import {
-  initialOpenConferences,
-  type CoAuthor,
-  type OpenConference,
-} from "@/pages/author/BrowseConferences";
-import type { AuthorManuscript, AuthorReviewData, UserAccount } from "@/types/models";
-import type {
-  AuthorReviewsDTO,
-  OpenConferenceDTO,
-  PaperDTO,
-  PaperVersionDTO,
-  RegisteredUserDTO,
-  SubmissionContextDTO,
-} from "@/types/paper";
-
-export interface SubmissionContext {
-  submitter: CoAuthor;
-  quotaUsed: number;
-  quotaLimit: number;
-}
-
-const MOCK_SUBMITTER: CoAuthor = {
-  id: "lead-author",
-  name: "Arda Gül",
-  email: "arda@bilkent.edu.tr",
-  affiliation: "Bilkent University",
-  isCorresponding: true,
-};
-
-/** Same limit as the check_author_quota trigger. */
-const AUTHOR_QUOTA = 5;
+import { authorPaperReviewsData, initialAuthorManuscripts } from "@/data/mockData";
+import type { AuthorManuscript, AuthorReviewData } from "@/types/models";
+import type { AuthorReviewsDTO, PaperDTO, PaperVersionDTO } from "@/types/paper";
 
 const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
 
@@ -43,26 +14,11 @@ const formatDate = (iso: string): string =>
     year: "numeric",
   });
 
-const seasonOf = (isoDate: string): string => {
-  const [year, month] = isoDate.split("-").map(Number);
-  if (month <= 2) return `Winter ${year}`;
-  if (month <= 5) return `Spring ${year}`;
-  if (month <= 8) return `Summer ${year}`;
-  if (month <= 11) return `Fall ${year}`;
-  return `Winter ${year + 1}`;
-};
-
-const toCoAuthor = (user: RegisteredUserDTO, isCorresponding = false): CoAuthor => ({
-  id: String(user.userId),
-  name: `${user.firstName} ${user.lastName}`,
-  email: user.email,
-  affiliation: user.affiliation ?? "",
-  isCorresponding,
-});
-
 const toManuscript = ({ paper, keywords, authors }: PaperDTO): AuthorManuscript => ({
   id: String(paper.paperId),
   title: paper.title,
+  conferenceId: paper.conferenceId,
+  trackId: paper.trackId,
   conference: paper.conferenceName,
   track: paper.trackName,
   keywords: keywords.join(", "),
@@ -81,31 +37,6 @@ const toManuscript = ({ paper, keywords, authors }: PaperDTO): AuthorManuscript 
   reviewCount: paper.visibleReviewCount,
   versions: [],
 });
-
-const toOpenConference = ({ conference: c, quotaLimit, tracks }: OpenConferenceDTO): OpenConference => {
-  const deadline = formatDate(c.submissionDeadline);
-  return {
-    id: String(c.conferenceId),
-    acronym: c.conferenceName,
-    name: c.conferenceName,
-    city: c.locationCity ?? "",
-    country: c.locationCountry ?? "",
-    conferenceDates: `${formatDate(c.startDate)} – ${formatDate(c.endDate)}`,
-    season: seasonOf(c.startDate),
-    submissionDeadline: c.submissionDeadline,
-    deadlineLabel: deadline,
-    daysLeft: c.daysLeft,
-    isOpen: true,
-    maxSubmissionsPerAuthor: quotaLimit,
-    submissionsUsed: c.quotaUsed,
-    tracks: tracks.map((t) => ({
-      id: t.trackId,
-      name: t.name,
-      description: t.description ?? "",
-      deadlineNotice: `${deadline} (${c.daysLeft} days remaining)`,
-    })),
-  };
-};
 
 // Reviewers' texts are stored in one column as "Summary: / Strengths: / Weaknesses:" sections.
 const splitComments = (comments: string) => {
@@ -148,77 +79,23 @@ const toReviewData = ({ decision, reviews }: AuthorReviewsDTO): AuthorReviewData
 });
 
 export const paperApi = {
-  async listOpenConferences(manuscripts: AuthorManuscript[]): Promise<OpenConference[]> {
-    if (USE_MOCK) {
-      return initialOpenConferences.map((c) => ({
-        ...c,
-        maxSubmissionsPerAuthor: AUTHOR_QUOTA,
-        submissionsUsed: manuscripts.filter(
-          (m) =>
-            m.conference === c.acronym && m.authors.some((a) => a.email === MOCK_SUBMITTER.email),
-        ).length,
-      }));
-    }
-    const { data } = await apiClient.get<OpenConferenceDTO[]>("/papers/open-conferences");
-    return data.map(toOpenConference);
-  },
-
-  /** Submitter and quota shown in the submission modal. */
-  async getSubmissionContext(
-    conference: OpenConference,
-    trackId: number | undefined,
-  ): Promise<SubmissionContext> {
-    if (USE_MOCK) {
-      return {
-        submitter: MOCK_SUBMITTER,
-        quotaUsed: conference.submissionsUsed ?? 0,
-        quotaLimit: conference.maxSubmissionsPerAuthor,
-      };
-    }
-    const { data } = await apiClient.get<SubmissionContextDTO>("/papers/submission-context", {
-      params: { trackId },
-    });
-    return {
-      submitter: toCoAuthor(data.submitter, true),
-      quotaUsed: data.quotaUsed,
-      quotaLimit: data.quotaLimit,
-    };
-  },
-
-  /** Rejects when nobody is registered with this e-mail address. */
-  async findCoAuthor(email: string, mockUsers: UserAccount[]): Promise<CoAuthor> {
-    if (USE_MOCK) {
-      const user = mockUsers.find((u) => u.email.toLowerCase() === email.toLowerCase());
-      if (!user) throw new Error(`No registered user has the e-mail address ${email}.`);
-      return {
-        id: user.user_id,
-        name: `${user.name.first_name} ${user.name.last_name}`,
-        email: user.email,
-        affiliation: user.affiliation,
-        isCorresponding: false,
-      };
-    }
-    const { data } = await apiClient.get<RegisteredUserDTO>("/papers/co-authors", {
-      params: { email },
-    });
-    return toCoAuthor(data);
-  },
-
   async listAuthorManuscripts(): Promise<AuthorManuscript[]> {
+    if (USE_MOCK) {
+      return initialAuthorManuscripts;
+    }
     const { data } = await apiClient.get<PaperDTO[]>("/papers/mine");
     return data.map(toManuscript);
   },
 
-  async submitPaper(
-    manuscript: AuthorManuscript,
-    trackId: number | undefined,
-    file: File,
-  ): Promise<AuthorManuscript> {
+  async submitPaper(manuscript: AuthorManuscript, file?: File): Promise<AuthorManuscript> {
     if (USE_MOCK) {
       return manuscript;
     }
+    if (!file) {
+      throw new Error("Please choose the manuscript PDF.");
+    }
     const metadata = {
-      trackId,
+      trackId: manuscript.trackId,
       title: manuscript.title,
       abstractText: manuscript.abstract,
       keywords: manuscript.keywords
