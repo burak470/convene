@@ -1,13 +1,17 @@
 USE convene_db;
 
-CREATE VIEW PaperScoreSummary AS
+CREATE OR REPLACE VIEW PaperScoreSummary AS
 SELECT p.paper_id,
        p.title,
        p.status,
        t.track_id,
        t.conference_id,
-       COUNT(rv.review_id)     AS completed_review_count,
-       ROUND(AVG(rv.score), 2) AS avg_score
+       COUNT(rv.review_id)                     AS completed_review_count,
+       (SELECT COUNT(*)
+        FROM `Assigned` a
+        WHERE a.paper_id = p.paper_id)         AS assigned_reviewer_count,
+       ROUND(AVG(rv.score), 2)                 AS avg_score,
+       ROUND(MAX(rv.score) - MIN(rv.score), 2) AS score_disagreement
 FROM `Paper` p
          JOIN `Track` t ON t.track_id = p.track_id
          LEFT JOIN `Review` rv ON rv.paper_id = p.paper_id

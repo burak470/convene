@@ -7,6 +7,30 @@ export const API_BASE_URL =
 // Set VITE_USE_MOCK=false in frontend/.env to switch to live backend calls.
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
 
+const CONFERENCE_NAME_TO_ID: Record<string, number> = {
+  "SIGMOD 2026": 1,
+  "SIGMOD 2027": 1,
+  "VLDB 2026": 2,
+  "VLDB 2027": 2,
+  "ICDE 2026": 3,
+};
+
+export function resolveConferenceId(conference: number | string): number {
+  if (typeof conference === "number" && Number.isFinite(conference)) {
+    return conference;
+  }
+  const text = String(conference).trim();
+  const parsed = Number(text);
+  if (Number.isFinite(parsed) && parsed > 0) {
+    return parsed;
+  }
+  const hashMatch = text.match(/#(\d+)$/);
+  if (hashMatch) {
+    return Number(hashMatch[1]);
+  }
+  return CONFERENCE_NAME_TO_ID[text] ?? 1;
+}
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,

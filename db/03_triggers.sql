@@ -156,3 +156,65 @@ CREATE TRIGGER check_award_per_track
                                                             WHERE p2.paper_id = NEW.paper_id)) THEN NULL
                            ELSE NEW.paper_id
         END;
+
+DELIMITER //
+
+CREATE TRIGGER check_paper_decision
+    BEFORE UPDATE
+    ON `Paper`
+    FOR EACH ROW
+BEGIN
+    DECLARE v_assigned_count INT DEFAULT 0;
+    DECLARE v_review_count INT DEFAULT 0;
+
+    IF NEW.status IN ('Accepted', 'Rejected') AND NEW.status <> OLD.status THEN
+        IF EXISTS (SELECT 1
+                   FROM `Writes` w
+                   WHERE w.paper_id = NEW.paper_id
+                     AND w.author_id = NEW.decision_chair_id) THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Chair cannot make a decision on their own paper.';
+        END IF;
+
+        SELECT COUNT(*) INTO v_assigned_count FROM `Assigned` WHERE paper_id = NEW.paper_id;
+        SELECT COUNT(*) INTO v_review_count FROM `Review` WHERE paper_id = NEW.paper_id;
+
+        IF v_assigned_count = 0 OR v_review_count < v_assigned_count THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'All assigned reviewers must complete their reviews before a decision can be made.';
+        END IF;
+    END IF;
+END//
+
+CREATE TRIGGER check_session_overlap_insert
+    BEFORE INSERT
+    ON `Session`
+    FOR EACH ROW
+BEGIN
+    IF EXISTS (SELECT 1
+               FROM `Session` s
+               WHERE s.venue_id = NEW.venue_id
+                 AND NEW.start_time < s.end_time
+                 AND NEW.end_time > s.start_time) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Venue is already booked for an overlapping time slot.';
+    END IF;
+END//
+
+CREATE TRIGGER check_session_overlap_update
+    BEFORE UPDATE
+    ON `Session`
+    FOR EACH ROW
+BEGIN
+    IF EXISTS (SELECT 1
+               FROM `Session` s
+               WHERE s.venue_id = NEW.venue_id
+                 AND s.session_id <> NEW.session_id
+                 AND NEW.start_time < s.end_time
+                 AND NEW.end_time > s.start_time) THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Venue is already booked for an overlapping time slot.';
+    END IF;
+END//
+
+DELIMITER ;
