@@ -3,7 +3,7 @@
 Bu doküman **Frontend (React + TypeScript)** ve **Backend (Java Spring Boot + MySQL)** ekiplerinin birbirini beklemeden paralel çalışabilmesi için ortak sözleşmedir.
 
 - **Base URL:** `http://localhost:8080/api`
-- **Frontend Mock Modu:** `frontend/.env` içinde `VITE_USE_MOCK=true` (varsayılan) iken kimlik doğrulama, konferans ve admin modülleri dışındaki API servisleri mock veri döndürür. Backend endpoint'leri hazır oldukça `VITE_USE_MOCK=false` yapılarak canlı API'ye geçilir.
+- **Frontend mocks** — Paper and Sponsorship use live APIs by default. VITE_USE_PAPER_MOCK=true enables paper demos. VITE_USE_MOCK controls unmerged Chair and Reviewer features.
 - **Veritabanı Referansı:** `db/01_schema.sql`, `db/02_views.sql`, `db/03_triggers.sql`, `db/04_password_reset.sql`, `db/05_conference_management.sql`
 
 ---
@@ -91,11 +91,25 @@ The integration tests run against the configured MySQL database and roll back th
 | `GET` | `/api/conferences/chair` | Giriş yapan Chair'ın yönettiği konferanslar | `Conference`, `Chair` |
 | `GET` | `/api/conferences/reviewer` | Giriş yapan Reviewer'ın PC üyesi olduğu konferanslar | `Conference`, `Serves_On` |
 | `POST` | `/api/conferences` | Yeni konferans + track listesi oluşturur | `Conference`, `Track` |
-| `GET` | `/api/conferences/{conferenceId}/papers` | Konferansa gönderilen makaleler ve skor özetleri | `Paper`, `Track`, `PaperScoreSummary` (View) |
+
 
 ---
 
 ### Conference workflow
+
+The full development stack applies db/10_conference_settings.sql to existing volumes before
+starting the backend. From the repository root run:
+
+    docker compose -f compose.dev.yaml up -d
+
+New MySQL volumes initialize automatically. For a standalone backend with an existing MySQL
+volume initialized through 09, apply the migration once before restarting the backend:
+
+    docker compose exec -T mysql sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" < /docker-entrypoint-initdb.d/10_conference_settings.sql'
+
+Legacy conferences retain their membership, default to five papers per author and reviewer,
+and have no camera-ready cutoff or custom criteria until configured. New requests require
+positive limits, unique nonblank criteria, and submission < review < camera-ready < start (UTC).
 
 Auth, conference management and admin always use the backend. Academic sessions carry academic
 roles only. Choose Admin at sign-in for administrator permissions. Switch roles in the navbar
@@ -103,19 +117,24 @@ for the seeded chair and reviewer.
 
 1. An admin can create areas. A chair gets options via GET /api/conferences/areas and GET /api/conferences/reviewers.
 2. POST /api/conferences uses future UTC deadlines without an offset. The session identifies
-   the chair. Conference, tracks and committee are committed together. Optional areaId references
+   the chair. Conference, tracks, criteria and pending invitations are committed together. Optional areaId references
    a research area and reviewerIds references existing reviewers.
 
 ```json
 {"name":"Systems 2030","locationCity":"Ankara","locationCountry":"TR",
  "startDate":"2030-06-01","endDate":"2030-06-03",
  "submissionDeadline":"2030-02-01T12:00","reviewDeadline":"2030-04-01T12:00",
+ "cameraReadyDeadline":"2030-05-15T12:00","maxSubmissionsPerAuthor":5,"maxPapersPerReviewer":5,
+ "reviewCriteria":["Originality","Clarity"],
  "registrationDeadline":"2030-05-01T12:00","tracks":[{"name":"Storage","description":"Storage engines"}],
  "reviewerIds":[]}
 ```
 
 3. Approve as admin. Only approved conferences before the cutoff appear in OpenConferences.
-   Existing rows remain approved. Check the open list as an author and the committee list as reviewer.
+   GET /api/conferences/invitations lists pending invitations for the session reviewer until the review deadline.
+   PATCH /api/conferences/{id}/invitation accepts {"decision":"Accepted"} or {"decision":"Declined"}.
+   Only acceptance creates a Serves_On membership. Repeat responses return 409.
+   Conference summaries return reviewCriteria as [{criterionId,name}] and both limits.
 4. Responses include numeric conferenceId, chairId and tracks[{trackId,name,description,submissions}].
    Use activeChairId or activeReviewerId from ConferenceContext for API calls.
 5. GET /api/conferences/author?email=... looks up an author by exact registered email.

@@ -55,8 +55,10 @@ class ConferenceWorkflowTests {
         var today = LocalDate.now(ZoneOffset.UTC);
         return """
             {"name":"Systems","startDate":"%s","endDate":"%s","submissionDeadline":"%sT12:00:00",
-             "reviewDeadline":"%sT12:00:00","tracks":[{"name":"Storage"},{"name":"Graphics"}],"reviewerIds":[%d]}
-            """.formatted(today.plusDays(30), today.plusDays(31), today.plusDays(7), today.plusDays(14), reviewer);
+             "reviewDeadline":"%sT12:00:00","cameraReadyDeadline":"%sT12:00:00",
+             "maxSubmissionsPerAuthor":3,"maxPapersPerReviewer":4,"reviewCriteria":["Clarity"],
+             "tracks":[{"name":"Storage"},{"name":"Graphics"}],"reviewerIds":[%d]}
+            """.formatted(today.plusDays(30), today.plusDays(31), today.plusDays(7), today.plusDays(14), today.plusDays(21), reviewer);
     }
 
     @Test
@@ -95,12 +97,17 @@ class ConferenceWorkflowTests {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[?(@.conferenceId == " + conf + ")]").isEmpty());
         mvc.perform(get("/api/conferences/reviewer").session(academic))
-            .andExpect(status().isOk()).andExpect(jsonPath("$[0].conferenceId").value(conf));
+            .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
         var admin = login("admin");
         mvc.perform(patch("/api/admin/conferences/" + conf).session(admin).header(HEADER, AJAX)
             .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"Approved\"}"))
             .andExpect(status().isNoContent());
         assertEquals(1, db.queryForObject(count, Integer.class, conf));
+        mvc.perform(patch("/api/conferences/" + conf + "/invitation").session(academic).header(HEADER, AJAX)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"decision\":\"Accepted\"}"))
+            .andExpect(status().isNoContent());
+        mvc.perform(get("/api/conferences/reviewer").session(academic))
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].conferenceId").value(conf));
         mvc.perform(get("/api/conferences/open").session(academic))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[?(@.conferenceId == " + conf + ")]").isNotEmpty());

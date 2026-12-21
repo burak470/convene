@@ -3,6 +3,7 @@ package com.convene.conference;
 import com.convene.auth.AccessControl;
 import com.convene.auth.AuthModels.Role;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -43,6 +44,33 @@ public class ConferenceService {
                     access.requireRole(Role.Reviewer));
     }
 
+    public List<Invitation> invitations() {
+        int reviewer = access.requireRole(Role.Reviewer);
+        return db.query("""
+            SELECT c.conference_id, c.name, c.review_deadline, i.invited_at
+            FROM PC_Invitation i JOIN Conference c USING (conference_id)
+            WHERE i.reviewer_id = ? AND i.status = 'Pending' AND c.approval_status = 'Approved'
+              AND c.review_deadline > NOW()
+            ORDER BY i.invited_at DESC, c.conference_id
+            """, (rs, row) -> new Invitation(rs.getInt(1), rs.getString(2),
+                rs.getObject(3, LocalDateTime.class), rs.getObject(4, LocalDateTime.class)), reviewer);
+    }
+
+    @Transactional
+    public void respond(int conferenceId, Decision decision) {
+        int reviewer = access.requireRole(Role.Reviewer);
+        int changed = db.update("""
+            UPDATE PC_Invitation i JOIN Conference c USING (conference_id)
+            SET i.status = ?, i.responded_at = NOW()
+            WHERE i.conference_id = ? AND i.reviewer_id = ? AND i.status = 'Pending'
+              AND c.approval_status = 'Approved' AND c.review_deadline > NOW()
+            """, decision.name(), conferenceId, reviewer);
+        if (changed != 1) throw new ResponseStatusException(HttpStatus.CONFLICT, "Invitation is no longer available.");
+        if (decision == Decision.Accepted) {
+            db.update("INSERT INTO Serves_On (conference_id, reviewer_id) VALUES (?, ?)", conferenceId, reviewer);
+        }
+    }
+
     public List<Summary> all() {
         access.requireRole(Role.Admin);
         return list("");
@@ -51,7 +79,8 @@ public class ConferenceService {
     private List<Summary> list(String scope, Object... args) {
         var results = new LinkedHashMap<Integer, Summary>();
         db.query("""
-            SELECT c.*, c.area_id, c.approval_status, c.requested_at, a.name AS area,
+            SELECT c.*, c.camera_ready_deadline, c.max_submissions_per_author, c.max_papers_per_reviewer,
+                   c.area_id, c.approval_status, c.requested_at, a.name AS area,
                    CONCAT(u.first_name, ' ', u.last_name) AS chair_name, u.affiliation,
                    DATEDIFF(c.submission_deadline, NOW()) AS remaining,
                    t.track_id, t.name AS track_name, t.description,
@@ -72,11 +101,21 @@ public class ConferenceService {
                         rs.getInt("attendee_count"), rs.getInt("chair_id"), rs.getString("chair_name"),
                         rs.getString("affiliation"), rs.getString("approval_status"), rs.getString("area"),
                         rs.getObject("requested_at", LocalDateTime.class), rs.getInt("submissions"),
-                        rs.getInt("remaining"), new ArrayList<>()));
+                        rs.getInt("remaining"), new ArrayList<>(), rs.getObject("camera_ready_deadline", LocalDateTime.class),
+                        rs.getInt("max_submissions_per_author"), rs.getInt("max_papers_per_reviewer"), new ArrayList<>()));
                 }
                 if (rs.getObject("track_id") != null) results.get(id).tracks().add(
                     new Track(rs.getInt("track_id"), rs.getString("track_name"), rs.getString("description"), rs.getInt("track_count")));
             }, args);
+        // Fetch criteria separately so joining them cannot multiply track counts.
+        if (!results.isEmpty()) {
+            new NamedParameterJdbcTemplate(db).query("""
+                SELECT conference_id, criterion_id, name FROM Review_Criterion
+                WHERE conference_id IN (:ids) ORDER BY criterion_id
+                """, Map.of("ids", results.keySet()), rs -> {
+                    results.get(rs.getInt(1)).reviewCriteria().add(new Criterion(rs.getInt(2), rs.getString(3)));
+                });
+        }
         return List.copyOf(results.values());
     }
 
@@ -100,8 +139,9 @@ public class ConferenceService {
         db.update(connection -> {
             var ps = connection.prepareStatement("""
                 INSERT INTO Conference (name, location_city, location_country, start_date, end_date,
-                    submission_deadline, review_deadline, registration_deadline, chair_id, area_id, approval_status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    submission_deadline, review_deadline, registration_deadline, chair_id, area_id, approval_status,
+                    camera_ready_deadline, max_submissions_per_author, max_papers_per_reviewer)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, input.name().strip());
             ps.setString(2, input.locationCity());
@@ -114,15 +154,26 @@ public class ConferenceService {
             ps.setInt(9, chair);
             ps.setObject(10, input.areaId());
             ps.setString(11, status);
+            ps.setObject(12, input.cameraReadyDeadline());
+            ps.setInt(13, input.maxSubmissionsPerAuthor());
+            ps.setInt(14, input.maxPapersPerReviewer());
             return ps;
         }, key);
         int id = Objects.requireNonNull(key.getKey()).intValue();
         for (var t : input.tracks()) {
             db.update("INSERT INTO Track (conference_id, name, description) VALUES (?, ?, ?)", id, t.name().strip(), t.description());
         }
+        for (String criterion : input.reviewCriteria()) {
+            db.update("INSERT INTO Review_Criterion (conference_id, name) VALUES (?, ?)", id, criterion.strip());
+        }
         if (input.reviewerIds() != null) {
             for (int reviewer : input.reviewerIds()) {
-                db.update("INSERT INTO Serves_On (conference_id, reviewer_id) VALUES (?, ?)", id, reviewer);
+                if (db.update("""
+                    INSERT INTO PC_Invitation (conference_id, reviewer_id)
+                    SELECT ?, user_id FROM Reviewer WHERE user_id = ?
+                    """, id, reviewer) != 1) {
+                    throw new IllegalArgumentException("Select a registered reviewer.");
+                }
             }
         }
         return list("WHERE c.conference_id = ?", id).getFirst();

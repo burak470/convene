@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronDown, Clock, Files, MapPin, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { conferenceApi, USE_MOCK } from "@/api";
+import { conferenceApi, USE_PAPER_MOCK } from "@/api";
 import type { ConferenceSummaryDTO } from "@/types/models";
 import React, { useState, useMemo, useEffect } from "react";
 
@@ -29,6 +29,8 @@ export interface AuthorManuscript {
   submittedAt: string;
   isDeadlinePassed?: boolean;
   cameraReadyUploaded?: boolean;
+  canUploadCameraReady?: boolean;
+  cameraReadyDeadline?: string;
   cameraReadyFile?: string;
   reviewCount?: number;
   versions: { version: string; date: string; note: string; fileName?: string }[];
@@ -40,7 +42,7 @@ function openConference(c: ConferenceSummaryDTO) {
     deadlineNotice, id: c.conferenceId, acronym: c.name, name: c.name, researchArea: c.researchArea || "General",
     city: c.locationCity || "", country: c.locationCountry || "",
     conferenceDates: c.startDate + " – " + c.endDate, season: c.startDate.slice(0, 7),
-    daysLeft: c.daysLeft, maxSubmissionsPerAuthor: 5,
+    daysLeft: c.daysLeft, maxSubmissionsPerAuthor: c.maxSubmissionsPerAuthor,
     tracks: c.tracks.map(t => ({ ...t, deadlineNotice })),
   };
 }
@@ -744,7 +746,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                 </label>
                 <input required type="file" accept=".pdf,application/pdf" aria-label="Manuscript PDF"
                   onChange={e => setFile(e.target.files?.[0])} className="block p-3 w-full" />
-                {USE_MOCK && <p>Paper submission is in demo mode. This file will not be uploaded.</p>}
+                {USE_PAPER_MOCK && <p>Paper submission is in demo mode. This file will not be uploaded.</p>}
               </div>
 
               {/* Modal Footer */}

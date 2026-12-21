@@ -239,9 +239,12 @@ class SponsorshipIntegrationTest {
                                   "endDate": "%s",
                                   "submissionDeadline": "%sT12:00:00",
                                   "reviewDeadline": "%sT12:00:00",
+                                  "cameraReadyDeadline": "%sT12:00:00",
+                                  "maxSubmissionsPerAuthor": 5, "maxPapersPerReviewer": 5,
+                                  "reviewCriteria": ["Clarity"],
                                   "tracks": [{"name": "AI Systems"}, {"name": "Cloud Engines"}]
                                 }
-                                """.formatted(today.plusDays(90), today.plusDays(94), today.plusDays(30), today.plusDays(60))))
+                                """.formatted(today.plusDays(90), today.plusDays(94), today.plusDays(30), today.plusDays(60), today.plusDays(75))))
                 .andExpect(status().isCreated());
 
         Integer newConfId = jdbc.queryForObject(

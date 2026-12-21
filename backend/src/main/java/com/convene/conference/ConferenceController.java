@@ -34,6 +34,15 @@ class ConferenceController {
     @GetMapping("/reviewer")
     List<Summary> reviewing() { return conferences.reviewing(); }
 
+    @GetMapping("/invitations")
+    List<Invitation> invitations() { return conferences.invitations(); }
+
+    @PatchMapping("/{id}/invitation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void respond(@PathVariable int id, @Valid @RequestBody InvitationResponse input) {
+        conferences.respond(id, input.decision());
+    }
+
     @GetMapping("/reviewers")
     List<Map<String, Object>> reviewers() {
         access.requireRole(Role.Chair);

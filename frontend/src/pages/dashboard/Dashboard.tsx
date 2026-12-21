@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Role } from "@/types/app";
 import { MetricCard, HorizontalBar } from "@/components/ui";
-import { USE_MOCK } from "@/api/client";
+import { USE_PAPER_MOCK } from "@/api/client";
 import { paperApi } from "@/api/paperApi";
 import { PdfFileInput } from "@/components/PdfFileInput";
 import type { AuthorManuscript } from "@/pages/author/BrowseConferences";
@@ -499,7 +499,7 @@ export function Dash({
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
                       {/* View Reviews (Only for Accepted or Rejected papers) */}
-                      {!USE_MOCK && (
+                      {!USE_PAPER_MOCK && (
                         <button
                           type="button"
                           onClick={() => handleDownload(m, m.version)}
@@ -520,7 +520,9 @@ export function Dash({
 
                       {/* Camera-Ready for Accepted */}
                       {m.status === "Accepted" ? (
-                        m.cameraReadyUploaded ? (
+                        m.canUploadCameraReady === false ? (
+                          <span className="text-xs text-muted">Camera-ready deadline passed</span>
+                        ) : m.cameraReadyUploaded ? (
                           <button
                             type="button"
                             onClick={() => openCameraReadyModal(m)}
@@ -569,7 +571,7 @@ export function Dash({
             <AuthorReviewModal
               paper={selectedFeedbackPaper.reviews}
               onClose={() => setSelectedFeedbackPaper(null)}
-              onUploadCameraReady={() => {
+              onUploadCameraReady={selectedFeedbackPaper.paper.canUploadCameraReady === false ? undefined : () => {
                 openCameraReadyModal(selectedFeedbackPaper.paper);
                 setSelectedFeedbackPaper(null);
               }}
@@ -635,7 +637,7 @@ export function Dash({
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
                           <span className="text-[#86868b] text-[11px] font-mono">{v.date}</span>
-                          {!USE_MOCK && (
+                          {!USE_PAPER_MOCK && (
                             <button
                               type="button"
                               onClick={() => handleDownload(revisionModalPaper, v.version)}

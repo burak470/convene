@@ -58,6 +58,7 @@ public final class PaperDtos {
             int latestVersion,
             boolean canUploadRevision,
             boolean canUploadCameraReady,
+            LocalDateTime cameraReadyDeadline,
             String abstractText,
             boolean cameraReadyUploaded,
             int visibleReviewCount

@@ -31,7 +31,7 @@ public class PaperRepository {
             SELECT aps.paper_id, aps.title, aps.status, aps.submission_date, aps.decision_date,
                    aps.conference_id, aps.conference_name, aps.submission_deadline,
                    aps.track_id, aps.track_name, aps.latest_version,
-                   aps.can_upload_revision, aps.can_upload_camera_ready,
+                   aps.can_upload_revision, aps.can_upload_camera_ready, aps.camera_ready_deadline,
                    p.abstract,
                    (aps.status = 'Accepted'
                        AND EXISTS (SELECT 1
@@ -60,6 +60,7 @@ public class PaperRepository {
             rs.getInt("latest_version"),
             rs.getBoolean("can_upload_revision"),
             rs.getBoolean("can_upload_camera_ready"),
+            rs.getObject("camera_ready_deadline", LocalDateTime.class),
             rs.getString("abstract"),
             rs.getBoolean("camera_ready_uploaded"),
             rs.getInt("visible_review_count"));

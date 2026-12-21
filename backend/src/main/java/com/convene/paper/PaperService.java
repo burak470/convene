@@ -22,9 +22,6 @@ import java.util.TreeSet;
 @Service
 public class PaperService {
 
-    /** Same limit as trigger check_author_quota. */
-    static final int AUTHOR_QUOTA = 5;
-
     private static final byte[] PDF_SIGNATURE = "%PDF-".getBytes(StandardCharsets.US_ASCII);
 
     private final PaperRepository repository;
@@ -74,6 +71,9 @@ public class PaperService {
         PaperStatusRow paper = requirePaper(paperId, authorId);
         requirePdf(pdf);
         String note = revisionNote == null || revisionNote.isBlank() ? null : revisionNote.trim();
+        if ("Accepted".equals(paper.status()) && !paper.canUploadCameraReady()) {
+            throw conflict("The camera-ready deadline has passed.");
+        }
         if (paper.canUploadCameraReady()) {
             note = note == null
                     ? PaperRepository.CAMERA_READY_NOTE
@@ -85,7 +85,7 @@ public class PaperService {
             throw conflict("Another version was uploaded at the same time. Please try again.");
         } catch (DataIntegrityViolationException ex) {
             throw translate(ex, "submitted_at",
-                    "New versions are closed: the submission deadline has passed or the review has started.");
+                    "The upload deadline has passed or the review has started.");
         }
         return getPaper(paperId, authorId);
     }
@@ -125,7 +125,7 @@ public class PaperService {
         } catch (DataIntegrityViolationException ex) {
             RegisteredUser author = requireUser(authorId);
             throw translate(ex, "author_id", author.firstName() + " " + author.lastName()
-                    + " already has " + AUTHOR_QUOTA + " papers in this conference.");
+                    + " has reached the submission limit for this conference.");
         }
     }
 

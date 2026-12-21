@@ -180,6 +180,7 @@ export const ChairGeneralDashboard = ({
   onGoToConference: (confName: string) => void;
 }) => {
   const chairConferencesCatalog = useCalendarEvents();
+  const { loadingConferences, error } = useConference();
   return (
     <div className="space-y-6">
       {/* Context Bar */}
@@ -198,7 +199,9 @@ export const ChairGeneralDashboard = ({
           </div>
 
           <div className="space-y-3">
-            {!chairConferencesCatalog.length && <p>No conferences yet. Use Create Conference to get started.</p>}
+            {!chairConferencesCatalog.length && !error && <p role="status">
+              {loadingConferences ? "Loading conferences..." : "No conferences yet. Use Create conference to get started."}
+            </p>}
             {chairConferencesCatalog.map((conf) => (
               <div
                 key={conf.acronym}

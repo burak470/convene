@@ -102,10 +102,11 @@ class PaperIntegrationTest {
 
     @Test
     void triggerCheckAuthorQuotaRejectsSixthPaperEvenAsCoAuthor() {
-        for (int i = 0; i < PaperService.AUTHOR_QUOTA; i++) {
+        int defaultLimit = 5;
+        for (int i = 0; i < defaultLimit; i++) {
             submit(List.of(author), PDF);
         }
-        assertEquals(PaperService.AUTHOR_QUOTA, service.listPapers(author).size());
+        assertEquals(defaultLimit, service.listPapers(author).size());
 
         PaperException ex = assertStatus(HttpStatus.CONFLICT, () -> submit(coAuthor, List.of(coAuthor, author), PDF));
         assertTrue(ex.getMessage().contains("author Test"));
