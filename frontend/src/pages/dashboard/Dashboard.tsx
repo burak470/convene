@@ -1,6 +1,9 @@
 import { useState } from "react";
 import type { Role } from "@/types/app";
 import { MetricCard, HorizontalBar } from "@/components/ui";
+import { USE_MOCK } from "@/api/client";
+import { paperApi } from "@/api/paperApi";
+import { PdfFileInput } from "@/components/PdfFileInput";
 import type { AuthorManuscript } from "@/pages/author/BrowseConferences";
 import AuthorReviewModal, { type AuthorReviewData } from "@/pages/author/AuthorReviewModal";
 import { initialAuthorManuscripts, authorPaperReviewsData } from "@/data/mockData";
@@ -10,7 +13,12 @@ export interface DashProps {
   conference?: string;
   onNavigate?: (screenId: string) => void;
   manuscripts?: AuthorManuscript[];
-  onUpdateManuscript?: (updated: AuthorManuscript) => void;
+  manuscriptsError?: string | null;
+  onUploadVersion?: (
+    paper: AuthorManuscript,
+    file: File,
+    revisionNote: string,
+  ) => Promise<AuthorManuscript>;
 }
 
 export function Dash({
@@ -18,58 +26,82 @@ export function Dash({
   conference,
   onNavigate,
   manuscripts,
-  onUpdateManuscript,
+  manuscriptsError,
+  onUploadVersion,
 }: DashProps) {
   const r = role || "Chair";
   const confName = conference || (r === "Reviewer" ? "VLDB 2026" : "SIGMOD 2026");
-  const [selectedFeedbackPaper, setSelectedFeedbackPaper] = useState<AuthorReviewData | null>(null);
+  const [selectedFeedbackPaper, setSelectedFeedbackPaper] = useState<{
+    paper: AuthorManuscript;
+    reviews: AuthorReviewData;
+  } | null>(null);
 
   // Author in-place modals state
   const [revisionModalPaper, setRevisionModalPaper] = useState<AuthorManuscript | null>(null);
   const [cameraReadyModalPaper, setCameraReadyModalPaper] = useState<AuthorManuscript | null>(null);
   const [revisionSummaryNote, setRevisionSummaryNote] = useState("");
-  const [revisionFileName, setRevisionFileName] = useState("revised_manuscript.pdf");
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [versionHistory, setVersionHistory] = useState<AuthorManuscript["versions"]>([]);
   const [cameraReadyAgreement, setCameraReadyAgreement] = useState(true);
-  const [cameraReadyFileName, setCameraReadyFileName] = useState("camera_ready_final.pdf");
-  const [dashToast, setDashToast] = useState<string | null>(null);
+  const [dashToast, setDashToast] = useState<{ msg: string; isError: boolean } | null>(null);
 
-  const showDashToast = (msg: string) => {
-    setDashToast(msg);
+  const showDashToast = (msg: string, isError = false) => {
+    setDashToast({ msg, isError });
     setTimeout(() => setDashToast(null), 3500);
   };
 
   const authorPapersList = manuscripts || initialAuthorManuscripts;
 
-  const handleUploadRevisionSubmit = (paper: AuthorManuscript) => {
-    const currentNum = parseInt(paper.version.replace("v", "")) || 1;
-    const nextVersion = `v${currentNum + 1}`;
-    const newVersionEntry = {
-      version: nextVersion,
-      date: "Just now",
-      note: revisionSummaryNote.trim() || `Revision ${nextVersion} upload before deadline`,
-      fileName: revisionFileName,
-    };
-    const updatedPaper: AuthorManuscript = {
-      ...paper,
-      version: nextVersion,
-      fileName: revisionFileName,
-      versions: [newVersionEntry, ...(paper.versions || [])],
-    };
-    onUpdateManuscript?.(updatedPaper);
-    setRevisionModalPaper(null);
+  const openRevisionModal = async (paper: AuthorManuscript) => {
+    setUploadFile(null);
+    setUploadError(null);
     setRevisionSummaryNote("");
-    showDashToast(`✓ Revision ${nextVersion} uploaded successfully for "${paper.title}". All previous versions kept.`);
+    setVersionHistory([]);
+    setRevisionModalPaper(paper);
+    try {
+      setVersionHistory(await paperApi.listVersions(paper));
+    } catch (error) {
+      setUploadError((error as Error).message);
+    }
   };
 
-  const handleUploadCameraReadySubmit = (paper: AuthorManuscript) => {
-    const updatedPaper: AuthorManuscript = {
-      ...paper,
-      cameraReadyUploaded: true,
-      cameraReadyFile: cameraReadyFileName,
-    };
-    onUpdateManuscript?.(updatedPaper);
-    setCameraReadyModalPaper(null);
-    showDashToast(`✓ Camera-ready manuscript for "${paper.title}" successfully uploaded and verified.`);
+  const openCameraReadyModal = (paper: AuthorManuscript) => {
+    setUploadFile(null);
+    setUploadError(null);
+    setCameraReadyModalPaper(paper);
+  };
+
+  /** Both modals store the next PaperVersion; the server decides which kind is allowed. */
+  const handleUpload = async (paper: AuthorManuscript, note: string) => {
+    if (!uploadFile || !onUploadVersion || uploading) return;
+    setUploading(true);
+    setUploadError(null);
+    try {
+      const updated = await onUploadVersion(paper, uploadFile, note);
+      setRevisionModalPaper(null);
+      setCameraReadyModalPaper(null);
+      showDashToast(`${updated.version} of "${paper.title}" uploaded. All previous versions are kept.`);
+    } catch (error) {
+      setUploadError((error as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleViewReviews = async (paper: AuthorManuscript) => {
+    try {
+      setSelectedFeedbackPaper({ paper, reviews: await paperApi.getAuthorVisibleReviews(paper) });
+    } catch (error) {
+      showDashToast((error as Error).message, true);
+    }
+  };
+
+  const handleDownload = (paper: AuthorManuscript, version: string) => {
+    paperApi
+      .downloadVersion(paper, version)
+      .catch(() => showDashToast(`${version} could not be downloaded.`, true));
   };
 
   return (
@@ -350,10 +382,16 @@ export function Dash({
         <div className="space-y-6">
           {/* Dash Toast Alert */}
           {dashToast && (
-            <div className="p-3.5 rounded-xl border border-[#fcd386]/30 bg-[#fcd386]/10 text-xs text-[#fcd386] flex items-center justify-between shadow-lg">
+            <div
+              className={`p-3.5 rounded-xl border text-xs flex items-center justify-between shadow-lg ${
+                dashToast.isError
+                  ? "border-rose-500/30 bg-rose-500/10 text-rose-300"
+                  : "border-[#fcd386]/30 bg-[#fcd386]/10 text-[#fcd386]"
+              }`}
+            >
               <div className="flex items-center gap-2">
-                <span className="font-bold">✓</span>
-                <span>{dashToast}</span>
+                <span className="font-bold">{dashToast.isError ? "✕" : "✓"}</span>
+                <span>{dashToast.msg}</span>
               </div>
               <button
                 type="button"
@@ -410,8 +448,18 @@ export function Dash({
               <span className="text-xs text-[#86868b]">{authorPapersList.length} papers</span>
             </div>
             <div className="divide-y divide-white/5">
+              {authorPapersList.length === 0 && (
+                <div
+                  className={`py-6 text-center text-xs ${manuscriptsError ? "text-rose-300" : "text-[#86868b]"}`}
+                >
+                  {manuscriptsError
+                    ? `Papers could not be loaded: ${manuscriptsError}`
+                    : "You have not submitted any papers yet."}
+                </div>
+              )}
               {authorPapersList.map((m) => {
-                const reviewData = authorPaperReviewsData[m.title];
+                const reviewCount =
+                  m.reviewCount ?? authorPaperReviewsData[m.title]?.reviews.length ?? 0;
                 const currentNum = parseInt(m.version.replace("v", "")) || 1;
                 const nextNum = currentNum + 1;
                 return (
@@ -439,7 +487,7 @@ export function Dash({
                               : "text-[#fcd386] font-medium"
                           }
                         >
-                          ● {m.status === "Submitted" ? "Submitted (Pre-Deadline Window)" : m.status}
+                          ● {m.status === "Submitted" && !m.isDeadlinePassed ? "Submitted (Pre-Deadline Window)" : m.status}
                         </span>
                         {m.cameraReadyUploaded && (
                           <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-medium">
@@ -451,13 +499,22 @@ export function Dash({
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
                       {/* View Reviews (Only for Accepted or Rejected papers) */}
-                      {reviewData && (m.status === "Accepted" || m.status === "Rejected") && (
+                      {!USE_MOCK && (
                         <button
                           type="button"
-                          onClick={() => setSelectedFeedbackPaper(reviewData)}
+                          onClick={() => handleDownload(m, m.version)}
+                          className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#f2e7d5] text-xs transition cursor-pointer font-medium"
+                        >
+                          PDF ({m.version}) ↓
+                        </button>
+                      )}
+                      {reviewCount > 0 && (m.status === "Accepted" || m.status === "Rejected") && (
+                        <button
+                          type="button"
+                          onClick={() => void handleViewReviews(m)}
                           className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#fcd386] text-xs transition cursor-pointer font-medium"
                         >
-                          View Reviews ({reviewData.reviews.length}) →
+                          View Reviews ({reviewCount}) →
                         </button>
                       )}
 
@@ -466,7 +523,7 @@ export function Dash({
                         m.cameraReadyUploaded ? (
                           <button
                             type="button"
-                            onClick={() => setCameraReadyModalPaper(m)}
+                            onClick={() => openCameraReadyModal(m)}
                             className="px-3 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300 text-xs hover:bg-emerald-500/20 cursor-pointer transition font-medium"
                           >
                             ✓ Camera-Ready Uploaded (Replace)
@@ -474,7 +531,7 @@ export function Dash({
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setCameraReadyModalPaper(m)}
+                            onClick={() => openCameraReadyModal(m)}
                             className="px-3.5 py-1.5 rounded-lg bg-emerald-500 text-black font-semibold text-xs hover:bg-emerald-400 cursor-pointer transition shadow-sm"
                           >
                             Upload Camera-Ready →
@@ -484,23 +541,20 @@ export function Dash({
                         /* Pre-deadline: Author CAN upload new versions */
                         <button
                           type="button"
-                          onClick={() => {
-                            setRevisionModalPaper(m);
-                            setRevisionSummaryNote("");
-                          }}
+                          onClick={() => void openRevisionModal(m)}
                           className="px-3.5 py-1.5 rounded-lg bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs hover:opacity-90 cursor-pointer transition shadow-sm flex items-center gap-1"
                         >
                           <span>Upload Revision (v{nextNum})</span>
                           <span>→</span>
                         </button>
-                      ) : m.status === "Under Review" ? (
+                      ) : m.status === "Under Review" || m.status === "Submitted" ? (
                         /* Deadline passed and reviewing underway: Revisions are LOCKED */
                         <div
                           className="px-3 py-1.5 rounded-lg border border-white/10 bg-white/[0.03] text-[#86868b] text-xs font-medium flex items-center gap-1.5 cursor-not-allowed select-none"
                           title="The submission deadline for this track has passed and formal peer evaluation is underway. New revisions cannot be submitted."
                         >
                           <span className="text-amber-400">🔒</span>
-                          <span>In Review (Revisions Closed)</span>
+                          <span>{m.status === "Submitted" ? "Revisions Closed" : "In Review (Revisions Closed)"}</span>
                         </div>
                       ) : null}
                     </div>
@@ -513,13 +567,10 @@ export function Dash({
           {/* Modal 1: Author Double-Blind Review Feedback */}
           {selectedFeedbackPaper && (
             <AuthorReviewModal
-              paper={selectedFeedbackPaper}
+              paper={selectedFeedbackPaper.reviews}
               onClose={() => setSelectedFeedbackPaper(null)}
               onUploadCameraReady={() => {
-                const found = authorPapersList.find((p) => p.title === selectedFeedbackPaper.title);
-                if (found) {
-                  setCameraReadyModalPaper(found);
-                }
+                openCameraReadyModal(selectedFeedbackPaper.paper);
                 setSelectedFeedbackPaper(null);
               }}
             />
@@ -573,16 +624,27 @@ export function Dash({
                 {/* Prior Versions History (All previous versions kept) */}
                 <div className="space-y-2">
                   <span className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block">
-                    Version Archive & History ({revisionModalPaper.versions?.length || 1} saved)
+                    Version Archive & History ({versionHistory.length} saved)
                   </span>
                   <div className="divide-y divide-white/5 rounded-xl border border-white/5 bg-black/20 p-2 text-xs">
-                    {(revisionModalPaper.versions || []).map((v, i) => (
+                    {versionHistory.map((v, i) => (
                       <div key={i} className="py-2 flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-[#fcd386] font-bold">{v.version}</span>
                           <span className="text-[#d0d0d5]">{v.note}</span>
                         </div>
-                        <span className="text-[#86868b] text-[11px] font-mono">{v.date}</span>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="text-[#86868b] text-[11px] font-mono">{v.date}</span>
+                          {!USE_MOCK && (
+                            <button
+                              type="button"
+                              onClick={() => handleDownload(revisionModalPaper, v.version)}
+                              className="text-[#fcd386] hover:underline cursor-pointer"
+                            >
+                              PDF ↓
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -593,26 +655,7 @@ export function Dash({
                   <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block mb-1.5">
                     Updated PDF Manuscript *
                   </label>
-                  <div className="p-4 rounded-xl border border-dashed border-white/20 bg-black/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">📄</span>
-                      <div>
-                        <div className="text-[#f2e7d5] font-medium">{revisionFileName}</div>
-                        <div className="text-[11px] text-[#86868b]">New compiled PDF ready to upload</div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRevisionFileName(
-                          `revised_${revisionModalPaper.id}_v${(parseInt(revisionModalPaper.version.replace("v", "")) || 1) + 1}.pdf`
-                        )
-                      }
-                      className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#f2e7d5] text-xs cursor-pointer self-start sm:self-auto"
-                    >
-                      Choose File
-                    </button>
-                  </div>
+                  <PdfFileInput file={uploadFile} onChange={setUploadFile} />
                 </div>
 
                 {/* Revision Notes */}
@@ -629,6 +672,12 @@ export function Dash({
                   />
                 </div>
 
+                {uploadError && (
+                  <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-300">
+                    {uploadError}
+                  </div>
+                )}
+
                 {/* Footer */}
                 <div className="flex items-center justify-between pt-4 border-t border-white/10">
                   <button
@@ -640,8 +689,9 @@ export function Dash({
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleUploadRevisionSubmit(revisionModalPaper)}
-                    className="px-5 py-2.5 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs hover:opacity-90 cursor-pointer transition shadow-sm flex items-center gap-1.5"
+                    onClick={() => void handleUpload(revisionModalPaper, revisionSummaryNote.trim())}
+                    disabled={!uploadFile || uploading}
+                    className="px-5 py-2.5 rounded-xl bg-[#fcd386] text-[#1d1d1f] font-semibold text-xs hover:opacity-90 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm flex items-center gap-1.5"
                   >
                     <span>Submit Revision v{(parseInt(revisionModalPaper.version.replace("v", "")) || 1) + 1}</span>
                     <span className="font-bold">→</span>
@@ -698,26 +748,7 @@ export function Dash({
                   <label className="text-[11px] uppercase tracking-wider text-[#86868b] font-medium block mb-1.5">
                     Final Camera-Ready PDF File *
                   </label>
-                  <div className="p-4 rounded-xl border border-dashed border-emerald-500/30 bg-black/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">📄</span>
-                      <div>
-                        <div className="text-[#f2e7d5] font-medium">{cameraReadyFileName}</div>
-                        <div className="text-[11px] text-[#86868b]">3.2 MB · Camera-ready verified PDF</div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCameraReadyFileName(
-                          `camera_ready_${cameraReadyModalPaper.id}_final.pdf`
-                        )
-                      }
-                      className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#f2e7d5] text-xs cursor-pointer self-start sm:self-auto"
-                    >
-                      Choose File
-                    </button>
-                  </div>
+                  <PdfFileInput file={uploadFile} onChange={setUploadFile} accent="emerald" />
                 </div>
 
                 {/* Checklist */}
@@ -735,6 +766,12 @@ export function Dash({
                   </label>
                 </div>
 
+                {uploadError && (
+                  <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-300">
+                    {uploadError}
+                  </div>
+                )}
+
                 {/* Footer */}
                 <div className="flex items-center justify-between pt-4 border-t border-white/10">
                   <button
@@ -746,15 +783,15 @@ export function Dash({
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleUploadCameraReadySubmit(cameraReadyModalPaper)}
-                    disabled={!cameraReadyAgreement}
+                    onClick={() => void handleUpload(cameraReadyModalPaper, "")}
+                    disabled={!cameraReadyAgreement || !uploadFile || uploading}
                     className={`px-5 py-2.5 rounded-xl font-semibold text-xs transition shadow-sm flex items-center gap-1.5 ${
-                      !cameraReadyAgreement
+                      !cameraReadyAgreement || !uploadFile || uploading
                         ? "bg-white/10 text-[#86868b] cursor-not-allowed opacity-50"
                         : "bg-emerald-500 text-black hover:bg-emerald-400 cursor-pointer"
                     }`}
                   >
-                    <span>Submit Camera-Ready Manuscript</span>
+                    <span>{uploading ? "Uploading..." : "Submit Camera-Ready Manuscript"}</span>
                     <span className="font-bold">✓</span>
                   </button>
                 </div>

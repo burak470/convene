@@ -123,12 +123,30 @@ for the seeded chair and reviewer.
 
 ## 3. Papers — Author (`/api/papers`)
 
+İstek yapan kullanıcı oturumdan (`/api/auth/login`) alınır ve `Author` rolüne sahip olmalıdır. Kullanıcı yalnızca yazarı olduğu makaleleri görür; diğerleri için `404` döner. Açık konferans listesi `GET /api/conferences/open`, ortak yazar araması `GET /api/conferences/author` üzerindendir.
+
 | Method | Endpoint | Açıklama | İlgili Tablolar / View'lar / Trigger'lar |
 |---|---|---|---|
 | `GET` | `/api/papers/mine` | Yazarın kendi makaleleri ve versiyon/camera-ready yetkileri | `AuthorPaperStatus` (View) |
-| `POST` | `/api/papers` | Yeni makale gönderimi (`multipart/form-data`: `metadata` JSON + PDF `file`) | `Paper`, `PaperKeyword`, `PaperVersion`, `Writes` · Trigger: `check_paper_submission`, `check_author_quota` (maks 5 makale/konferans) |
-| `POST` | `/api/papers/{paperId}/versions` | Revizyon veya camera-ready PDF yükler (`multipart/form-data`) | `PaperVersion` · Trigger: `check_version_upload` |
-| `GET` | `/api/papers/{paperId}/reviews` | Karar sonrası anonimleştirilmiş hakem değerlendirmeleri | `AuthorVisibleReviews` (View) |
+| `POST` | `/api/papers` | Yeni makale gönderimi (`multipart/form-data`: `metadata` JSON + PDF `file`) | `Paper`, `PaperKeyword`, `PaperVersion`, `Writes` · Trigger: `check_paper_submission`, `require_published_conference`, `check_author_quota` (maks 5 makale/konferans) |
+| `GET` | `/api/papers/{paperId}/versions` | Versiyon arşivi: numara, yükleme tarihi, not | `PaperVersion` |
+| `POST` | `/api/papers/{paperId}/versions` | Revizyon veya camera-ready PDF yükler (`multipart/form-data`: `file`, `revisionNote`) | `PaperVersion` · Trigger: `check_version_upload` |
+| `GET` | `/api/papers/{paperId}/versions/{versionNo}/file` | PDF indirir; yazarlar, karar veren chair ve atanmış hakemler erişebilir | `PaperVersion`, `Writes`, `Assigned` |
+| `GET` | `/api/papers/{paperId}/reviews` | Karar sonrası anonimleştirilmiş hakem değerlendirmeleri, karardan önce `409` | `AuthorVisibleReviews` (View), `PaperScoreSummary` (View) |
+
+`POST /api/papers` için `metadata` (`authorIds` yazar sırasındadır ve gönderen kullanıcıyı içermelidir):
+
+```json
+{
+  "trackId": 1,
+  "title": "Adaptive Indexing for Streaming Data",
+  "abstractText": "...",
+  "keywords": ["indexing", "streams"],
+  "authorIds": [101, 102]
+}
+```
+
+PDF en fazla 20 MB olabilir (`413`). Deadline, kota ve versiyon trigger'larının reddettiği istekler `409` döner. Kabul edilen makaleye yüklenen versiyonun `revision_note` alanı `Camera-ready version` ile başlar.
 
 ---
 

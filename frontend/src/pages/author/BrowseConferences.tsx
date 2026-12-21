@@ -30,6 +30,7 @@ export interface AuthorManuscript {
   isDeadlinePassed?: boolean;
   cameraReadyUploaded?: boolean;
   cameraReadyFile?: string;
+  reviewCount?: number;
   versions: { version: string; date: string; note: string; fileName?: string }[];
 }
 

@@ -41,7 +41,12 @@ export interface ConferenceContextValue {
   activeAuthorTrack: string;
   authorManuscripts: AuthorManuscript[];
   addAuthorManuscript: (manuscript: AuthorManuscript, file?: File) => Promise<void>;
-  updateAuthorManuscript: (updated: AuthorManuscript) => void;
+  authorManuscriptsError: string | null;
+  uploadAuthorManuscriptVersion: (
+    paper: AuthorManuscript,
+    file: File,
+    revisionNote: string,
+  ) => Promise<AuthorManuscript>;
 
   chairPapers: PaperDecideItem[];
   setChairPapers: Dispatch<SetStateAction<PaperDecideItem[]>>;
@@ -74,6 +79,7 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
   const [error, setError] = useState("");
   const [authorManuscripts, setAuthorManuscripts] =
     useState<AuthorManuscript[]>(USE_MOCK ? initialAuthorManuscripts : []);
+  const [authorManuscriptsError, setAuthorManuscriptsError] = useState<string | null>(null);
 
   const [chairPapers, setChairPapers] = useState<PaperDecideItem[]>(USE_MOCK ? defaultChairPapers : []);
   const [sponsorshipPackages, setSponsorshipPackages] = useState<ConfSponsorshipPackage[]>(
@@ -93,8 +99,9 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
       conferenceApi.listReviewerConferences().then(list => { if (live) setCommittee(list); }).catch(failed);
     }
     if (currentUser?.roles.includes("Author") && !USE_MOCK) {
-      paperApi.listAuthorManuscripts().then(list => { if (live) setAuthorManuscripts(list); })
-        .catch(() => { if (live) setError("Manuscripts are unavailable."); });
+      paperApi.listAuthorManuscripts()
+        .then(list => { if (live) { setAuthorManuscripts(list); setAuthorManuscriptsError(null); } })
+        .catch((e: Error) => { if (live) { setError("Manuscripts are unavailable."); setAuthorManuscriptsError(e.message); } });
     }
     return () => { live = false; };
   }, [currentUser]);
@@ -116,8 +123,14 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
     setAuthorManuscripts((prev) => [saved, ...prev]);
   };
 
-  const updateAuthorManuscript = (updated: AuthorManuscript) => {
+  const uploadAuthorManuscriptVersion = async (
+    paper: AuthorManuscript,
+    file: File,
+    revisionNote: string,
+  ) => {
+    const updated = await paperApi.uploadPaperVersion(paper, file, revisionNote);
     setAuthorManuscripts((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+    return updated;
   };
 
   const addSponsorshipApplication = (app: ConfSponsorshipApplication) => {
@@ -143,7 +156,8 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
         activeAuthorTrack,
         authorManuscripts,
         addAuthorManuscript,
-        updateAuthorManuscript,
+        authorManuscriptsError,
+        uploadAuthorManuscriptVersion,
         chairPapers,
         setChairPapers,
         sponsorshipPackages,
