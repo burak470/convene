@@ -67,6 +67,10 @@ public class ChairPaperAdminService {
                     "Invalid decision '" + status + "'. Allowed values: Accepted, Rejected, Under Review.");
         }
         requireChairAuthored(adminId, paperId);
+        if ("Removed".equalsIgnoreCase(repo.findPaperStatus(paperId).orElse(""))) {
+            throw new AssignmentException(HttpStatus.CONFLICT,
+                    "This paper missed the camera-ready deadline and has been removed from the program.");
+        }
         LocalDate decisionDate = "Under Review".equals(status) ? null : LocalDate.now();
         // check_paper_decision rejects the update unless every assigned review is in
         repo.updateAdminDecision(adminId, paperId, status, decisionDate);

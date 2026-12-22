@@ -66,9 +66,10 @@ function unpackReviewComments(comments?: string | null) {
   };
 }
 
-function mapPaperStatusToDecision(status: string): "Accept" | "Reject" | "Pending" {
+function mapPaperStatusToDecision(status: string): "Accept" | "Reject" | "Pending" | "Removed" {
   if (status === "Accepted") return "Accept";
   if (status === "Rejected") return "Reject";
+  if (status === "Removed") return "Removed";
   return "Pending";
 }
 

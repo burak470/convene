@@ -1,6 +1,7 @@
 package com.convene.review;
 
 import com.convene.auth.AccessControl;
+import com.convene.auth.AuthModels.AccountType;
 import com.convene.core.RequestUserResolver;
 import com.convene.review.ReviewDtos.AssignedPaperReviewResponse;
 import com.convene.review.ReviewDtos.ReviewDetailResponse;
@@ -74,7 +75,7 @@ public class ReviewController {
     ) {
         var session = access.requireSession();
         int userId = userResolver.resolveUserId(null, headerUserId, "User");
-        boolean isAdmin = "admin".equals(session.accountType()) && session.user() != null && session.user().is_admin();
+        boolean isAdmin = session.accountType() == AccountType.admin && session.user() != null && session.user().is_admin();
         if (reviewService.isAuthorOfPaper(userId, paperId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Authors cannot open the review details of their own paper.");
@@ -90,7 +91,7 @@ public class ReviewController {
     public ResponseEntity<byte[]> downloadAttachment(@PathVariable int reviewId) {
         var session = access.requireSession();
         int userId = userResolver.resolveUserId(null, null, "User");
-        boolean isAdmin = "admin".equals(session.accountType()) && session.user() != null && session.user().is_admin();
+        boolean isAdmin = session.accountType() == AccountType.admin && session.user() != null && session.user().is_admin();
         if (!reviewService.canAccessReviewAttachment(userId, isAdmin, reviewId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "You are not authorized to download this review attachment.");

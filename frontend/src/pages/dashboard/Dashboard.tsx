@@ -476,8 +476,8 @@ export function Dash({
             />
             <MetricCard
               label="Decisions Published"
-              value={authorPapersList.filter((p) => p.status === "Accepted" || p.status === "Rejected").length.toString()}
-              subtext="Accepted & rejected"
+              value={authorPapersList.filter((p) => p.status === "Accepted" || p.status === "Rejected" || p.status === "Removed").length.toString()}
+              subtext="Accepted, rejected & removed"
               badge="Formal Reviews Out"
             />
           </div>
@@ -491,13 +491,14 @@ export function Dash({
               <span className="text-xs text-[#86868b]">{authorPapersList.length} papers</span>
             </div>
             <div className="divide-y divide-white/5">
-              {authorPapersList.length === 0 && (
-                <div
-                  className={`py-6 text-center text-xs ${manuscriptsError ? "text-rose-300" : "text-[#86868b]"}`}
-                >
-                  {manuscriptsError
-                    ? `Papers could not be loaded: ${manuscriptsError}`
-                    : "You have not submitted any papers yet."}
+              {manuscriptsError && (
+                <div className="py-4 text-center text-xs text-rose-300">
+                  Papers could not be loaded: {manuscriptsError}
+                </div>
+              )}
+              {!manuscriptsError && authorPapersList.length === 0 && (
+                <div className="py-6 text-center text-xs text-[#86868b]">
+                  You have not submitted any papers yet.
                 </div>
               )}
               {authorPapersList.map((m) => {

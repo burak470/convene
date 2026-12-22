@@ -26,7 +26,7 @@ export interface PaperDecideItem {
   track: string;
   authors: string;
   avgScore: string;
-  decision: "Accept" | "Reject" | "Pending";
+  decision: "Accept" | "Reject" | "Pending" | "Removed";
   requiredReviews?: number;
   isChairAuthor?: boolean;
   criteria?: ConferenceCriterionDTO[];
@@ -326,6 +326,14 @@ const DecisionBadge = ({ decision }: { decision: PaperDecideItem["decision"] }) 
       <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30">
         <XCircle className="w-3 h-3" />
         Rejected
+      </span>
+    );
+  }
+  if (decision === "Removed") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-zinc-500/15 text-zinc-300 border border-zinc-500/30">
+        <XCircle className="w-3 h-3" />
+        Removed
       </span>
     );
   }
@@ -1212,6 +1220,13 @@ export const Decide = ({
                             </button>
                           </>
                         )}
+                      </div>
+                    </div>
+                  ) : selectedPaper.decision === "Removed" ? (
+                    <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-zinc-500/10 border border-zinc-500/30">
+                      <div className="text-xs text-zinc-200">
+                        <span className="font-semibold text-zinc-100">Removed from Program.</span>{" "}
+                        This accepted paper missed the camera-ready deadline and cannot be reinstated or scheduled.
                       </div>
                     </div>
                   ) : (

@@ -648,8 +648,20 @@ public class AssignmentRepository {
                 Map.of("adminId", adminId, "paperId", paperId, "reviewerId", reviewerId));
     }
 
+    public Optional<String> findPaperStatus(int paperId) {
+        return jdbc.queryForList(
+                        "SELECT status FROM `Paper` WHERE paper_id = :paperId",
+                        Map.of("paperId", paperId),
+                        String.class)
+                .stream()
+                .findFirst();
+    }
+
     /** Trigger check_paper_decision allows this only for chair-authored papers and complete reviews. */
     public int updateAdminDecision(int adminId, int paperId, String status, java.time.LocalDate decisionDate) {
+        if (!"Accepted".equals(status)) {
+            jdbc.update("DELETE FROM `Award` WHERE paper_id = :paperId", Map.of("paperId", paperId));
+        }
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("adminId", adminId)
                 .addValue("paperId", paperId)
@@ -659,7 +671,8 @@ public class AssignmentRepository {
                         UPDATE `Paper`
                         SET status = :status,
                             decided_by_admin_id = :adminId,
-                            decision_date = :decisionDate
+                            decision_date = :decisionDate,
+                            session_id = CASE WHEN :status = 'Accepted' THEN session_id ELSE NULL END
                         WHERE paper_id = :paperId
                         """, params);
     }
