@@ -27,6 +27,10 @@ export function AppLayout() {
   }, [pathname]);
 
   useEffect(() => {
+    if (!authed) setOpen(false);
+  }, [authed]);
+
+  useEffect(() => {
     if (!open) return;
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape" && !document.querySelector("dialog[open]")) setOpen(false); };
     const desktop = window.matchMedia("(min-width: 801px)");

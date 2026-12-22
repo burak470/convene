@@ -270,6 +270,7 @@ export const Sponsorships = () => {
                 </span>
                                 <input
                                     required
+                                    maxLength={50}
                                     placeholder="e.g. Platinum, Gold, Diamond"
                                     value={newTierName}
                                     onChange={(e) => setNewTierName(e.target.value)}
@@ -285,7 +286,8 @@ export const Sponsorships = () => {
                                     required
                                     type="number"
                                     min={0}
-                                    step={1}
+                                    max={9999999999.99}
+                                    step="0.01"
                                     placeholder="e.g. 25000"
                                     value={newMinAmount}
                                     onChange={(e) => setNewMinAmount(e.target.value)}
@@ -504,18 +506,21 @@ export const Sponsorships = () => {
                                     <span className="text-xs text-emerald-400 font-semibold">✓ Accepted</span>
                                     <button
                                         type="button"
+                                        disabled={submitting}
                                         onClick={() => void handleOpenAssignModal(app)}
-                                        className="text-[11px] text-[#86868b] hover:text-[#fcd386] underline cursor-pointer"
+                                        className="text-[11px] text-[#86868b] hover:text-[#fcd386] underline cursor-pointer disabled:opacity-40"
                                     >
                                         Reassign
                                     </button>
                                 </>
                             ) : app.status === "Pending" ? (
                                 <>
-                                    <Btn solid onClick={() => void handleOpenAssignModal(app)}>
+                                    <Btn solid disabled={submitting} onClick={() => void handleOpenAssignModal(app)}>
                                         Accept Offer
                                     </Btn>
-                                    <Btn onClick={() => void handleReject(app.sponsorshipId)}>Reject</Btn>
+                                    <Btn disabled={submitting} onClick={() => void handleReject(app.sponsorshipId)}>
+                                        Reject
+                                    </Btn>
                                 </>
                             ) : (
                                 <span className="text-xs text-[#86868b]">Closed</span>

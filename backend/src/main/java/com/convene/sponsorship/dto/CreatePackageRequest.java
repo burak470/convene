@@ -1,6 +1,7 @@
 package com.convene.sponsorship.dto;
 
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -18,6 +19,7 @@ public record CreatePackageRequest(
 
     @NotNull(message = "packageCost is required")
     @DecimalMin(value = "0.00", message = "packageCost must be non-negative")
+    @Digits(integer = 10, fraction = 2, message = "packageCost must be at most 9999999999.99")
     BigDecimal packageCost,
 
     String description,

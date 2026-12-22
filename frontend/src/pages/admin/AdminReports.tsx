@@ -93,7 +93,7 @@ export function Reports() {
             type="button"
             disabled={savingReport || !report}
             onClick={() => void handleGenerateReport()}
-            className="admin-button admin-button-primary"
+            className="admin-button admin-button--primary"
           >
             {savingReport ? "Saving…" : "Save report"}
           </button>

@@ -216,7 +216,7 @@ public class PaperRepository {
      * to it: they get only the latest version, and only after the submission deadline, so they review the
      * final manuscript the authors could still change until then.
      */
-    public Optional<byte[]> findVersionFile(int paperId, int versionNo, int userId) {
+    public Optional<byte[]> findVersionFile(int paperId, int versionNo, int userId, boolean isAdmin) {
         String sql = """
                 SELECT v.file
                 FROM `PaperVersion` v
@@ -225,14 +225,15 @@ public class PaperRepository {
                          JOIN `Conference` c ON c.conference_id = t.conference_id
                 WHERE v.paper_id = ?
                   AND v.version_no = ?
-                  AND (p.decision_chair_id = ?
+                  AND (? = TRUE
+                    OR p.decision_chair_id = ?
                     OR EXISTS (SELECT 1 FROM `Writes` w WHERE w.paper_id = v.paper_id AND w.author_id = ?)
                     OR (EXISTS (SELECT 1 FROM `Assigned` a WHERE a.paper_id = v.paper_id AND a.reviewer_id = ?)
                         AND NOW() > c.submission_deadline
                         AND v.version_no = (SELECT MAX(lv.version_no) FROM `PaperVersion` lv
                                             WHERE lv.paper_id = v.paper_id)))
                 """;
-        return jdbc.query(sql, (rs, i) -> rs.getBytes("file"), paperId, versionNo, userId, userId, userId)
+        return jdbc.query(sql, (rs, i) -> rs.getBytes("file"), paperId, versionNo, isAdmin, userId, userId, userId)
                 .stream().findFirst();
     }
 

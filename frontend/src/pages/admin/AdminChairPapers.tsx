@@ -104,6 +104,8 @@ function ChairPaperDialog({ paper, onChanged, onDismiss }: {
     run(async () => setCandidates(await adminApi.unassignChairPaperReviewer(paper.paperId, reviewerId)));
   const decide = (status: ChairPaperDecision) => run(() => adminApi.decideChairPaper(paper.paperId, status));
 
+  const isRemoved = paper.status === "Removed";
+  const assignmentLocked = decided(paper.status) || isRemoved;
   const reviewsComplete = paper.assignedReviewers > 0 && paper.completedReviews >= paper.assignedReviewers;
 
   return <Dialog title={`Paper #${paper.paperId} · ${paper.title}`} size="wide" onDismiss={onDismiss} busy={busy}>
@@ -140,11 +142,25 @@ function ChairPaperDialog({ paper, onChanged, onDismiss }: {
           `${rev.assignedCount}/${rev.workloadCap}`,
           rev.conflictReason ?? "—",
           rev.assigned
-            ? <AdminButton className="!min-w-0 !px-3" variant="quiet" disabled={busy || rev.reviewSubmitted}
-                title={rev.reviewSubmitted ? "The review is already submitted." : undefined}
+            ? <AdminButton className="!min-w-0 !px-3" variant="quiet" disabled={busy || rev.reviewSubmitted || assignmentLocked}
+                title={
+                  assignmentLocked
+                    ? "Assignments are locked after a final decision."
+                    : rev.reviewSubmitted
+                      ? "The review is already submitted."
+                      : undefined
+                }
                 onClick={() => void unassign(rev.reviewerId)}>Remove</AdminButton>
-            : <AdminButton className="!min-w-0 !px-3" disabled={busy || rev.conflictType != null || full}
-                title={rev.conflictType ? "Conflict of interest" : full ? "Workload limit reached" : undefined}
+            : <AdminButton className="!min-w-0 !px-3" disabled={busy || rev.conflictType != null || full || assignmentLocked}
+                title={
+                  assignmentLocked
+                    ? "Assignments are locked after a final decision."
+                    : rev.conflictType
+                      ? "Conflict of interest"
+                      : full
+                        ? "Workload limit reached"
+                        : undefined
+                }
                 onClick={() => void assign(rev.reviewerId)}>Assign</AdminButton>,
         ],
       };
@@ -162,14 +178,22 @@ function ChairPaperDialog({ paper, onChanged, onDismiss }: {
     ]} />)}
 
     <footer>
-      {!reviewsComplete && !decided(paper.status) && <span className="admin-muted">
-        A decision needs every assigned review.
-      </span>}
-      {decided(paper.status) && <AdminButton disabled={busy} onClick={() => void decide("Under Review")}>Reopen</AdminButton>}
-      <AdminButton variant="danger" disabled={busy || !reviewsComplete || paper.status === "Rejected"}
-        onClick={() => void decide("Rejected")}>Reject</AdminButton>
-      <AdminButton variant="primary" disabled={busy || !reviewsComplete || paper.status === "Accepted"}
-        onClick={() => void decide("Accepted")}>Accept</AdminButton>
+      {isRemoved ? (
+        <span className="admin-muted">
+          Removed from the program after missing the camera-ready deadline. Decisions are locked.
+        </span>
+      ) : (
+        <>
+          {!reviewsComplete && !decided(paper.status) && <span className="admin-muted">
+            A decision needs every assigned review.
+          </span>}
+          {decided(paper.status) && <AdminButton disabled={busy} onClick={() => void decide("Under Review")}>Reopen</AdminButton>}
+          <AdminButton variant="danger" disabled={busy || !reviewsComplete || paper.status === "Rejected"}
+            onClick={() => void decide("Rejected")}>Reject</AdminButton>
+          <AdminButton variant="primary" disabled={busy || !reviewsComplete || paper.status === "Accepted"}
+            onClick={() => void decide("Accepted")}>Accept</AdminButton>
+        </>
+      )}
     </footer>
   </Dialog>;
 }

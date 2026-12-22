@@ -665,8 +665,8 @@ VALUES (3, 1, 5000.00);
 --    stay open for live paper submission and revision demos.
 -- ===========================================================================
 
-INSERT IGNORE INTO `Assigned` (`paper_id`, `reviewer_id`)
-VALUES (102, 112);
+INSERT IGNORE INTO `Assigned` (`paper_id`, `reviewer_id`, `chair_id`)
+VALUES (102, 112, 1);
 
 UPDATE `Conference`
 SET `submission_deadline` = NOW() - INTERVAL 15 DAY

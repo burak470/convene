@@ -452,9 +452,13 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               });
 
         if (savedDto) {
-          const mapped = mapSessionDtoToTrackSession(savedDto);
+          const refreshed = await chairApi.listSessions(conference);
+          const mappedList = refreshed.map(mapSessionDtoToTrackSession);
+          setTrackSessions(mappedList);
+          const mapped =
+            mappedList.find((s) => s.backendSessionId === savedDto.sessionId) ||
+            mapSessionDtoToTrackSession(savedDto);
           if (existing) {
-            setTrackSessions((prev) => prev.map((s) => (s.id === existing.id ? mapped : s)));
             if (savedDto.warnings && savedDto.warnings.length > 0) {
               const warnText = savedDto.warnings
                 .map((w) => `${w.authorName} also presents in "${w.conflictingSessionTitle}"`)
@@ -464,7 +468,6 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               showToast("Session updated.");
             }
           } else {
-            setTrackSessions((prev) => [...prev, mapped]);
             setSelectedSessionId(mapped.id);
             showToast("Session created.");
           }

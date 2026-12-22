@@ -251,9 +251,24 @@ export const Awards = ({
         const trackMeta = activeConf?.tracks?.find(
           (t) => t.name.toLowerCase() === track.toLowerCase(),
         );
+        // If another paper already holds this track's award, remove it first and refresh budgets
+        // so both check_award_per_track and the sponsor's freed remainingAmount are up to date.
+        let sponsorshipsPool = approvedSponsorships;
+        const existingAward = liveAwards.find((a) => a.trackName === track);
+        if (existingAward) {
+          await chairApi.deleteAward(existingAward.awardId);
+          setLiveAwards((prev) => prev.filter((a) => a.awardId !== existingAward.awardId));
+          setTrackWinners((prev) => ({ ...prev, [track]: null }));
+          try {
+            sponsorshipsPool = await chairApi.listApprovedSponsorshipsForAwards(conference);
+            setApprovedSponsorships(sponsorshipsPool);
+          } catch {
+            // Fall back to current sponsorships pool if refresh fails
+          }
+        }
         // Only draw from the track's own approved naming sponsor; unsponsored tracks use Conference Endowment.
         const matchingFunding = sponsor
-          ? approvedSponsorships.find(
+          ? sponsorshipsPool.find(
               (s) =>
                 s.hasNamingRights &&
                 ((trackMeta != null && s.assignedTrackId === trackMeta.trackId) ||
@@ -261,11 +276,6 @@ export const Awards = ({
                 s.remainingAmount >= prizeAmount,
             )
           : undefined;
-        // If another paper already holds this track's award, remove it first so check_award_per_track passes.
-        const existingAward = liveAwards.find((a) => a.trackName === track);
-        if (existingAward) {
-          await chairApi.deleteAward(existingAward.awardId);
-        }
         const created = await chairApi.createAward({
           conferenceId: resolveConferenceId(conference),
           paperId,

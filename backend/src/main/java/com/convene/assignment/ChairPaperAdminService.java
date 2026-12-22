@@ -2,6 +2,7 @@ package com.convene.assignment;
 
 import com.convene.assignment.dto.ChairPaperDto;
 import com.convene.assignment.dto.ReviewerCandidateDto;
+import com.convene.paper.PaperRepository;
 import com.convene.review.ReviewDtos.ReviewDetailResponse;
 import com.convene.review.ReviewService;
 import org.springframework.http.HttpStatus;
@@ -25,14 +26,22 @@ public class ChairPaperAdminService {
     private final AssignmentRepository repo;
     private final AssignmentService assignments;
     private final ReviewService reviews;
+    private final PaperRepository papers;
 
-    public ChairPaperAdminService(AssignmentRepository repo, AssignmentService assignments, ReviewService reviews) {
+    public ChairPaperAdminService(
+            AssignmentRepository repo,
+            AssignmentService assignments,
+            ReviewService reviews,
+            PaperRepository papers
+    ) {
         this.repo = repo;
         this.assignments = assignments;
         this.reviews = reviews;
+        this.papers = papers;
     }
 
     public List<ChairPaperDto> listPapers() {
+        papers.removeMissedCameraReadyPapers();
         return repo.findChairAuthoredPapers();
     }
 
@@ -43,6 +52,7 @@ public class ChairPaperAdminService {
 
     @Transactional
     public List<ReviewerCandidateDto> assignReviewer(int adminId, int paperId, int reviewerId) {
+        papers.removeMissedCameraReadyPapers();
         int chairId = requireChairAuthored(adminId, paperId);
         assignments.insertChecked(paperId, reviewerId, () -> repo.insertAdminAssignment(adminId, paperId, reviewerId));
         return repo.findCandidates(chairId, paperId);
@@ -50,6 +60,7 @@ public class ChairPaperAdminService {
 
     @Transactional
     public List<ReviewerCandidateDto> unassignReviewer(int adminId, int paperId, int reviewerId) {
+        papers.removeMissedCameraReadyPapers();
         int chairId = requireChairAuthored(adminId, paperId);
         assignments.deleteChecked(paperId, reviewerId, () -> repo.deleteAssignment(chairId, paperId, reviewerId));
         return repo.findCandidates(chairId, paperId);
@@ -67,6 +78,7 @@ public class ChairPaperAdminService {
                     "Invalid decision '" + status + "'. Allowed values: Accepted, Rejected, Under Review.");
         }
         requireChairAuthored(adminId, paperId);
+        papers.removeMissedCameraReadyPapers();
         if ("Removed".equalsIgnoreCase(repo.findPaperStatus(paperId).orElse(""))) {
             throw new AssignmentException(HttpStatus.CONFLICT,
                     "This paper missed the camera-ready deadline and has been removed from the program.");

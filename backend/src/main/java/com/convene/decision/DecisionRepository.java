@@ -48,7 +48,7 @@ public class DecisionRepository {
                        pss.conference_id,
                        p.session_id,
                        COALESCE((SELECT GROUP_CONCAT(CONCAT(u.first_name, ' ', u.last_name)
-                                                     ORDER BY u.user_id SEPARATOR ', ')
+                                                     ORDER BY w.author_order, u.user_id SEPARATOR ', ')
                                  FROM `Writes` w
                                           JOIN `User` u ON u.user_id = w.author_id
                                  WHERE w.paper_id = pss.paper_id), '')               AS authors,
@@ -82,7 +82,7 @@ public class DecisionRepository {
                        pss.conference_id,
                        p.session_id,
                        COALESCE((SELECT GROUP_CONCAT(CONCAT(u.first_name, ' ', u.last_name)
-                                                     ORDER BY u.user_id SEPARATOR ', ')
+                                                     ORDER BY w.author_order, u.user_id SEPARATOR ', ')
                                  FROM `Writes` w
                                           JOIN `User` u ON u.user_id = w.author_id
                                  WHERE w.paper_id = pss.paper_id), '')               AS authors,

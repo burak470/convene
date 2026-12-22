@@ -150,7 +150,7 @@ public class SessionRepository {
                        p.title,
                        t.name                                                 AS track_name,
                        COALESCE((SELECT GROUP_CONCAT(CONCAT(u.first_name, ' ', u.last_name)
-                                                     ORDER BY u.user_id SEPARATOR ', ')
+                                                     ORDER BY w.author_order, u.user_id SEPARATOR ', ')
                                  FROM `Writes` w
                                           JOIN `User` u ON u.user_id = w.author_id
                                  WHERE w.paper_id = p.paper_id), '')          AS authors,

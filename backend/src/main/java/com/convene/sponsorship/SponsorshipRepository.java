@@ -534,6 +534,15 @@ public class SponsorshipRepository {
         return jdbc.update(sql, Map.of("sponsorshipId", sponsorshipId, "chairId", chairId));
     }
 
+    public boolean hasFundedAwards(int sponsorshipId) {
+        Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM `Funds` WHERE sponsorship_id = :sponsorshipId",
+                Map.of("sponsorshipId", sponsorshipId),
+                Integer.class
+        );
+        return count != null && count > 0;
+    }
+
     public int reassignSponsorshipTrack(int sponsorshipId, int newTrackId, int chairId) {
         // Trigger check_sponsorship_approval also runs on track reassignment
         String sql = """
