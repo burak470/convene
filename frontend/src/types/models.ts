@@ -228,6 +228,7 @@ export interface SessionDTO {
   building?: string | null;
   capacity: number;
   papers: SessionPaperDTO[];
+  warnings?: ParallelAuthorWarningDTO[];
 }
 
 export interface CreateSessionRequest {

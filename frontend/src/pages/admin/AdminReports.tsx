@@ -17,6 +17,8 @@ export function Reports() {
   const [report, setReport] = useState<ConferenceReport>();
   const [scopeError, setScopeError] = useState("");
   const [error, setError] = useState("");
+  const [savingReport, setSavingReport] = useState(false);
+  const [savedNotice, setSavedNotice] = useState("");
 
   useEffect(() => {
     let live = true;
@@ -48,13 +50,31 @@ export function Reports() {
     { label: "Avg. review time", value: timed ? (days / timed).toFixed(1) + " days" : "—" },
   ];
 
+  const handleGenerateReport = async () => {
+    if (selectedConf === "All") return;
+    setSavingReport(true);
+    setError("");
+    setSavedNotice("");
+    try {
+      const generated = await adminApi.generateConferenceReport(Number(selectedConf));
+      setReport(generated);
+      setSavedNotice("Report snapshot saved to the database.");
+    } catch {
+      setError("Could not save the report snapshot.");
+    } finally {
+      setSavingReport(false);
+    }
+  };
+
   return <div className="admin-page">
     {scopeError && <AdminNotice error>{scopeError}</AdminNotice>}
     {error && <AdminNotice error>{error}</AdminNotice>}
+    {savedNotice && <AdminNotice>{savedNotice}</AdminNotice>}
     <div className="admin-toolbar">
       <select className="admin-select" aria-label="Conference" value={selectedConf} onChange={event => {
         setReport(undefined);
         setError("");
+        setSavedNotice("");
         setSelectedConf(event.target.value);
       }}>
         <option value="All">All conferences</option>
@@ -62,6 +82,23 @@ export function Reports() {
           {conference.name}{conferences.some(other => other.conferenceId !== conference.conferenceId && other.name === conference.name) ? " #" + conference.conferenceId : ""}
         </option>)}
       </select>
+      {selectedConf !== "All" && (
+        <div className="flex items-center gap-3 ml-auto flex-wrap">
+          {report?.generation?.generatedAt && (
+            <span className="admin-muted text-xs">
+              Last saved: {String(report.generation.generatedAt).replace("T", " ").slice(0, 19)} UTC
+            </span>
+          )}
+          <button
+            type="button"
+            disabled={savingReport || !report}
+            onClick={() => void handleGenerateReport()}
+            className="admin-button admin-button-primary"
+          >
+            {savingReport ? "Saving…" : "Save report"}
+          </button>
+        </div>
+      )}
     </div>
     {report ? <>
       <dl className="admin-summary">{metrics.map(metric => <div className="admin-metric" key={metric.label}>

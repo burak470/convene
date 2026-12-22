@@ -59,7 +59,8 @@ public final class SessionDtos {
             String roomName,
             String building,
             int capacity,
-            List<SessionPaperResponse> papers
+            List<SessionPaperResponse> papers,
+            List<ParallelAuthorWarning> warnings
     ) {
     }
 

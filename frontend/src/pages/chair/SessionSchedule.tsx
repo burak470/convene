@@ -78,6 +78,7 @@ export interface TrackSession {
   timeRange: string;
   room: string;
   paperIds: number[];
+  backendWarnings?: { authorId: number; authorName: string; conflictingSessionId: number; conflictingSessionTitle: string }[];
 }
 
 function mapSessionDtoToTrackSession(dto: SessionDTO): TrackSession {
@@ -97,6 +98,7 @@ function mapSessionDtoToTrackSession(dto: SessionDTO): TrackSession {
     timeRange: `${startHm} – ${endHm}`,
     room: dto.roomName,
     paperIds: dto.papers.map((p) => p.paperId),
+    backendWarnings: dto.warnings || [],
   };
 }
 
@@ -345,6 +347,18 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
         }
       }
     }
+    for (const session of trackSessions) {
+      for (const w of session.backendWarnings ?? []) {
+        const msg = `${w.authorName} has overlapping presentations in "${session.sessionTitle}" and "${w.conflictingSessionTitle}" (${session.day} ${session.timeRange}).`;
+        const duplicate = list.some(
+          (existing) => existing.includes(w.authorName) && existing.includes(session.sessionTitle) && existing.includes(w.conflictingSessionTitle),
+        );
+        if (!duplicate) {
+          list.push(msg);
+        }
+      }
+    }
+
     return list;
   }, [trackSessions, papers]);
 
@@ -441,7 +455,14 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
           const mapped = mapSessionDtoToTrackSession(savedDto);
           if (existing) {
             setTrackSessions((prev) => prev.map((s) => (s.id === existing.id ? mapped : s)));
-            showToast("Session updated.");
+            if (savedDto.warnings && savedDto.warnings.length > 0) {
+              const warnText = savedDto.warnings
+                .map((w) => `${w.authorName} also presents in "${w.conflictingSessionTitle}"`)
+                .join("; ");
+              showToast(`Session updated — parallel presenting author warning: ${warnText}`);
+            } else {
+              showToast("Session updated.");
+            }
           } else {
             setTrackSessions((prev) => [...prev, mapped]);
             setSelectedSessionId(mapped.id);

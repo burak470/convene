@@ -437,6 +437,7 @@ const BidPage = ({ conference }: { conference: string }) => {
                     {CHOICE_ORDER.map((opt) => {
                       const isActive = currentBid === opt || (opt === "CONFLICT" && isCoiPickerOpen);
                       const isConflictButton = opt === "CONFLICT";
+                      const blockedByAutoCoi = Boolean(paper.autoConflictType);
 
                       let btnStyle =
                         "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:border-[#fcd386] hover:text-[#f2e7d5]";
@@ -456,10 +457,19 @@ const BidPage = ({ conference }: { conference: string }) => {
                         <button
                           key={opt}
                           type="button"
-                          disabled={isBusy}
+                          disabled={isBusy || blockedByAutoCoi}
+                          title={
+                            blockedByAutoCoi
+                              ? "Automatic co-author COI — bidding is disabled for this paper"
+                              : undefined
+                          }
                           onClick={() => handleChoiceClick(paper.paperId, opt)}
                           className={`px-3 py-1.5 text-xs rounded-xl border transition flex items-center gap-1.5 ${
-                            isBusy ? "opacity-50 cursor-wait" : "cursor-pointer"
+                            blockedByAutoCoi
+                              ? "opacity-40 cursor-not-allowed"
+                              : isBusy
+                                ? "opacity-50 cursor-wait"
+                                : "cursor-pointer"
                           } ${btnStyle}`}
                         >
                           {isConflictButton && <span>⚠</span>}

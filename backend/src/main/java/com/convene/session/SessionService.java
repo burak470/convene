@@ -157,6 +157,9 @@ public class SessionService {
     }
 
     private SessionResponse toResponse(SessionRow row, List<SessionPaperResponse> papers) {
+        List<ParallelAuthorWarning> warnings = papers.isEmpty()
+                ? List.of()
+                : sessionRepository.findParallelAuthorConflictsForSession(row.sessionId());
         return new SessionResponse(
                 row.sessionId(),
                 row.title(),
@@ -169,7 +172,8 @@ public class SessionService {
                 row.roomName(),
                 row.building(),
                 row.capacity(),
-                papers
+                papers,
+                warnings
         );
     }
 }

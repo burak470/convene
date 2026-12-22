@@ -175,6 +175,10 @@ export const paperApi = {
       return authorPaperReviewsData[paper.title];
     }
     const { data } = await apiClient.get<AuthorReviewsDTO>(`/papers/${paper.id}/reviews`);
-    return { ...toReviewData(data), cameraReadyDeadline: paper.cameraReadyDeadline && paper.cameraReadyDeadline + " UTC" };
+    return {
+      ...toReviewData(data),
+      cameraReadyUploaded: paper.cameraReadyUploaded,
+      cameraReadyDeadline: paper.cameraReadyDeadline && paper.cameraReadyDeadline + " UTC",
+    };
   },
 };

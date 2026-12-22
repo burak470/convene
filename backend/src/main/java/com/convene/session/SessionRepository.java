@@ -293,6 +293,33 @@ public class SessionRepository {
         ), targetSessionId, paperId);
     }
 
+    public List<ParallelAuthorWarning> findParallelAuthorConflictsForSession(int sessionId) {
+        String sql = """
+                SELECT DISTINCT w2.author_id,
+                                CONCAT(u.first_name, ' ', u.last_name) AS author_name,
+                                s2.session_id                          AS conflicting_session_id,
+                                s2.title                               AS conflicting_session_title
+                FROM `Paper` p1
+                         JOIN `Writes` w1 ON w1.paper_id = p1.paper_id
+                         JOIN `Writes` w2 ON w2.author_id = w1.author_id AND w2.paper_id <> w1.paper_id
+                         JOIN `Paper` p2 ON p2.paper_id = w2.paper_id
+                         JOIN `Session` s2 ON s2.session_id = p2.session_id
+                         JOIN `Session` target ON target.session_id = p1.session_id
+                         JOIN `User` u ON u.user_id = w2.author_id
+                WHERE p1.session_id = ?
+                  AND s2.session_id <> target.session_id
+                  AND target.start_time < s2.end_time
+                  AND target.end_time > s2.start_time
+                ORDER BY w2.author_id ASC, s2.session_id ASC
+                """;
+        return jdbc.query(sql, (rs, rowNum) -> new ParallelAuthorWarning(
+                rs.getInt("author_id"),
+                rs.getString("author_name"),
+                rs.getInt("conflicting_session_id"),
+                rs.getString("conflicting_session_title")
+        ), sessionId);
+    }
+
     private SessionRow mapSessionRow(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new SessionRow(
                 rs.getInt("session_id"),

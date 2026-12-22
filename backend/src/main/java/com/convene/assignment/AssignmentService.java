@@ -122,6 +122,15 @@ public class AssignmentService {
     /** A bid replaces an earlier conflict declaration of the same paper. */
     @Transactional
     public void placeBid(int reviewerId, int paperId, int preference) {
+        String status = repo.findPaperStatus(paperId).orElse("");
+        if (!"Submitted".equalsIgnoreCase(status) && !"Under Review".equalsIgnoreCase(status)) {
+            throw new AssignmentException(HttpStatus.CONFLICT,
+                    "Paper #" + paperId + " is no longer open for bidding (status: " + status + ").");
+        }
+        repo.findAutoConflictReason(reviewerId, paperId).ifPresent(reason -> {
+            throw new AssignmentException(HttpStatus.CONFLICT,
+                    "Cannot bid on paper #" + paperId + " because you have an automatic conflict of interest (" + reason + ").");
+        });
         repo.deleteConflict(reviewerId, paperId);
         try {
             repo.upsertBid(reviewerId, paperId, preference);
@@ -143,6 +152,15 @@ public class AssignmentService {
     /** A conflict declaration replaces the bid of the same paper. */
     @Transactional
     public void declareConflict(int reviewerId, int paperId, String reason) {
+        String status = repo.findPaperStatus(paperId).orElse("");
+        if (!"Submitted".equalsIgnoreCase(status) && !"Under Review".equalsIgnoreCase(status)) {
+            throw new AssignmentException(HttpStatus.CONFLICT,
+                    "Paper #" + paperId + " is no longer open for conflict declarations (status: " + status + ").");
+        }
+        if (repo.isAssigned(paperId, reviewerId)) {
+            throw new AssignmentException(HttpStatus.CONFLICT,
+                    "You are already assigned to review paper #" + paperId + "; ask the chair to remove the assignment first.");
+        }
         String cleanReason = (reason == null || reason.isBlank()) ? DEFAULT_COI_REASON : reason.trim();
         repo.deleteBid(reviewerId, paperId);
         int inserted = repo.upsertConflict(reviewerId, paperId, cleanReason);
@@ -202,6 +220,11 @@ public class AssignmentService {
      * message. Shared by the chair and by the administrator who acts for a chair-authored paper.
      */
     void insertChecked(int paperId, int reviewerId, IntSupplier insert) {
+        String status = repo.findPaperStatus(paperId).orElse("");
+        if ("Accepted".equalsIgnoreCase(status) || "Rejected".equalsIgnoreCase(status) || "Removed".equalsIgnoreCase(status)) {
+            throw new AssignmentException(HttpStatus.CONFLICT,
+                    "Cannot assign reviewers to paper #" + paperId + " after a final decision (" + status + ").");
+        }
         if (repo.isAssigned(paperId, reviewerId)) {
             throw new AssignmentException(HttpStatus.CONFLICT,
                     "Reviewer " + reviewerId + " is already assigned to paper #" + paperId + ".");
@@ -233,6 +256,11 @@ public class AssignmentService {
 
     /** Removes an assignment unless the reviewer has already submitted a review. */
     void deleteChecked(int paperId, int reviewerId, Runnable delete) {
+        String status = repo.findPaperStatus(paperId).orElse("");
+        if ("Accepted".equalsIgnoreCase(status) || "Rejected".equalsIgnoreCase(status) || "Removed".equalsIgnoreCase(status)) {
+            throw new AssignmentException(HttpStatus.CONFLICT,
+                    "Cannot change reviewer assignments on paper #" + paperId + " after a final decision (" + status + ").");
+        }
         if (!repo.isAssigned(paperId, reviewerId)) {
             throw new AssignmentException(HttpStatus.NOT_FOUND,
                     "Reviewer " + reviewerId + " is not assigned to paper #" + paperId + ".");
@@ -260,6 +288,11 @@ public class AssignmentService {
     @Transactional
     public List<CommitteeInvitationDto> inviteCommitteeMember(int chairId, int conferenceId, String email) {
         requireChairOfConference(chairId, conferenceId);
+        repo.checkConferencePcInviteEligibility(conferenceId)
+                .filter(msg -> !msg.isEmpty())
+                .ifPresent(msg -> {
+                    throw new AssignmentException(HttpStatus.CONFLICT, msg);
+                });
 
         String cleanEmail = email.trim().toLowerCase();
         int userId = repo.findUserIdByEmail(cleanEmail)

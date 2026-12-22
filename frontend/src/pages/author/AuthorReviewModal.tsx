@@ -116,7 +116,14 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
         </div>
 
         {/* Camera-Ready Submission Alert for Accepted Papers (CS 353 PDF: 2.d) */}
-        {isAccepted && onUploadCameraReady && (
+        {isAccepted && paper.cameraReadyUploaded ? (
+          <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex items-center gap-2 text-xs text-emerald-300">
+            <span>✓</span>
+            <span className="font-medium">
+              Camera-ready final manuscript received. Your paper is confirmed for the proceedings.
+            </span>
+          </div>
+        ) : isAccepted && onUploadCameraReady ? (
           <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="space-y-0.5">
               <div className="font-semibold text-emerald-300 flex items-center gap-1.5">
@@ -141,7 +148,7 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                 Upload Final Version →
             </button>
           </div>
-        )}
+        ) : null}
 
         {/* Reviews List (Anonymized Reviewer 1, 2, 3) */}
         <div className="space-y-4 max-h-[460px] overflow-y-auto pr-1">
