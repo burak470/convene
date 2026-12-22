@@ -30,6 +30,7 @@ public final class SessionDtos {
 
     public record SessionUpsertRequest(
             @NotBlank String title,
+            String trackName,
             String sessionChair,
             @NotNull LocalDateTime startTime,
             @NotNull LocalDateTime endTime,
@@ -49,6 +50,7 @@ public final class SessionDtos {
     public record SessionResponse(
             int sessionId,
             String title,
+            String trackName,
             String sessionChair,
             LocalDateTime startTime,
             LocalDateTime endTime,

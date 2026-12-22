@@ -240,12 +240,28 @@ export const Sponsorships = () => {
                             </div>
                             <button
                                 type="button"
-                                onClick={() => setShowAddModal(false)}
+                                onClick={() => {
+                                    setErrorMsg(null);
+                                    setShowAddModal(false);
+                                }}
                                 className="text-[#86868b] hover:text-white cursor-pointer"
                             >
                                 ✕
                             </button>
                         </div>
+
+                        {errorMsg && (
+                            <div className="p-3 rounded-xl border border-red-500/40 bg-red-500/10 text-xs text-red-300 flex items-center justify-between gap-2">
+                                <span>⛔ {errorMsg}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => setErrorMsg(null)}
+                                    className="cursor-pointer font-bold shrink-0"
+                                >
+                                    ✕
+                                </button>
+                            </div>
+                        )}
 
                         <div className="space-y-3.5">
                             <label className="block">
@@ -335,7 +351,14 @@ export const Sponsorships = () => {
                         </div>
 
                         <div className="pt-3 border-t border-white/10 flex justify-end gap-2">
-                            <Btn onClick={() => setShowAddModal(false)}>Cancel</Btn>
+                            <Btn
+                                onClick={() => {
+                                    setErrorMsg(null);
+                                    setShowAddModal(false);
+                                }}
+                            >
+                                Cancel
+                            </Btn>
                             <button
                                 type="submit"
                                 disabled={submitting}
@@ -526,12 +549,28 @@ export const Sponsorships = () => {
                                 </div>
                                 <button
                                     type="button"
-                                    onClick={() => setApprovingApp(null)}
+                                    onClick={() => {
+                                        setErrorMsg(null);
+                                        setApprovingApp(null);
+                                    }}
                                     className="text-sm text-[#86868b] hover:text-[#f2e7d5] cursor-pointer p-1"
                                 >
                                     ✕
                                 </button>
                             </div>
+
+                            {errorMsg && (
+                                <div className="p-3 rounded-xl border border-red-500/40 bg-red-500/10 text-xs text-red-300 flex items-center justify-between gap-2">
+                                    <span>⛔ {errorMsg}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => setErrorMsg(null)}
+                                        className="cursor-pointer font-bold shrink-0"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                            )}
 
                             <div className="space-y-2 max-h-[260px] overflow-y-auto">
                                 {loadingTracks ? (
@@ -589,7 +628,10 @@ export const Sponsorships = () => {
                             <div className="flex items-center justify-end gap-3 pt-2 border-t border-white/10">
                                 <button
                                     type="button"
-                                    onClick={() => setApprovingApp(null)}
+                                    onClick={() => {
+                                        setErrorMsg(null);
+                                        setApprovingApp(null);
+                                    }}
                                     className="px-4 py-2 text-xs rounded-xl hover:bg-white/5 cursor-pointer text-[#86868b]"
                                 >
                                     Cancel

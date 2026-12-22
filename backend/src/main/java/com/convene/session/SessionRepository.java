@@ -27,6 +27,7 @@ public class SessionRepository {
     public record SessionRow(
             int sessionId,
             String title,
+            String trackName,
             String sessionChair,
             LocalDateTime startTime,
             LocalDateTime endTime,
@@ -105,6 +106,7 @@ public class SessionRepository {
         String sql = """
                 SELECT s.session_id,
                        s.title,
+                       s.track_name,
                        s.session_chair,
                        s.start_time,
                        s.end_time,
@@ -125,6 +127,7 @@ public class SessionRepository {
         String sql = """
                 SELECT s.session_id,
                        s.title,
+                       s.track_name,
                        s.session_chair,
                        s.start_time,
                        s.end_time,
@@ -170,24 +173,26 @@ public class SessionRepository {
     public int insertSession(
             int conferenceId,
             String title,
+            String trackName,
             String sessionChair,
             LocalDateTime startTime,
             LocalDateTime endTime,
             int venueId
     ) {
         String sql = """
-                INSERT INTO `Session` (title, session_chair, start_time, end_time, conference_id, venue_id)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO `Session` (title, track_name, session_chair, start_time, end_time, conference_id, venue_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """;
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, title);
-            ps.setString(2, sessionChair);
-            ps.setObject(3, startTime);
-            ps.setObject(4, endTime);
-            ps.setInt(5, conferenceId);
-            ps.setInt(6, venueId);
+            ps.setString(2, trackName);
+            ps.setString(3, sessionChair);
+            ps.setObject(4, startTime);
+            ps.setObject(5, endTime);
+            ps.setInt(6, conferenceId);
+            ps.setInt(7, venueId);
             return ps;
         }, keyHolder);
         Number key = keyHolder.getKey();
@@ -197,6 +202,7 @@ public class SessionRepository {
     public int updateSession(
             int sessionId,
             String title,
+            String trackName,
             String sessionChair,
             LocalDateTime startTime,
             LocalDateTime endTime,
@@ -205,6 +211,7 @@ public class SessionRepository {
         String sql = """
                 UPDATE `Session`
                 SET title         = ?,
+                    track_name    = ?,
                     session_chair = ?,
                     start_time    = ?,
                     end_time      = ?,
@@ -214,6 +221,7 @@ public class SessionRepository {
         return jdbc.update(
                 sql,
                 title,
+                trackName,
                 sessionChair,
                 startTime,
                 endTime,
@@ -289,6 +297,7 @@ public class SessionRepository {
         return new SessionRow(
                 rs.getInt("session_id"),
                 rs.getString("title"),
+                rs.getString("track_name"),
                 rs.getString("session_chair"),
                 rs.getObject("start_time", LocalDateTime.class),
                 rs.getObject("end_time", LocalDateTime.class),

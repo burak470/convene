@@ -58,6 +58,7 @@ public class SessionService {
         int sessionId = sessionRepository.insertSession(
                 conferenceId,
                 req.title().trim(),
+                req.trackName() != null && !req.trackName().isBlank() ? req.trackName().trim() : null,
                 req.sessionChair() != null && !req.sessionChair().isBlank() ? req.sessionChair().trim() : null,
                 req.startTime(),
                 req.endTime(),
@@ -80,6 +81,7 @@ public class SessionService {
         sessionRepository.updateSession(
                 sessionId,
                 req.title().trim(),
+                req.trackName() != null && !req.trackName().isBlank() ? req.trackName().trim() : null,
                 req.sessionChair() != null && !req.sessionChair().isBlank() ? req.sessionChair().trim() : null,
                 req.startTime(),
                 req.endTime(),
@@ -158,6 +160,7 @@ public class SessionService {
         return new SessionResponse(
                 row.sessionId(),
                 row.title(),
+                row.trackName(),
                 row.sessionChair(),
                 row.startTime(),
                 row.endTime(),

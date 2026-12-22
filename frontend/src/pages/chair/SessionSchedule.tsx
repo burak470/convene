@@ -84,7 +84,7 @@ function mapSessionDtoToTrackSession(dto: SessionDTO): TrackSession {
   const day = formatDayLabel(dto.startTime);
   const startHm = formatHm(dto.startTime);
   const endHm = formatHm(dto.endTime);
-  const primaryTrack = dto.papers[0]?.trackName || "General Track";
+  const primaryTrack = dto.trackName?.trim() || dto.papers[0]?.trackName || "General Track";
 
   return {
     id: `db-session-${dto.sessionId}`,
@@ -210,6 +210,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
 
   // Modal to assign an accepted paper to a session
   const [assignPaperSessionId, setAssignPaperSessionId] = useState<string | null>(null);
+  const [assignModalError, setAssignModalError] = useState<string | null>(null);
 
   // Modal to create or edit session metadata
   const [sessionEditModal, setSessionEditModal] = useState<{
@@ -223,6 +224,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     endTime: string;
     room: string;
   } | null>(null);
+  const [sessionModalError, setSessionModalError] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -363,20 +365,29 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     const timeRangeLabel = `${sessionData.startTime || "09:30"} – ${sessionData.endTime || "12:00"}`;
 
     if (!USE_MOCK) {
+      setSessionModalError(null);
       try {
+        if (!sessionData.sessionTitle.trim()) {
+          setSessionModalError("Please enter a session title.");
+          return;
+        }
+        if (!sessionData.room.trim()) {
+          setSessionModalError("Please select or enter a room / hall location.");
+          return;
+        }
         if (!sessionData.date || !sessionData.startTime || !sessionData.endTime) {
-          showToast("Please choose a valid date, start time, and end time.");
+          setSessionModalError("Please choose a valid date, start time, and end time.");
           return;
         }
         if (sessionData.endTime <= sessionData.startTime) {
-          showToast("End time must be after start time.");
+          setSessionModalError("End time must be after start time.");
           return;
         }
         if (
           conferenceDates &&
           (sessionData.date < conferenceDates.start || sessionData.date > conferenceDates.end)
         ) {
-          showToast(
+          setSessionModalError(
             `Session must take place within the conference dates (${conferenceDates.start} – ${conferenceDates.end}).`,
           );
           return;
@@ -397,7 +408,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
           }
         }
         if (!matchedVenue) {
-          showToast("Could not resolve venue for session.");
+          setSessionModalError("Could not resolve venue for session.");
           return;
         }
 
@@ -410,14 +421,16 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
         const savedDto =
           existing?.backendSessionId != null
             ? await chairApi.updateSession(existing.backendSessionId, {
-                title: sessionData.sessionTitle,
+                title: sessionData.sessionTitle.trim(),
+                trackName: sessionData.trackName.trim() || undefined,
                 sessionChair: sessionData.sessionChair,
                 startTime,
                 endTime,
                 venueId: matchedVenue.venueId,
               })
             : await chairApi.createSession(conference, {
-                title: sessionData.sessionTitle,
+                title: sessionData.sessionTitle.trim(),
+                trackName: sessionData.trackName.trim() || undefined,
                 sessionChair: sessionData.sessionChair,
                 startTime,
                 endTime,
@@ -425,10 +438,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               });
 
         if (savedDto) {
-          const mapped = {
-            ...mapSessionDtoToTrackSession(savedDto),
-            trackName: sessionData.trackName || mapSessionDtoToTrackSession(savedDto).trackName,
-          };
+          const mapped = mapSessionDtoToTrackSession(savedDto);
           if (existing) {
             setTrackSessions((prev) => prev.map((s) => (s.id === existing.id ? mapped : s)));
             showToast("Session updated.");
@@ -438,9 +448,10 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
             showToast("Session created.");
           }
         }
+        setSessionModalError(null);
         setSessionEditModal(null);
       } catch (err) {
-        showToast(`Session rejected: ${(err as Error).message}`);
+        setSessionModalError(`Session rejected: ${(err as Error).message}`);
       }
       return;
     }
@@ -506,6 +517,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     if (!targetSession) return;
 
     if (!USE_MOCK && targetSession.backendSessionId != null) {
+      setAssignModalError(null);
       try {
         const res = await chairApi.assignPaperToSession(paperId, targetSession.backendSessionId);
         const refreshed = await chairApi.listSessions(conference);
@@ -520,7 +532,12 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
           showToast(`Paper #${paperId} assigned to "${targetSession.sessionTitle}".`);
         }
       } catch (err) {
-        showToast(`Failed to assign paper: ${(err as Error).message}`);
+        const msg = `Failed to assign paper: ${(err as Error).message}`;
+        if (assignPaperSessionId !== null) {
+          setAssignModalError(msg);
+        } else {
+          showToast(msg);
+        }
       }
       return;
     }
@@ -1161,12 +1178,29 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                 </p>
               </div>
               <button
-                onClick={() => setAssignPaperSessionId(null)}
+                onClick={() => {
+                  setAssignModalError(null);
+                  setAssignPaperSessionId(null);
+                }}
                 className="text-muted hover:text-heading cursor-pointer p-1 rounded-lg hover:bg-raised transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {assignModalError && (
+              <div className="px-3.5 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-xs text-rose-200 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span className="flex-1">{assignModalError}</span>
+                <button
+                  type="button"
+                  onClick={() => setAssignModalError(null)}
+                  className="text-rose-300 hover:text-rose-100 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
               {[...acceptedPapers]
@@ -1266,12 +1300,29 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               </h4>
               <button
                 type="button"
-                onClick={() => setSessionEditModal(null)}
+                onClick={() => {
+                  setSessionModalError(null);
+                  setSessionEditModal(null);
+                }}
                 className="text-muted hover:text-heading cursor-pointer p-1 rounded-lg hover:bg-raised transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {sessionModalError && (
+              <div className="px-3.5 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-xs text-rose-200 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span className="flex-1">{sessionModalError}</span>
+                <button
+                  type="button"
+                  onClick={() => setSessionModalError(null)}
+                  className="text-rose-300 hover:text-rose-100 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             <div className="space-y-3.5 text-xs">
               <div>
@@ -1394,7 +1445,10 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
             <div className="pt-3 border-t border-line flex items-center justify-end gap-2.5">
               <button
                 type="button"
-                onClick={() => setSessionEditModal(null)}
+                onClick={() => {
+                  setSessionModalError(null);
+                  setSessionEditModal(null);
+                }}
                 className="px-4 py-2 text-xs rounded-xl border border-outline text-heading hover:bg-raised cursor-pointer"
               >
                 Cancel

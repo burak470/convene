@@ -786,7 +786,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                     Final version submitted by the authors before the submission deadline.
                   </span>
                 </div>
-              ) : (
+              ) : activePaper.status !== "Completed" ? (
                 <div className="mt-1 px-3 py-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200">
                   🔒 The manuscript opens after the submission deadline
                   {activePaper.submissionDeadline
@@ -795,7 +795,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   . Until then the authors can still upload new versions, so you will review their latest one.
                   You can save a draft, but the final review can be submitted only after that date.
                 </div>
-              ))}
+              ) : null)}
 
               {showAbstract && (
                 <div className="p-3 mt-2 rounded-lg bg-black/40 border border-white/5 text-xs text-[#86868b] leading-relaxed">

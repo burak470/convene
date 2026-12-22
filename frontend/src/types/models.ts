@@ -217,6 +217,7 @@ export interface SessionPaperDTO {
 export interface SessionDTO {
   sessionId: number;
   title: string;
+  trackName?: string | null;
   sessionChair?: string | null;
   startTime: string;
   endTime: string;
@@ -230,6 +231,7 @@ export interface SessionDTO {
 
 export interface CreateSessionRequest {
   title: string;
+  trackName?: string;
   sessionChair?: string;
   startTime: string;
   endTime: string;

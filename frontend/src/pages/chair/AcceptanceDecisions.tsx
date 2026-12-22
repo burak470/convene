@@ -439,6 +439,7 @@ export const Decide = ({
   }, [tieBreakerModalPaper]);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [tieBreakerError, setTieBreakerError] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -563,8 +564,9 @@ export const Decide = ({
     const paperId = tieBreakerModalPaper.id;
 
     if (!USE_MOCK) {
+      setTieBreakerError(null);
       if (selectedTieBreakerId == null) {
-        showToast("Select an eligible reviewer to assign as tie-breaker.");
+        setTieBreakerError("Select an eligible reviewer to assign as tie-breaker.");
         return;
       }
       const chosen = tieBreakerCandidates.find((c) => c.reviewerId === selectedTieBreakerId);
@@ -580,9 +582,10 @@ export const Decide = ({
         showToast(
           `Assigned ${chosenName} as tie-breaker for Paper #${paperId}. Decision unlocks once all assigned reviews are submitted.`,
         );
+        setTieBreakerError(null);
         setTieBreakerModalPaper(null);
       } catch (err) {
-        showToast(`Could not assign tie-breaker reviewer: ${(err as Error).message}`);
+        setTieBreakerError(`Could not assign tie-breaker reviewer: ${(err as Error).message}`);
       } finally {
         setAssigningTieBreaker(false);
       }
@@ -670,12 +673,29 @@ export const Decide = ({
                 </div>
               </div>
               <button
-                onClick={() => setTieBreakerModalPaper(null)}
+                onClick={() => {
+                  setTieBreakerError(null);
+                  setTieBreakerModalPaper(null);
+                }}
                 className="text-muted hover:text-heading cursor-pointer p-1 rounded-lg hover:bg-raised transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {tieBreakerError && (
+              <div className="px-3.5 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-xs text-rose-200 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span className="flex-1">{tieBreakerError}</span>
+                <button
+                  type="button"
+                  onClick={() => setTieBreakerError(null)}
+                  className="text-rose-300 hover:text-rose-100 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             {(() => {
               const modalStats = getPaperStats(tieBreakerModalPaper);
@@ -784,7 +804,14 @@ export const Decide = ({
             </div>
 
             <div className="pt-3 border-t border-line flex items-center justify-end gap-2.5">
-              <Btn onClick={() => setTieBreakerModalPaper(null)}>Cancel</Btn>
+              <Btn
+                onClick={() => {
+                  setTieBreakerError(null);
+                  setTieBreakerModalPaper(null);
+                }}
+              >
+                Cancel
+              </Btn>
               <Btn
                 solid
                 onClick={handleConfirmTieBreaker}

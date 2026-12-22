@@ -41,8 +41,8 @@ VALUES (1, 'SIGMOD 2027', 'Ankara', 'Turkiye', '2027-06-21', '2027-06-26', '2027
         '2027-05-01 23:59:59', '2027-05-15 23:59:59', 420, 1, 1, 'Approved'),
        (2, 'VLDB 2027', 'London', 'United Kingdom', '2027-08-31', '2027-09-04', '2027-03-10 23:59:59',
         '2027-04-20 23:59:59', '2027-07-01 23:59:59', '2027-07-15 23:59:59', 380, 2, 1, 'Approved'),
-       (3, 'ICDE 2027', 'Berlin', 'Germany', '2027-04-12', '2027-04-16', NOW() + INTERVAL 1 DAY, NULL,
-        '2027-03-30 23:59:59', '2027-03-20 23:59:59', 300, 1, 1, 'Approved'),
+       (3, 'ICDE 2027', 'Berlin', 'Germany', '2027-04-12', '2027-04-16', NOW() + INTERVAL 1 DAY,
+        '2027-03-01 23:59:59', '2027-03-30 23:59:59', '2027-03-20 23:59:59', 300, 1, 1, 'Approved'),
        (4, 'KDD 2027', 'Tokyo', 'Japan', '2027-09-14', '2027-09-18', '2027-04-15 23:59:59', '2027-06-01 23:59:59',
         '2027-07-20 23:59:59', '2027-08-15 23:59:59', 0, 2, 3, 'Pending Approval'),
        (5, 'SOSP 2027', 'Zurich', 'Switzerland', '2027-10-18', '2027-10-21', '2027-05-10 23:59:59',
@@ -660,8 +660,18 @@ INSERT IGNORE INTO `Funds` (`sponsorship_id`, `award_id`, `funded_amount`)
 VALUES (3, 1, 5000.00);
 
 -- ===========================================================================
--- 6. FINALIZE: Close ICDE 2027 submission deadline after its papers are seeded
+-- 6. FINALIZE: Close SIGMOD 2027 & ICDE 2027 submission deadlines after seeding
+--    so their pending reviews are immediately open while VLDB 2027 & SOSP 2027
+--    stay open for live paper submission and revision demos.
 -- ===========================================================================
+
+INSERT IGNORE INTO `Assigned` (`paper_id`, `reviewer_id`)
+VALUES (102, 112);
+
+UPDATE `Conference`
+SET `submission_deadline` = NOW() - INTERVAL 15 DAY
+WHERE `conference_id` = 1
+  AND `submission_deadline` > NOW();
 
 UPDATE `Conference`
 SET `submission_deadline` = NOW() - INTERVAL 30 DAY
