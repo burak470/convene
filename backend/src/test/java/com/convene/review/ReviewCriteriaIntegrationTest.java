@@ -212,6 +212,8 @@ class ReviewCriteriaIntegrationTest {
         );
         db.update("INSERT INTO Writes (author_id, paper_id) VALUES (?, ?)", authorId, paperId);
         db.update("INSERT INTO Assigned (paper_id, reviewer_id, chair_id) VALUES (?, ?, ?)", paperId, reviewerId, chairId);
+        // Reviews are accepted only after the submission deadline (16_review_after_submission.sql)
+        db.update("UPDATE Conference SET submission_deadline = NOW() - INTERVAL 1 DAY WHERE conference_id = ?", conferenceId);
 
         // 1. Reviewer sees conference-specific criteria automatically bounded to 1..10
         mvc.perform(get("/api/conferences/" + conferenceId + "/reviewer/assignments")

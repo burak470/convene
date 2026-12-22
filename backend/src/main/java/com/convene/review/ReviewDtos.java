@@ -77,7 +77,11 @@ public final class ReviewDtos {
             LocalDateTime draftSavedAt,
             LocalDateTime reviewDeadline,
             List<ConferenceCriterionResponse> criteria,
-            List<CriterionScoreResponse> criterionScores
+            List<CriterionScoreResponse> criterionScores,
+            // the manuscript is opened by reviewers only after the submission deadline, and only its latest version
+            int latestVersion,
+            LocalDateTime submissionDeadline,
+            boolean manuscriptAvailable
     ) {
         public AssignedPaperReviewResponse withCriteria(
                 List<ConferenceCriterionResponse> conferenceCriteria,
@@ -88,7 +92,7 @@ public final class ReviewDtos {
                     reviewStatus, reviewId, score, originalityScore, technicalQualityScore,
                     evaluationScore, clarityScore, confidence, recommendation, comments,
                     confidentialComments, hasAttachment, submissionDate, draftSavedAt, reviewDeadline,
-                    conferenceCriteria, scores
+                    conferenceCriteria, scores, latestVersion, submissionDeadline, manuscriptAvailable
             );
         }
     }

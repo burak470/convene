@@ -48,4 +48,17 @@ export const reviewerApi = {
     if (USE_MOCK) return;
     await apiClient.post(`/papers/${payload.paperId}/reviews`, payload);
   },
+
+  /** Saves the latest manuscript version (available to reviewers after the submission deadline). */
+  async downloadManuscript(paperId: number, version: number): Promise<void> {
+    const { data } = await apiClient.get<Blob>(`/papers/${paperId}/versions/${version}/file`, {
+      responseType: "blob",
+    });
+    const url = URL.createObjectURL(data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `paper-${paperId}-v${version}.pdf`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
 };

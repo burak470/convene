@@ -101,7 +101,10 @@ public class ReviewRepository {
                        (r.attachment IS NOT NULL OR rd.attachment IS NOT NULL)          AS has_attachment,
                        r.submission_date,
                        rd.saved_at                                                      AS draft_saved_at,
-                       c.review_deadline
+                       c.review_deadline,
+                       (SELECT MAX(v.version_no) FROM `PaperVersion` v WHERE v.paper_id = p.paper_id) AS latest_version,
+                       c.submission_deadline,
+                       NOW() > c.submission_deadline                                    AS manuscript_available
                 FROM `Assigned` a
                          JOIN `Paper` p ON p.paper_id = a.paper_id
                          JOIN `Track` t ON t.track_id = p.track_id
@@ -137,8 +140,24 @@ public class ReviewRepository {
                 rs.getObject("draft_saved_at", LocalDateTime.class),
                 rs.getObject("review_deadline", LocalDateTime.class),
                 List.of(),
-                List.of()
+                List.of(),
+                rs.getInt("latest_version"),
+                rs.getObject("submission_deadline", LocalDateTime.class),
+                rs.getBoolean("manuscript_available")
         ), conferenceId, reviewerId);
+    }
+
+    /** The submission deadline of the paper's conference, when it has not passed yet. */
+    public java.util.Optional<LocalDateTime> findOpenSubmissionDeadline(int paperId) {
+        return jdbc.query("""
+                SELECT c.submission_deadline
+                FROM `Paper` p
+                         JOIN `Track` t ON t.track_id = p.track_id
+                         JOIN `Conference` c ON c.conference_id = t.conference_id
+                WHERE p.paper_id = ?
+                  AND NOW() <= c.submission_deadline
+                """, (rs, n) -> rs.getObject("submission_deadline", LocalDateTime.class), paperId)
+                .stream().findFirst();
     }
 
     public boolean isAssigned(int paperId, int reviewerId) {

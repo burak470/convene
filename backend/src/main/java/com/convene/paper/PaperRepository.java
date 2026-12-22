@@ -211,20 +211,51 @@ public class PaperRepository {
         return jdbc.update(sql, pdf, revisionNote, paperId, authorId);
     }
 
-    /** Readable by the paper's authors, its decision chair and the reviewers assigned to it. */
+    /**
+     * Readable by the paper's authors and its decision chair (every version), and by the reviewers assigned
+     * to it: they get only the latest version, and only after the submission deadline, so they review the
+     * final manuscript the authors could still change until then.
+     */
     public Optional<byte[]> findVersionFile(int paperId, int versionNo, int userId) {
         String sql = """
                 SELECT v.file
                 FROM `PaperVersion` v
                          JOIN `Paper` p ON p.paper_id = v.paper_id
+                         JOIN `Track` t ON t.track_id = p.track_id
+                         JOIN `Conference` c ON c.conference_id = t.conference_id
                 WHERE v.paper_id = ?
                   AND v.version_no = ?
                   AND (p.decision_chair_id = ?
                     OR EXISTS (SELECT 1 FROM `Writes` w WHERE w.paper_id = v.paper_id AND w.author_id = ?)
-                    OR EXISTS (SELECT 1 FROM `Assigned` a WHERE a.paper_id = v.paper_id AND a.reviewer_id = ?))
+                    OR (EXISTS (SELECT 1 FROM `Assigned` a WHERE a.paper_id = v.paper_id AND a.reviewer_id = ?)
+                        AND NOW() > c.submission_deadline
+                        AND v.version_no = (SELECT MAX(lv.version_no) FROM `PaperVersion` lv
+                                            WHERE lv.paper_id = v.paper_id)))
                 """;
         return jdbc.query(sql, (rs, i) -> rs.getBytes("file"), paperId, versionNo, userId, userId, userId)
                 .stream().findFirst();
+    }
+
+    /** For an assigned reviewer: whether the submission deadline has passed and which version is the latest. */
+    public Optional<ReviewerManuscriptState> findReviewerManuscriptState(int paperId, int reviewerId) {
+        String sql = """
+                SELECT NOW() > c.submission_deadline AS deadline_passed,
+                       c.submission_deadline,
+                       (SELECT MAX(v.version_no) FROM `PaperVersion` v WHERE v.paper_id = p.paper_id) AS latest_version
+                FROM `Assigned` a
+                         JOIN `Paper` p ON p.paper_id = a.paper_id
+                         JOIN `Track` t ON t.track_id = p.track_id
+                         JOIN `Conference` c ON c.conference_id = t.conference_id
+                WHERE a.paper_id = ?
+                  AND a.reviewer_id = ?
+                """;
+        return jdbc.query(sql, (rs, i) -> new ReviewerManuscriptState(
+                rs.getBoolean("deadline_passed"),
+                rs.getObject("submission_deadline", LocalDateTime.class),
+                rs.getInt("latest_version")), paperId, reviewerId).stream().findFirst();
+    }
+
+    public record ReviewerManuscriptState(boolean deadlinePassed, LocalDateTime submissionDeadline, int latestVersion) {
     }
 
     // --- Decisions and anonymous reviews (report 4.1.11) ---

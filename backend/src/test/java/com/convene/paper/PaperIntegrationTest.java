@@ -169,6 +169,7 @@ class PaperIntegrationTest {
     @Test
     void reviewsAppearAnonymouslyOnlyAfterTheDecision() {
         int paperId = submit(List.of(author), PDF);
+        closeSubmissions(); // reviews are accepted only after the submission deadline
         addReview(paperId, 8);
         addReview(paperId, 9);
         setStatus(paperId, "Under Review");
