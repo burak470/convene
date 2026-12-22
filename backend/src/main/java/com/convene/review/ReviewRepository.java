@@ -73,7 +73,7 @@ public class ReviewRepository {
                        t.name                                                           AS track_name,
                        p.status                                                         AS paper_status,
                        COALESCE((SELECT GROUP_CONCAT(CONCAT(u.first_name, ' ', u.last_name)
-                                                     ORDER BY u.user_id SEPARATOR ', ')
+                                                     ORDER BY w.author_order, u.user_id SEPARATOR ', ')
                                  FROM `Writes` w
                                           JOIN `User` u ON u.user_id = w.author_id
                                  WHERE w.paper_id = p.paper_id), '')                    AS authors,
@@ -191,8 +191,12 @@ public class ReviewRepository {
             String recommendation,
             String comments,
             String confidentialComments,
-            byte[] attachment
+            byte[] attachment,
+            boolean clearAttachment
     ) {
+        String attachmentUpdate = clearAttachment
+                ? "NULL"
+                : "COALESCE(VALUES(attachment), attachment)";
         String sql = """
                 INSERT INTO `ReviewDraft`
                 (paper_id, reviewer_id, originality_score, technical_quality_score, evaluation_score,
@@ -207,7 +211,8 @@ public class ReviewRepository {
                     recommendation          = VALUES(recommendation),
                     comments                = VALUES(comments),
                     confidential_comments   = VALUES(confidential_comments),
-                    attachment              = COALESCE(VALUES(attachment), attachment),
+                    attachment              = """ + attachmentUpdate + """
+                ,
                     saved_at                = CURRENT_TIMESTAMP
                 """;
 

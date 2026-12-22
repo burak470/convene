@@ -27,6 +27,7 @@ public class SessionRepository {
     public record SessionRow(
             int sessionId,
             String title,
+            String trackName,
             String sessionChair,
             LocalDateTime startTime,
             LocalDateTime endTime,
@@ -105,6 +106,7 @@ public class SessionRepository {
         String sql = """
                 SELECT s.session_id,
                        s.title,
+                       s.track_name,
                        s.session_chair,
                        s.start_time,
                        s.end_time,
@@ -125,6 +127,7 @@ public class SessionRepository {
         String sql = """
                 SELECT s.session_id,
                        s.title,
+                       s.track_name,
                        s.session_chair,
                        s.start_time,
                        s.end_time,
@@ -147,7 +150,7 @@ public class SessionRepository {
                        p.title,
                        t.name                                                 AS track_name,
                        COALESCE((SELECT GROUP_CONCAT(CONCAT(u.first_name, ' ', u.last_name)
-                                                     ORDER BY u.user_id SEPARATOR ', ')
+                                                     ORDER BY w.author_order, u.user_id SEPARATOR ', ')
                                  FROM `Writes` w
                                           JOIN `User` u ON u.user_id = w.author_id
                                  WHERE w.paper_id = p.paper_id), '')          AS authors,
@@ -170,24 +173,26 @@ public class SessionRepository {
     public int insertSession(
             int conferenceId,
             String title,
+            String trackName,
             String sessionChair,
             LocalDateTime startTime,
             LocalDateTime endTime,
             int venueId
     ) {
         String sql = """
-                INSERT INTO `Session` (title, session_chair, start_time, end_time, conference_id, venue_id)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO `Session` (title, track_name, session_chair, start_time, end_time, conference_id, venue_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """;
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, title);
-            ps.setString(2, sessionChair);
-            ps.setObject(3, startTime);
-            ps.setObject(4, endTime);
-            ps.setInt(5, conferenceId);
-            ps.setInt(6, venueId);
+            ps.setString(2, trackName);
+            ps.setString(3, sessionChair);
+            ps.setObject(4, startTime);
+            ps.setObject(5, endTime);
+            ps.setInt(6, conferenceId);
+            ps.setInt(7, venueId);
             return ps;
         }, keyHolder);
         Number key = keyHolder.getKey();
@@ -197,6 +202,7 @@ public class SessionRepository {
     public int updateSession(
             int sessionId,
             String title,
+            String trackName,
             String sessionChair,
             LocalDateTime startTime,
             LocalDateTime endTime,
@@ -205,6 +211,7 @@ public class SessionRepository {
         String sql = """
                 UPDATE `Session`
                 SET title         = ?,
+                    track_name    = ?,
                     session_chair = ?,
                     start_time    = ?,
                     end_time      = ?,
@@ -214,6 +221,7 @@ public class SessionRepository {
         return jdbc.update(
                 sql,
                 title,
+                trackName,
                 sessionChair,
                 startTime,
                 endTime,
@@ -285,10 +293,38 @@ public class SessionRepository {
         ), targetSessionId, paperId);
     }
 
+    public List<ParallelAuthorWarning> findParallelAuthorConflictsForSession(int sessionId) {
+        String sql = """
+                SELECT DISTINCT w2.author_id,
+                                CONCAT(u.first_name, ' ', u.last_name) AS author_name,
+                                s2.session_id                          AS conflicting_session_id,
+                                s2.title                               AS conflicting_session_title
+                FROM `Paper` p1
+                         JOIN `Writes` w1 ON w1.paper_id = p1.paper_id
+                         JOIN `Writes` w2 ON w2.author_id = w1.author_id AND w2.paper_id <> w1.paper_id
+                         JOIN `Paper` p2 ON p2.paper_id = w2.paper_id
+                         JOIN `Session` s2 ON s2.session_id = p2.session_id
+                         JOIN `Session` target ON target.session_id = p1.session_id
+                         JOIN `User` u ON u.user_id = w2.author_id
+                WHERE p1.session_id = ?
+                  AND s2.session_id <> target.session_id
+                  AND target.start_time < s2.end_time
+                  AND target.end_time > s2.start_time
+                ORDER BY w2.author_id ASC, s2.session_id ASC
+                """;
+        return jdbc.query(sql, (rs, rowNum) -> new ParallelAuthorWarning(
+                rs.getInt("author_id"),
+                rs.getString("author_name"),
+                rs.getInt("conflicting_session_id"),
+                rs.getString("conflicting_session_title")
+        ), sessionId);
+    }
+
     private SessionRow mapSessionRow(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new SessionRow(
                 rs.getInt("session_id"),
                 rs.getString("title"),
+                rs.getString("track_name"),
                 rs.getString("session_chair"),
                 rs.getObject("start_time", LocalDateTime.class),
                 rs.getObject("end_time", LocalDateTime.class),

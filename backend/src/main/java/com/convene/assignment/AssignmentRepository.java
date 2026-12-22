@@ -276,6 +276,7 @@ public class AssignmentRepository {
                 LEFT JOIN `Bids` b ON b.paper_id = p.paper_id AND b.reviewer_id = :reviewerId
                 LEFT JOIN `DeclaresConflict` dc ON dc.paper_id = p.paper_id AND dc.reviewer_id = :reviewerId
                 WHERE t.conference_id = :conferenceId
+                  AND p.status IN ('Submitted', 'Under Review')
                   AND NOT EXISTS (SELECT 1 FROM `Writes` w
                                   WHERE w.paper_id = p.paper_id AND w.author_id = :reviewerId)
                 ORDER BY p.paper_id
@@ -372,6 +373,7 @@ public class AssignmentRepository {
                       LEFT JOIN `Assigned` a ON a.paper_id = p.paper_id
                       WHERE t.conference_id = :conferenceId
                         AND c.chair_id = :chairId
+                        AND p.status IN ('Submitted', 'Under Review')
                       GROUP BY p.paper_id) x
                 """;
         return jdbc.queryForObject(sql,
@@ -416,6 +418,7 @@ public class AssignmentRepository {
                 LEFT JOIN `Assigned` a ON a.paper_id = p.paper_id
                 WHERE t.conference_id = :conferenceId
                   AND c.chair_id = :chairId
+                  AND p.status IN ('Submitted', 'Under Review')
                   AND (:trackId IS NULL OR t.track_id = :trackId)
                   AND NOT EXISTS (SELECT 1 FROM ChairAuthoredPapers cap WHERE cap.paper_id = p.paper_id)
                 GROUP BY p.paper_id, p.title, t.track_id, t.name
@@ -648,8 +651,54 @@ public class AssignmentRepository {
                 Map.of("adminId", adminId, "paperId", paperId, "reviewerId", reviewerId));
     }
 
+    public Optional<String> findPaperStatus(int paperId) {
+        return jdbc.queryForList(
+                        "SELECT status FROM `Paper` WHERE paper_id = :paperId",
+                        Map.of("paperId", paperId),
+                        String.class)
+                .stream()
+                .findFirst();
+    }
+
+    public Optional<String> findAutoConflictReason(int reviewerId, int paperId) {
+        return jdbc.queryForList("""
+                        SELECT rc.reason FROM ReviewerConflicts rc
+                        WHERE rc.reviewer_id = :reviewerId
+                          AND rc.paper_id = :paperId
+                          AND rc.conflict_type <> 'DECLARED'
+                        ORDER BY FIELD(rc.conflict_type, 'OWN_PAPER', 'COAUTHOR')
+                        LIMIT 1
+                        """,
+                Map.of("reviewerId", reviewerId, "paperId", paperId),
+                String.class).stream().findFirst();
+    }
+
+    public Optional<String> checkConferencePcInviteEligibility(int conferenceId) {
+        return jdbc.query("""
+                        SELECT approval_status,
+                               (review_deadline IS NOT NULL AND review_deadline <= NOW()) AS review_closed
+                        FROM `Conference`
+                        WHERE conference_id = :conferenceId
+                        """,
+                Map.of("conferenceId", conferenceId),
+                (rs, n) -> {
+                    String status = rs.getString("approval_status");
+                    boolean closed = rs.getBoolean("review_closed");
+                    if ("Rejected".equalsIgnoreCase(status)) {
+                        return "Cannot invite program committee members to a rejected conference.";
+                    }
+                    if (closed) {
+                        return "Cannot invite program committee members after the review deadline has passed.";
+                    }
+                    return "";
+                }).stream().findFirst();
+    }
+
     /** Trigger check_paper_decision allows this only for chair-authored papers and complete reviews. */
     public int updateAdminDecision(int adminId, int paperId, String status, java.time.LocalDate decisionDate) {
+        if (!"Accepted".equals(status)) {
+            jdbc.update("DELETE FROM `Award` WHERE paper_id = :paperId", Map.of("paperId", paperId));
+        }
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("adminId", adminId)
                 .addValue("paperId", paperId)
@@ -659,7 +708,8 @@ public class AssignmentRepository {
                         UPDATE `Paper`
                         SET status = :status,
                             decided_by_admin_id = :adminId,
-                            decision_date = :decisionDate
+                            decision_date = :decisionDate,
+                            session_id = CASE WHEN :status = 'Accepted' THEN session_id ELSE NULL END
                         WHERE paper_id = :paperId
                         """, params);
     }

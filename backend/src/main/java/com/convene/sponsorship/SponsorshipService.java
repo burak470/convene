@@ -278,6 +278,14 @@ public class SponsorshipService {
                 }
 
                 if ("Approved".equals(existing.status())) {
+                    if (existing.hasNamingRights()
+                            && !req.assignedTrackId().equals(existing.assignedTrackId())
+                            && repo.hasFundedAwards(sponsorshipId)) {
+                        throw new SponsorshipException(
+                                HttpStatus.CONFLICT,
+                                "Cannot reassign this naming-rights sponsor while it funds an active track award. Reset the award first."
+                        );
+                    }
                     updated = repo.reassignSponsorshipTrack(sponsorshipId, req.assignedTrackId(), chairId);
                 }
 

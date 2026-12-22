@@ -26,7 +26,7 @@ export interface PaperDecideItem {
   track: string;
   authors: string;
   avgScore: string;
-  decision: "Accept" | "Reject" | "Pending";
+  decision: "Accept" | "Reject" | "Pending" | "Removed";
   requiredReviews?: number;
   isChairAuthor?: boolean;
   criteria?: ConferenceCriterionDTO[];
@@ -329,6 +329,14 @@ const DecisionBadge = ({ decision }: { decision: PaperDecideItem["decision"] }) 
       </span>
     );
   }
+  if (decision === "Removed") {
+    return (
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-zinc-500/15 text-zinc-300 border border-zinc-500/30">
+        <XCircle className="w-3 h-3" />
+        Removed
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
       <Clock className="w-3 h-3" />
@@ -439,6 +447,7 @@ export const Decide = ({
   }, [tieBreakerModalPaper]);
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [tieBreakerError, setTieBreakerError] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -563,8 +572,9 @@ export const Decide = ({
     const paperId = tieBreakerModalPaper.id;
 
     if (!USE_MOCK) {
+      setTieBreakerError(null);
       if (selectedTieBreakerId == null) {
-        showToast("Select an eligible reviewer to assign as tie-breaker.");
+        setTieBreakerError("Select an eligible reviewer to assign as tie-breaker.");
         return;
       }
       const chosen = tieBreakerCandidates.find((c) => c.reviewerId === selectedTieBreakerId);
@@ -580,9 +590,10 @@ export const Decide = ({
         showToast(
           `Assigned ${chosenName} as tie-breaker for Paper #${paperId}. Decision unlocks once all assigned reviews are submitted.`,
         );
+        setTieBreakerError(null);
         setTieBreakerModalPaper(null);
       } catch (err) {
-        showToast(`Could not assign tie-breaker reviewer: ${(err as Error).message}`);
+        setTieBreakerError(`Could not assign tie-breaker reviewer: ${(err as Error).message}`);
       } finally {
         setAssigningTieBreaker(false);
       }
@@ -670,12 +681,29 @@ export const Decide = ({
                 </div>
               </div>
               <button
-                onClick={() => setTieBreakerModalPaper(null)}
+                onClick={() => {
+                  setTieBreakerError(null);
+                  setTieBreakerModalPaper(null);
+                }}
                 className="text-muted hover:text-heading cursor-pointer p-1 rounded-lg hover:bg-raised transition"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {tieBreakerError && (
+              <div className="px-3.5 py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-xs text-rose-200 flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span className="flex-1">{tieBreakerError}</span>
+                <button
+                  type="button"
+                  onClick={() => setTieBreakerError(null)}
+                  className="text-rose-300 hover:text-rose-100 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             {(() => {
               const modalStats = getPaperStats(tieBreakerModalPaper);
@@ -784,7 +812,14 @@ export const Decide = ({
             </div>
 
             <div className="pt-3 border-t border-line flex items-center justify-end gap-2.5">
-              <Btn onClick={() => setTieBreakerModalPaper(null)}>Cancel</Btn>
+              <Btn
+                onClick={() => {
+                  setTieBreakerError(null);
+                  setTieBreakerModalPaper(null);
+                }}
+              >
+                Cancel
+              </Btn>
               <Btn
                 solid
                 onClick={handleConfirmTieBreaker}
@@ -1185,6 +1220,13 @@ export const Decide = ({
                             </button>
                           </>
                         )}
+                      </div>
+                    </div>
+                  ) : selectedPaper.decision === "Removed" ? (
+                    <div className="w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-zinc-500/10 border border-zinc-500/30">
+                      <div className="text-xs text-zinc-200">
+                        <span className="font-semibold text-zinc-100">Removed from Program.</span>{" "}
+                        This accepted paper missed the camera-ready deadline and cannot be reinstated or scheduled.
                       </div>
                     </div>
                   ) : (

@@ -208,6 +208,11 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
       return;
     }
 
+    if (!newKeywords.trim()) {
+      setFormError("Please provide at least one keyword (comma-separated).");
+      return;
+    }
+
     if (!newAbstract.trim()) {
       setFormError("Please provide an abstract for your manuscript.");
       return;
@@ -681,9 +686,21 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   <div className="p-3 rounded-lg border border-white/10 bg-black/40 space-y-2">
                     <span className="text-[10px] text-[#86868b] block">Registered author email</span>
                     <div className="flex gap-2">
-                      <input type="email" value={selectedUserEmail} aria-label="Registered author email"
+                      <input
+                        type="text"
+                        inputMode="email"
+                        value={selectedUserEmail}
+                        aria-label="Registered author email"
+                        placeholder="author@university.edu"
                         onChange={e => setSelectedUserEmail(e.target.value)}
-                        className="flex-1 rounded-lg border border-[#4d4d4d] bg-[#2d2d2d] text-white px-2.5 py-1.5 text-xs" />
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            void handleAddCoAuthor();
+                          }
+                        }}
+                        className="flex-1 rounded-lg border border-[#4d4d4d] bg-[#2d2d2d] text-white px-2.5 py-1.5 text-xs"
+                      />
                       <button
                         type="button"
                         disabled={lookingUp} onClick={handleAddCoAuthor}

@@ -146,7 +146,7 @@ SELECT rv.paper_id,
        rv.submission_date
 FROM `Review` rv
          JOIN `Paper` p ON p.paper_id = rv.paper_id
-WHERE p.status IN ('Accepted', 'Rejected');
+WHERE p.status IN ('Accepted', 'Rejected', 'Removed');
 
 CREATE VIEW PackageCatalog AS
 SELECT sp.package_id,

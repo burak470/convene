@@ -15,9 +15,10 @@ interface Inbox {
 const empty: Inbox = { invitations: [], requests: [], offers: [] };
 
 export function useInvitations(open: boolean) {
-  const { currentUser, activeRole, isSponsor } = useAuth();
+  const { currentUser, activeRole, isSponsor, refreshSession } = useAuth();
   const admin = activeRole === "Admin";
-  const reviewer = !admin && !!currentUser?.roles.includes("Reviewer");
+  const academic = !admin && !isSponsor && !!currentUser;
+  const reviewer = academic && !!currentUser?.roles.includes("Reviewer");
   const sponsor = isSponsor && open;
   const [items, setItems] = useState<Inbox>(empty);
   const [failed, setFailed] = useState(false);
@@ -36,8 +37,15 @@ export function useInvitations(open: boolean) {
         if (admin) {
           const conferences = await adminApi.conferences();
           data = { ...empty, requests: conferences.filter(c => c.status === "Pending Approval") };
-        } else if (reviewer) {
-          data = { ...empty, invitations: await conferenceApi.invitations() };
+        } else if (academic) {
+          let hasReviewer = reviewer;
+          if (!hasReviewer) {
+            const latest = await refreshSession();
+            hasReviewer = !!latest?.user?.roles?.includes("Reviewer");
+          }
+          if (hasReviewer) {
+            data = { ...empty, invitations: await conferenceApi.invitations() };
+          }
         } else if (sponsor) {
           const { applications } = await sponsorshipApi.getMyPortfolio();
           data = { ...empty, offers: applications.filter(a => a.status !== "Pending") };
@@ -52,7 +60,7 @@ export function useInvitations(open: boolean) {
     }
     if (sponsor) setLoading(true);
     void refresh();
-    if (!admin && !reviewer && !sponsor) return;
+    if (!admin && !academic && !sponsor) return;
     const onVisible = () => { if (!document.hidden) void refresh(); };
     const timer = window.setInterval(onVisible, 60000);
     document.addEventListener("visibilitychange", onVisible);
@@ -61,7 +69,7 @@ export function useInvitations(open: boolean) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [admin, reviewer, sponsor, open, revision, currentUser?.email]);
+  }, [admin, academic, reviewer, sponsor, open, revision, currentUser?.email]);
 
   function resolved(id: number) {
     setItems(previous => ({

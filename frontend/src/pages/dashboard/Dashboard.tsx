@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import type { Role } from "@/types/app";
 import { MetricCard, HorizontalBar } from "@/components/ui";
 import { USE_MOCK, USE_PAPER_MOCK } from "@/api/client";
@@ -32,6 +33,7 @@ export function Dash({
   onUploadVersion,
 }: DashProps) {
   const r = role || "Chair";
+  const navigate = useNavigate();
   const confName = conference || (r === "Reviewer" ? "VLDB 2026" : "SIGMOD 2026");
   const [selectedFeedbackPaper, setSelectedFeedbackPaper] = useState<{
     paper: AuthorManuscript;
@@ -47,6 +49,7 @@ export function Dash({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [versionHistory, setVersionHistory] = useState<AuthorManuscript["versions"]>([]);
+  const [loadingVersions, setLoadingVersions] = useState(false);
   const [cameraReadyAgreement, setCameraReadyAgreement] = useState(true);
   const [dashToast, setDashToast] = useState<{ msg: string; isError: boolean } | null>(null);
 
@@ -86,22 +89,28 @@ export function Dash({
     setUploadError(null);
     setRevisionSummaryNote("");
     setVersionHistory([]);
+    setLoadingVersions(true);
     setRevisionModalPaper(paper);
     try {
       setVersionHistory(await paperApi.listVersions(paper));
     } catch (error) {
       setUploadError((error as Error).message);
+    } finally {
+      setLoadingVersions(false);
     }
   };
 
   const openHistoryModal = async (paper: AuthorManuscript) => {
     setUploadError(null);
     setVersionHistory([]);
+    setLoadingVersions(true);
     setHistoryModalPaper(paper);
     try {
       setVersionHistory(await paperApi.listVersions(paper));
     } catch (error) {
       setUploadError((error as Error).message);
+    } finally {
+      setLoadingVersions(false);
     }
   };
 
@@ -360,8 +369,15 @@ export function Dash({
                             ).toFixed(2),
                           )
                         : 10;
+                    const draftAvg =
+                      p.score == null && p.criterionScores && p.criterionScores.length > 0
+                        ? p.criterionScores.reduce((acc, c) => acc + c.score, 0) / p.criterionScores.length
+                        : null;
+                    const displayScore = p.score != null ? Number(p.score) : draftAvg;
                     const scoreLabel =
-                      p.score != null ? `${Number(p.score).toFixed(2)} / ${maxScale}` : "—";
+                      displayScore != null
+                        ? `${displayScore.toFixed(2)} / ${maxScale}${p.reviewStatus === "Draft Saved" ? " (Draft)" : ""}`
+                        : "—";
                     const btnText =
                       p.reviewStatus === "Completed"
                         ? "View Review →"
@@ -398,7 +414,7 @@ export function Dash({
                           <span className="font-mono text-sm text-[#f2e7d5]">{scoreLabel}</span>
                           <button
                             type="button"
-                            onClick={() => onNavigate?.("review")}
+                            onClick={() => navigate(`/reviewer/reviews?paperId=${p.paperId}`)}
                             className={`px-3 py-1.5 rounded-lg text-xs transition cursor-pointer ${
                               p.reviewStatus === "Draft Saved"
                                 ? "bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90"
@@ -476,8 +492,8 @@ export function Dash({
             />
             <MetricCard
               label="Decisions Published"
-              value={authorPapersList.filter((p) => p.status === "Accepted" || p.status === "Rejected").length.toString()}
-              subtext="Accepted & rejected"
+              value={authorPapersList.filter((p) => p.status === "Accepted" || p.status === "Rejected" || p.status === "Removed").length.toString()}
+              subtext="Accepted, rejected & removed"
               badge="Formal Reviews Out"
             />
           </div>
@@ -491,13 +507,14 @@ export function Dash({
               <span className="text-xs text-[#86868b]">{authorPapersList.length} papers</span>
             </div>
             <div className="divide-y divide-white/5">
-              {authorPapersList.length === 0 && (
-                <div
-                  className={`py-6 text-center text-xs ${manuscriptsError ? "text-rose-300" : "text-[#86868b]"}`}
-                >
-                  {manuscriptsError
-                    ? `Papers could not be loaded: ${manuscriptsError}`
-                    : "You have not submitted any papers yet."}
+              {manuscriptsError && (
+                <div className="py-4 text-center text-xs text-rose-300">
+                  Papers could not be loaded: {manuscriptsError}
+                </div>
+              )}
+              {!manuscriptsError && authorPapersList.length === 0 && (
+                <div className="py-6 text-center text-xs text-[#86868b]">
+                  You have not submitted any papers yet.
                 </div>
               )}
               {authorPapersList.map((m) => {
@@ -1138,8 +1155,10 @@ export function Dash({
               </div>
             )}
             <div className="divide-y divide-line border border-line rounded-xl overflow-hidden bg-subtle/50 max-h-[300px] overflow-y-auto">
-              {versionHistory.length === 0 ? (
+              {loadingVersions ? (
                 <div className="p-4 text-center text-xs text-muted">Loading versions...</div>
+              ) : versionHistory.length === 0 ? (
+                <div className="p-4 text-center text-xs text-muted">No versions available.</div>
               ) : (
                 versionHistory.map((v) => (
                   <div key={v.version} className="px-4 py-3 flex items-center justify-between gap-3 text-xs">

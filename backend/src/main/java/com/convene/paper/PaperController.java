@@ -1,6 +1,7 @@
 package com.convene.paper;
 
 import com.convene.auth.AccessControl;
+import com.convene.auth.AuthModels.AccountType;
 import com.convene.auth.AuthModels.Role;
 import com.convene.paper.PaperDtos.AuthorReviewsResponse;
 import com.convene.paper.PaperDtos.PaperResponse;
@@ -68,8 +69,13 @@ public class PaperController {
     public ResponseEntity<byte[]> downloadVersion(
             @PathVariable int paperId,
             @PathVariable int versionNo) {
-        byte[] pdf = paperService.getVersionFile(paperId, versionNo,
-                academicUser());
+        var session = access.requireSession();
+        var user = session.user();
+        if (user == null) {
+            throw new PaperException(HttpStatus.FORBIDDEN, "Access denied.");
+        }
+        boolean isAdmin = session.accountType() == AccountType.admin && user.is_admin();
+        byte[] pdf = paperService.getVersionFile(paperId, versionNo, user.user_id(), isAdmin);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,

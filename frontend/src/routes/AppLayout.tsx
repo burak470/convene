@@ -10,12 +10,13 @@ import { roleScreens } from "@/types/app";
 
 export function AppLayout() {
   const { authed, activeRole, isSponsor, error } = useAuth();
-  const { error: conferenceError, retryConferences, loadingConferences, activeChairId } = useConference();
+  const { error: conferenceError, retryConferences, loadingConferences, activeChairId, activeReviewerId } = useConference();
   const { pathname } = useLocation();
   const inboxOpen = pathname.endsWith("/invitations");
   const inbox = useInvitations(inboxOpen);
   const needsChairConference = !inboxOpen && activeRole === "Chair" && pathname.startsWith("/chair/")
     && !["/chair/create", "/chair/dashboard"].includes(pathname);
+  const needsReviewerConference = !inboxOpen && activeRole === "Reviewer" && pathname.startsWith("/reviewer/");
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   const title = inboxOpen ? "Invitations" : roleScreens[activeRole].find(screen => screen.path === pathname)?.label
@@ -24,6 +25,10 @@ export function AppLayout() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!authed) setOpen(false);
+  }, [authed]);
 
   useEffect(() => {
     if (!open) return;
@@ -55,7 +60,9 @@ export function AppLayout() {
                 </p>}
                 {needsChairConference && !activeChairId
                   ? !conferenceError && <p role="status">{loadingConferences ? "Loading conferences..." : "Create a conference to get started."}</p>
-                  : <Outlet context={inbox} />}
+                  : needsReviewerConference && !activeReviewerId
+                    ? !conferenceError && <p role="status">{loadingConferences ? "Loading conferences..." : "You are not serving on any program committee yet."}</p>
+                    : <Outlet context={inbox} />}
               </div>
             </main>
           </>

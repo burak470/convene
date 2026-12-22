@@ -58,8 +58,13 @@ class ConferenceController {
     AuthorContact author(@RequestParam String email) {
         access.requireRole(Role.Author);
         return db.query("""
-            SELECT user_id, CONCAT(first_name, ' ', last_name), email, affiliation
-            FROM `User` WHERE LOWER(email) = LOWER(?)
+            SELECT u.user_id, CONCAT(u.first_name, ' ', u.last_name), u.email, u.affiliation
+            FROM `User` u
+            WHERE LOWER(u.email) = LOWER(?)
+              AND (u.is_admin = FALSE
+                   OR EXISTS (SELECT 1 FROM Author a WHERE a.user_id = u.user_id)
+                   OR EXISTS (SELECT 1 FROM Reviewer r WHERE r.user_id = u.user_id)
+                   OR EXISTS (SELECT 1 FROM Chair c WHERE c.user_id = u.user_id))
             """, (rs, row) -> new AuthorContact(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4)),
             email.strip()).stream().findFirst().orElseThrow(() ->
                 new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "No registered user found with that email."));

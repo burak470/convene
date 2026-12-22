@@ -53,7 +53,7 @@ public class AwardRepository {
                        t.track_id,
                        t.name                                                 AS track_name,
                        COALESCE((SELECT GROUP_CONCAT(CONCAT(u.first_name, ' ', u.last_name)
-                                                     ORDER BY u.user_id SEPARATOR ', ')
+                                                     ORDER BY w.author_order, u.user_id SEPARATOR ', ')
                                  FROM `Writes` w
                                           JOIN `User` u ON u.user_id = w.author_id
                                  WHERE w.paper_id = p.paper_id), '')          AS authors
@@ -79,7 +79,7 @@ public class AwardRepository {
                        t.track_id,
                        t.name                                                 AS track_name,
                        COALESCE((SELECT GROUP_CONCAT(CONCAT(u.first_name, ' ', u.last_name)
-                                                     ORDER BY u.user_id SEPARATOR ', ')
+                                                     ORDER BY w.author_order, u.user_id SEPARATOR ', ')
                                  FROM `Writes` w
                                           JOIN `User` u ON u.user_id = w.author_id
                                  WHERE w.paper_id = p.paper_id), '')          AS authors
@@ -204,6 +204,25 @@ public class AwardRepository {
 
     public int deleteAward(int awardId) {
         return jdbc.update("DELETE FROM `Award` WHERE award_id = ?", awardId);
+    }
+
+    public boolean isChairOfConference(int userId, int conferenceId) {
+        Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM `Conference` WHERE conference_id = ? AND chair_id = ?",
+                Integer.class,
+                conferenceId,
+                userId
+        );
+        return count != null && count > 0;
+    }
+
+    public Optional<Integer> findConferenceIdByAwardId(int awardId) {
+        List<Integer> rows = jdbc.query(
+                "SELECT conference_id FROM `Award` WHERE award_id = ?",
+                (rs, rowNum) -> rs.getInt("conference_id"),
+                awardId
+        );
+        return rows.stream().findFirst();
     }
 
     private AwardRow mapAwardRow(java.sql.ResultSet rs) throws java.sql.SQLException {

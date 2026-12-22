@@ -80,6 +80,30 @@ function useSession() {
     setUsers(list => list.map(user => user.user_id === id ? { ...user, is_admin: !user.is_admin } : user));
   };
 
+  const refreshSession = async () => {
+    try {
+      const result = await authApi.getCurrentSession();
+      if (result) {
+        setSession((prev) => {
+          const prevRoles = prev?.user?.roles?.join(",") ?? "";
+          const nextRoles = result.user?.roles?.join(",") ?? "";
+          if (
+            prev?.accountType === result.accountType &&
+            prev?.user?.user_id === result.user?.user_id &&
+            prevRoles === nextRoles &&
+            prev?.user?.is_admin === result.user?.is_admin
+          ) {
+            return prev;
+          }
+          return result;
+        });
+      }
+      return result;
+    } catch {
+      return null;
+    }
+  };
+
   return {
     ready, error, authed: !!session, currentUser, activeRole, loginMode, setLoginMode,
     users,
@@ -87,7 +111,7 @@ function useSession() {
     sponsorCompany: session?.sponsor?.name ?? "",
     sponsorId: session?.sponsor?.sponsor_id,
     setActiveRole: (role: Role) => { if (roles.includes(role)) selectRole(role); },
-    login, logout, deleteUser, toggleAdmin, grantRole,
+    login, logout, refreshSession, deleteUser, toggleAdmin, grantRole,
     createUser: async (input: Registration) => {
       const created = await authApi.registerAcademic(input);
       setUsers(list => [created, ...list.filter(user => user.user_id !== created.user_id)]);

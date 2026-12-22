@@ -48,12 +48,12 @@ export function AdminChairPapers() {
       assign its reviewers or decide it, and its reviews are hidden from them. An administrator handles these papers.
     </p>
     {papers ? <AdminTable label="Papers written by their conference chair" columns={[
-      { label: "Paper", width: "34%" },
+      { label: "Paper", width: "32%" },
       { label: "Chair", width: "18%" },
       { label: "Reviews", width: "12%", align: "right" },
       { label: "Avg. score", width: "12%", align: "right" },
-      { label: "Status", width: "12%" },
-      { label: "", width: "140px", action: true },
+      { label: "Status", width: "14%" },
+      { label: "", width: "12%", action: true },
     ]} rows={papers.map(paper => ({
       key: paper.paperId, cells: [
         <AdminCell title={`#${paper.paperId} · ${paper.title}`} detail={`${paper.conferenceName} · ${paper.trackName}`} />,
@@ -61,7 +61,7 @@ export function AdminChairPapers() {
         `${paper.completedReviews}/${paper.assignedReviewers}`,
         score(paper.avgScore),
         <AdminCell title={paper.status} detail={paper.decidedByAdmin && decided(paper.status) ? "by administrator" : undefined} />,
-        <AdminButton onClick={() => setOpenId(paper.paperId)}>Manage</AdminButton>,
+        <AdminButton className="!min-w-0 !px-3" onClick={() => setOpenId(paper.paperId)}>Manage</AdminButton>,
       ],
     }))} empty="No chair has submitted to their own conference." />
       : !error && <p className="admin-muted" role="status">Loading papers…</p>}
@@ -104,6 +104,8 @@ function ChairPaperDialog({ paper, onChanged, onDismiss }: {
     run(async () => setCandidates(await adminApi.unassignChairPaperReviewer(paper.paperId, reviewerId)));
   const decide = (status: ChairPaperDecision) => run(() => adminApi.decideChairPaper(paper.paperId, status));
 
+  const isRemoved = paper.status === "Removed";
+  const assignmentLocked = decided(paper.status) || isRemoved;
   const reviewsComplete = paper.assignedReviewers > 0 && paper.completedReviews >= paper.assignedReviewers;
 
   return <Dialog title={`Paper #${paper.paperId} · ${paper.title}`} size="wide" onDismiss={onDismiss} busy={busy}>
@@ -121,11 +123,11 @@ function ChairPaperDialog({ paper, onChanged, onDismiss }: {
 
     <h3>Reviewers</h3>
     {candidates ? <AdminTable label="Program committee members" columns={[
-      { label: "Reviewer", width: "34%" },
-      { label: "Bid", width: "16%" },
+      { label: "Reviewer", width: "30%" },
+      { label: "Bid", width: "14%" },
       { label: "Load", width: "12%", align: "right" },
-      { label: "Conflict" },
-      { label: "", width: "140px", action: true },
+      { label: "Conflict", width: "26%" },
+      { label: "", width: "18%", action: true },
     ]} rows={[...candidates]
       .sort((a, b) =>
         `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`) ||
@@ -140,11 +142,25 @@ function ChairPaperDialog({ paper, onChanged, onDismiss }: {
           `${rev.assignedCount}/${rev.workloadCap}`,
           rev.conflictReason ?? "—",
           rev.assigned
-            ? <AdminButton variant="quiet" disabled={busy || rev.reviewSubmitted}
-                title={rev.reviewSubmitted ? "The review is already submitted." : undefined}
+            ? <AdminButton className="!min-w-0 !px-3" variant="quiet" disabled={busy || rev.reviewSubmitted || assignmentLocked}
+                title={
+                  assignmentLocked
+                    ? "Assignments are locked after a final decision."
+                    : rev.reviewSubmitted
+                      ? "The review is already submitted."
+                      : undefined
+                }
                 onClick={() => void unassign(rev.reviewerId)}>Remove</AdminButton>
-            : <AdminButton disabled={busy || rev.conflictType != null || full}
-                title={rev.conflictType ? "Conflict of interest" : full ? "Workload limit reached" : undefined}
+            : <AdminButton className="!min-w-0 !px-3" disabled={busy || rev.conflictType != null || full || assignmentLocked}
+                title={
+                  assignmentLocked
+                    ? "Assignments are locked after a final decision."
+                    : rev.conflictType
+                      ? "Conflict of interest"
+                      : full
+                        ? "Workload limit reached"
+                        : undefined
+                }
                 onClick={() => void assign(rev.reviewerId)}>Assign</AdminButton>,
         ],
       };
@@ -162,14 +178,22 @@ function ChairPaperDialog({ paper, onChanged, onDismiss }: {
     ]} />)}
 
     <footer>
-      {!reviewsComplete && !decided(paper.status) && <span className="admin-muted">
-        A decision needs every assigned review.
-      </span>}
-      {decided(paper.status) && <AdminButton disabled={busy} onClick={() => void decide("Under Review")}>Reopen</AdminButton>}
-      <AdminButton variant="danger" disabled={busy || !reviewsComplete || paper.status === "Rejected"}
-        onClick={() => void decide("Rejected")}>Reject</AdminButton>
-      <AdminButton variant="primary" disabled={busy || !reviewsComplete || paper.status === "Accepted"}
-        onClick={() => void decide("Accepted")}>Accept</AdminButton>
+      {isRemoved ? (
+        <span className="admin-muted">
+          Removed from the program after missing the camera-ready deadline. Decisions are locked.
+        </span>
+      ) : (
+        <>
+          {!reviewsComplete && !decided(paper.status) && <span className="admin-muted">
+            A decision needs every assigned review.
+          </span>}
+          {decided(paper.status) && <AdminButton disabled={busy} onClick={() => void decide("Under Review")}>Reopen</AdminButton>}
+          <AdminButton variant="danger" disabled={busy || !reviewsComplete || paper.status === "Rejected"}
+            onClick={() => void decide("Rejected")}>Reject</AdminButton>
+          <AdminButton variant="primary" disabled={busy || !reviewsComplete || paper.status === "Accepted"}
+            onClick={() => void decide("Accepted")}>Accept</AdminButton>
+        </>
+      )}
     </footer>
   </Dialog>;
 }

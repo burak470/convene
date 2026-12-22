@@ -495,7 +495,7 @@ const AssignPage = ({ conference }: { conference: string }) => {
                         }`}
                     >
                       <div className="flex items-start justify-between gap-2 mb-2">
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="text-sm font-medium text-[#f2e7d5] flex items-center gap-1.5 flex-wrap">
                             {displayName(rev)}
                             {isAssigned && <Tag dark>Assigned</Tag>}
@@ -526,17 +526,19 @@ const AssignPage = ({ conference }: { conference: string }) => {
                               Reviewed
                             </button>
                           ) : (
-                            <Btn onClick={() => handleUnassign(rev)}>{busy ? "…" : "Remove"}</Btn>
+                            <Btn disabled={busy} className="shrink-0" onClick={() => handleUnassign(rev)}>
+                              {busy ? "…" : "Remove"}
+                            </Btn>
                           )
                         ) : isBlocked ? (
                           <button
                             disabled
-                            className="px-3 py-1.5 text-xs rounded-xl border border-white/10 text-[#86868b] opacity-50 cursor-not-allowed"
+                            className="px-3 py-1.5 text-xs rounded-xl border border-white/10 text-[#86868b] opacity-50 cursor-not-allowed shrink-0"
                           >
                             Blocked
                           </button>
                         ) : (
-                          <Btn solid onClick={() => handleAssign(rev)}>
+                          <Btn solid disabled={busy} className="shrink-0" onClick={() => handleAssign(rev)}>
                             {busy ? "…" : "+ Assign"}
                           </Btn>
                         )}

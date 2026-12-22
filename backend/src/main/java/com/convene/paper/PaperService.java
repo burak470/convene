@@ -84,6 +84,8 @@ public class PaperService {
             note = note == null
                     ? PaperRepository.CAMERA_READY_NOTE
                     : PaperRepository.CAMERA_READY_NOTE + ": " + note;
+        } else if (note != null && note.toLowerCase().startsWith(PaperRepository.CAMERA_READY_NOTE.toLowerCase())) {
+            throw badRequest("Revision note cannot use the reserved camera-ready prefix before acceptance.");
         }
         try {
             repository.insertNextVersion(paperId, authorId, pdf, note);
@@ -102,7 +104,11 @@ public class PaperService {
     }
 
     public byte[] getVersionFile(int paperId, int versionNo, int userId) {
-        return repository.findVersionFile(paperId, versionNo, userId).orElseThrow(() -> {
+        return getVersionFile(paperId, versionNo, userId, false);
+    }
+
+    public byte[] getVersionFile(int paperId, int versionNo, int userId, boolean isAdmin) {
+        return repository.findVersionFile(paperId, versionNo, userId, isAdmin).orElseThrow(() -> {
             // Explain the reviewer rule instead of a bare 404 (see PaperRepository.findVersionFile).
             var reviewer = repository.findReviewerManuscriptState(paperId, userId);
             if (reviewer.isPresent() && !reviewer.get().deadlinePassed()) {

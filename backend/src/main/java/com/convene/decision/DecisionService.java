@@ -60,6 +60,15 @@ public class DecisionService {
         if (!decisionRepository.isChairOfConference(chairId, current.conferenceId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the conference chair can decide this paper.");
         }
+        paperRepository.removeMissedCameraReadyPapersForConference(current.conferenceId());
+        current = decisionRepository.findPaperSummaryById(paperId, chairId)
+                .orElseThrow(() -> new ResourceNotFoundException("Paper #" + paperId + " not found."));
+        if ("Removed".equalsIgnoreCase(current.status())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This paper missed the camera-ready deadline and has been removed from the program."
+            );
+        }
         if (current.isChairAuthor()) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN,

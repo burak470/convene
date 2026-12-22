@@ -12,6 +12,7 @@ import { Tag } from "@/components/ui";
 import type { ConfSponsorshipApplication } from "@/types/app";
 import { defaultSponsorshipApplications } from "@/data/mockData";
 import { chairApi, resolveConferenceId, USE_MOCK } from "@/api";
+import { useConference } from "@/context/ConferenceContext";
 import type { ApprovedSponsorshipOptionDTO, AwardDTO } from "@/types/models";
 
 interface AwardCandidatePaper {
@@ -116,6 +117,15 @@ export const Awards = ({
   conference = "SIGMOD 2026",
   sponsorshipApplications,
 }: AwardsProps = {}) => {
+  const { chairCatalog, activeChairId } = useConference();
+  const activeConf = useMemo(
+    () =>
+      chairCatalog.find(
+        (c) => c.conferenceId === (activeChairId ?? resolveConferenceId(conference)),
+      ),
+    [chairCatalog, activeChairId, conference],
+  );
+  const scaleMax = activeConf?.reviewCriteria?.[0]?.maxScore ?? 10;
   const [activeTrack, setActiveTrack] = useState<string>("All Tracks");
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [awardPapers, setAwardPapers] = useState<AwardCandidatePaper[]>(
@@ -184,10 +194,18 @@ export const Awards = ({
   }, [conference]);
 
   const awardTracks = useMemo(() => {
-    const unique = Array.from(new Set(awardPapers.map((p) => p.track)));
-    if (unique.length > 0) return unique;
-    return ["Storage Systems", "Query Processing", "Data Mining", "Distributed Systems"];
-  }, [awardPapers]);
+    const ordered = new Set<string>();
+    for (const t of activeConf?.tracks ?? []) {
+      if (t.name?.trim()) ordered.add(t.name.trim());
+    }
+    for (const p of awardPapers) {
+      if (p.track?.trim()) ordered.add(p.track.trim());
+    }
+    if (ordered.size > 0) return Array.from(ordered);
+    return USE_MOCK
+      ? ["Storage Systems", "Query Processing", "Data Mining", "Distributed Systems"]
+      : [];
+  }, [activeConf, awardPapers]);
 
   const tracks = useMemo(() => ["All Tracks", ...awardTracks], [awardTracks]);
 
@@ -230,7 +248,34 @@ export const Awards = ({
     if (!USE_MOCK) {
       try {
         const prizeAmount = sponsor ? 5000 : 1500;
-        const matchingFunding = approvedSponsorships.find((s) => s.remainingAmount >= prizeAmount);
+        const trackMeta = activeConf?.tracks?.find(
+          (t) => t.name.toLowerCase() === track.toLowerCase(),
+        );
+        // If another paper already holds this track's award, remove it first and refresh budgets
+        // so both check_award_per_track and the sponsor's freed remainingAmount are up to date.
+        let sponsorshipsPool = approvedSponsorships;
+        const existingAward = liveAwards.find((a) => a.trackName === track);
+        if (existingAward) {
+          await chairApi.deleteAward(existingAward.awardId);
+          setLiveAwards((prev) => prev.filter((a) => a.awardId !== existingAward.awardId));
+          setTrackWinners((prev) => ({ ...prev, [track]: null }));
+          try {
+            sponsorshipsPool = await chairApi.listApprovedSponsorshipsForAwards(conference);
+            setApprovedSponsorships(sponsorshipsPool);
+          } catch {
+            // Fall back to current sponsorships pool if refresh fails
+          }
+        }
+        // Only draw from the track's own approved naming sponsor; unsponsored tracks use Conference Endowment.
+        const matchingFunding = sponsor
+          ? sponsorshipsPool.find(
+              (s) =>
+                s.hasNamingRights &&
+                ((trackMeta != null && s.assignedTrackId === trackMeta.trackId) ||
+                  s.sponsorName.toLowerCase() === sponsor.company.toLowerCase()) &&
+                s.remainingAmount >= prizeAmount,
+            )
+          : undefined;
         const created = await chairApi.createAward({
           conferenceId: resolveConferenceId(conference),
           paperId,
@@ -242,7 +287,10 @@ export const Awards = ({
             : [],
         });
         if (created) {
-          setLiveAwards((prev) => [...prev, created]);
+          setLiveAwards((prev) => [
+            ...prev.filter((a) => a.trackName !== track),
+            created,
+          ]);
           setTrackWinners((prev) => ({ ...prev, [track]: paperId }));
           chairApi
             .listApprovedSponsorshipsForAwards(conference)
@@ -427,7 +475,7 @@ export const Awards = ({
                         {namingSponsor ? `Funded by ${namingSponsor.company}` : "Conference Endowment"}
                       </span>
                       <span className="font-semibold text-primary shrink-0">
-                        {winner.avgScore} / {winner.avgScore > 5 ? 10 : 5}
+                        {winner.avgScore} / {scaleMax}
                       </span>
                     </div>
                   </div>

@@ -41,6 +41,8 @@ services:
         mysql -h mysql -u root convene_db < /migrations/14_chair_coi_admin.sql
         mysql -h mysql -u root convene_db < /migrations/15_session_dates.sql
         mysql -h mysql -u root convene_db < /migrations/16_review_after_submission.sql
+        mysql -h mysql -u root convene_db < /migrations/17_session_track.sql
+        mysql -h mysql -u root convene_db < /migrations/18_removed_reviews_view.sql
 
   mailpit:
     extends:

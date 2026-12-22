@@ -81,20 +81,41 @@ export const ConferenceProvider = ({ children }: { children: ReactNode }) => {
 
   const [chairPapers, setChairPapers] = useState<PaperDecideItem[]>(USE_MOCK ? defaultChairPapers : []);
 
+  const currentUserId = currentUser?.user_id ?? null;
+
+  // Clear all user-scoped conference and manuscript state on logout or account switch
+  useEffect(() => {
+    setChairCatalog([]);
+    setCommittee([]);
+    setActiveChairConference("");
+    setActiveReviewerConference("");
+    setChairStatus("loading");
+    setReviewerStatus("loading");
+    setAuthorManuscripts(USE_PAPER_MOCK ? initialAuthorManuscripts : []);
+    setAuthorManuscriptsError(null);
+    setChairPapers(USE_MOCK ? defaultChairPapers : []);
+  }, [currentUserId]);
+
   useEffect(() => {
     let live = true;
     if (activeRole === "Chair" && currentUser?.roles.includes("Chair")) {
+      setChairStatus("loading");
       conferenceApi.listChairConferences().then(list => {
         if (live) { setChairCatalog(list); setChairStatus("ready"); }
       }).catch(() => { if (live) setChairStatus("failed"); });
+    } else if (activeRole === "Chair") {
+      setChairStatus("ready");
     }
     if (activeRole === "Reviewer" && currentUser?.roles.includes("Reviewer")) {
+      setReviewerStatus("loading");
       conferenceApi.listReviewerConferences().then(list => {
         if (live) { setCommittee(list); setReviewerStatus("ready"); }
       }).catch(() => { if (live) setReviewerStatus("failed"); });
+    } else if (activeRole === "Reviewer") {
+      setReviewerStatus("ready");
     }
     return () => { live = false; };
-  }, [activeRole, currentUser, attempt]);
+  }, [activeRole, currentUserId, currentUser, attempt]);
 
   useEffect(() => {
     let live = true;

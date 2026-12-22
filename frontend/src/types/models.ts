@@ -161,6 +161,7 @@ export interface ReviewSubmissionRequest {
   comments: string;
   confidentialComments?: string;
   attachmentBase64?: string;
+  clearAttachment?: boolean;
 }
 
 export interface AssignedPaperReviewDTO {
@@ -217,6 +218,7 @@ export interface SessionPaperDTO {
 export interface SessionDTO {
   sessionId: number;
   title: string;
+  trackName?: string | null;
   sessionChair?: string | null;
   startTime: string;
   endTime: string;
@@ -226,10 +228,12 @@ export interface SessionDTO {
   building?: string | null;
   capacity: number;
   papers: SessionPaperDTO[];
+  warnings?: ParallelAuthorWarningDTO[];
 }
 
 export interface CreateSessionRequest {
   title: string;
+  trackName?: string;
   sessionChair?: string;
   startTime: string;
   endTime: string;

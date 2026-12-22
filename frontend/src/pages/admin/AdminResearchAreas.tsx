@@ -84,8 +84,8 @@ function ResearchAreas() {
         area.activeConferencesCount,
         area.totalSubmissionsCount,
         <div className="flex items-center justify-end gap-1.5">
-          <AdminButton className="!min-h-0 !py-1 !px-2.5 !text-xs whitespace-nowrap" onClick={() => setEditArea(area)}>Edit</AdminButton>
-          <AdminButton className="!min-h-0 !py-1 !px-2.5 !text-xs whitespace-nowrap" variant="danger" onClick={() => setDeleteArea(area)}>Delete</AdminButton>
+          <AdminButton className="!min-h-0 !min-w-0 !py-1 !px-2.5 !text-xs whitespace-nowrap" onClick={() => setEditArea(area)}>Edit</AdminButton>
+          <AdminButton className="!min-h-0 !min-w-0 !py-1 !px-2.5 !text-xs whitespace-nowrap" variant="danger" onClick={() => setDeleteArea(area)}>Delete</AdminButton>
         </div>,
       ],
     }))} empty={loading ? "Loading research areas…" : error ? "Research areas unavailable." : query || filter !== "all" ? "No matching areas." : "No research areas yet."} />
