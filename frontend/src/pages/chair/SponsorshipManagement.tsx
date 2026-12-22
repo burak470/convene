@@ -285,7 +285,7 @@ export const Sponsorships = () => {
                                     required
                                     type="number"
                                     min={0}
-                                    step={500}
+                                    step={1}
                                     placeholder="e.g. 25000"
                                     value={newMinAmount}
                                     onChange={(e) => setNewMinAmount(e.target.value)}
@@ -375,7 +375,11 @@ export const Sponsorships = () => {
             <div className="grid sm:grid-cols-4 gap-4">
                 <Stat
                     k="Confirmed Sponsorship"
-                    v={`$${(totalRaised / 1000).toFixed(0)}k`}
+                    v={
+                        totalRaised >= 1000
+                            ? `$${(totalRaised / 1000).toFixed(totalRaised % 1000 === 0 ? 0 : 1)}k`
+                            : `$${totalRaised.toLocaleString()}`
+                    }
                     s="Approved treasury intake"
                 />
                 <Stat

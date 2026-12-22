@@ -91,7 +91,7 @@ export function RegistrationForm({ children, kind, save, demo, onBackToLogin, on
         : key === "email" && kind === "sponsor" ? "email" : undefined;
       const name = prefix ? Array.from(data.keys()).filter(k => k.startsWith(prefix + "."))[Number(match?.[2] ?? 0)] : key;
       if (name && match && form.elements.namedItem(name)) mark(form, { [name]: match[3] });
-      else if (/duplicate value|email already/i.test(text)) {
+      else if (/duplicate value|duplicate record|email already/i.test(text)) {
         mark(form, { [kind === "academic" ? "email" : "email.0"]: "This email may already be registered." });
       } else setMessage(text);
     } finally {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Btn, Tag, Card } from "@/components/ui";
 import { CriterionScorePicker } from "@/components/CriterionScorePicker";
 import { reviewerApi, USE_MOCK } from "@/api";
@@ -93,6 +94,15 @@ function mapConfidenceFromDb(value?: string | null): string {
 
 function dtoToAssignedPaper(dto: AssignedPaperReviewDTO): AssignedReviewPaper {
   const parsed = unpackComments(dto.comments);
+  const draftAvgScore =
+    dto.score == null && dto.criterionScores && dto.criterionScores.length > 0
+      ? Number(
+          (
+            dto.criterionScores.reduce((acc, c) => acc + c.score, 0) /
+            dto.criterionScores.length
+          ).toFixed(2),
+        )
+      : null;
   return {
     id: dto.paperId,
     reviewId: dto.reviewId ?? null,
@@ -102,7 +112,7 @@ function dtoToAssignedPaper(dto: AssignedPaperReviewDTO): AssignedReviewPaper {
     institutions: dto.institutions || "—",
     abstract: dto.abstractText || "No abstract provided.",
     status: dto.reviewStatus,
-    score: dto.score != null ? Number(dto.score) : null,
+    score: dto.score != null ? Number(dto.score) : draftAvgScore,
     recommendation: dto.recommendation || "",
     confidence: mapConfidenceFromDb(dto.confidence),
     summary: parsed.summary,
@@ -290,6 +300,8 @@ const initialReviewPapersCatalog: Record<string, AssignedReviewPaper[]> = {
 
 export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) => {
   const { activeReviewerId } = useConference();
+  const [searchParams] = useSearchParams();
+  const requestedPaperId = Number(searchParams.get("paperId")) || null;
   const conferenceTarget: number | string = activeReviewerId ?? conference;
   const [papersList, setPapersList] = useState<AssignedReviewPaper[]>(
     USE_MOCK
@@ -429,7 +441,9 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
         if (cancelled) return;
         const mapped = rows.map(dtoToAssignedPaper);
         setPapersList(mapped);
-        if (mapped[0]) applyPaperToForm(mapped[0]);
+        const initial =
+          (requestedPaperId ? mapped.find((p) => p.id === requestedPaperId) : undefined) || mapped[0];
+        if (initial) applyPaperToForm(initial);
       })
       .catch((err: Error) => {
         if (!cancelled) {
@@ -443,7 +457,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
     return () => {
       cancelled = true;
     };
-  }, [conference, conferenceTarget]);
+  }, [conference, conferenceTarget, requestedPaperId]);
 
   // Switch active paper
   const handleSelectPaper = (paper: AssignedReviewPaper) => {
@@ -896,7 +910,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                 {/* Confidence Level */}
                 <div className="p-4 rounded-xl border border-white/10 bg-white/[0.02] space-y-2 text-xs">
                   <span className="text-[11px] uppercase tracking-widest text-[#86868b] font-medium block">
-                    Reviewer Confidence Level * (1.e)
+                    Reviewer Confidence Level *
                   </span>
                   <select
                     value={confidenceLevel}
@@ -952,7 +966,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                   <span className="text-[11px] uppercase tracking-widest text-[#86868b] font-medium">
                     3. Qualitative Written Comments *
                   </span>
-                  <span className="text-[11px] text-emerald-400">Comments to Authors (Double-Blind)</span>
+                  <span className="text-[11px] text-emerald-400">Visible to Authors After Decision</span>
                 </div>
 
                 {/* Summary */}
@@ -1013,10 +1027,10 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                 </div>
               </div>
 
-              {/* 3. PDF SUBMISSION & ATTACHMENT */}
+              {/* 4. PDF SUBMISSION & ATTACHMENT */}
               <div className="space-y-2">
                 <span className="block text-[11px] uppercase tracking-widest text-[#86868b] font-medium">
-                  3. Attach Review PDF / Annotated Manuscript (Optional / Required by Chair)
+                  4. Attach Review PDF / Annotated Manuscript (Optional)
                 </span>
 
                 <input
@@ -1120,8 +1134,8 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
 
               {/* ACTION BUTTONS (SUBMIT REVIEW & SAVE DRAFT) */}
               <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-[11px] text-[#86868b] font-mono">
-                  RELATIONAL INTEGRITY: CRITERION RANGE ENFORCED BY TRIGGER · SCORE = AVG(CONFERENCE CRITERIA)
+                <div className="text-[11px] text-[#86868b]">
+                  Overall score is automatically averaged from all conference review criteria.
                 </div>
                 <div className="flex items-center gap-2.5">
                   <Btn onClick={handleSaveDraft} disabled={submitting || loadingList || isReviewDeadlinePassed || activePaper.status === "Completed"}>

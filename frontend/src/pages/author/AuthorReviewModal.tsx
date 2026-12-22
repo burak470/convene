@@ -218,25 +218,25 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                     <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
                       <span className="text-[#86868b] block text-[10px]">Originality & Novelty</span>
                       <span className="text-sm font-semibold text-[#f2e7d5]">
-                        {rev.scores.originality ?? "–"} / 10
+                        {rev.scores.originality ?? "–"} / 5
                       </span>
                     </div>
                     <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
                       <span className="text-[#86868b] block text-[10px]">Technical Rigor</span>
                       <span className="text-sm font-semibold text-[#f2e7d5]">
-                        {rev.scores.technicalRigor ?? "–"} / 10
+                        {rev.scores.technicalRigor ?? "–"} / 5
                       </span>
                     </div>
                     <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
                       <span className="text-[#86868b] block text-[10px]">Empirical Evaluation</span>
                       <span className="text-sm font-semibold text-[#f2e7d5]">
-                        {rev.scores.empiricalEvaluation ?? "–"} / 10
+                        {rev.scores.empiricalEvaluation ?? "–"} / 5
                       </span>
                     </div>
                     <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
                       <span className="text-[#86868b] block text-[10px]">Clarity & Style</span>
                       <span className="text-sm font-semibold text-[#f2e7d5]">
-                        {rev.scores.clarity ?? "–"} / 10
+                        {rev.scores.clarity ?? "–"} / 5
                       </span>
                     </div>
                   </div>
@@ -245,14 +245,16 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
 
               {/* Written Comments to Authors */}
               <div className="space-y-3 text-xs pt-1">
-                <div>
-                  <span className="text-[#f2e7d5] font-semibold block mb-1">
-                    Summary of Contribution:
-                  </span>
-                  <p className="text-[#86868b] leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
-                    {rev.summary}
-                  </p>
-                </div>
+                {rev.summary && (
+                  <div>
+                    <span className="text-[#f2e7d5] font-semibold block mb-1">
+                      Summary of Contribution:
+                    </span>
+                    <p className="text-[#86868b] leading-relaxed bg-black/20 p-3 rounded-lg border border-white/5">
+                      {rev.summary}
+                    </p>
+                  </div>
+                )}
 
                 {rev.strengths && (
                   <div>
