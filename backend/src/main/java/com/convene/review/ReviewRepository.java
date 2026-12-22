@@ -191,8 +191,12 @@ public class ReviewRepository {
             String recommendation,
             String comments,
             String confidentialComments,
-            byte[] attachment
+            byte[] attachment,
+            boolean clearAttachment
     ) {
+        String attachmentUpdate = clearAttachment
+                ? "NULL"
+                : "COALESCE(VALUES(attachment), attachment)";
         String sql = """
                 INSERT INTO `ReviewDraft`
                 (paper_id, reviewer_id, originality_score, technical_quality_score, evaluation_score,
@@ -207,7 +211,8 @@ public class ReviewRepository {
                     recommendation          = VALUES(recommendation),
                     comments                = VALUES(comments),
                     confidential_comments   = VALUES(confidential_comments),
-                    attachment              = COALESCE(VALUES(attachment), attachment),
+                    attachment              = """ + attachmentUpdate + """
+                ,
                     saved_at                = CURRENT_TIMESTAMP
                 """;
 

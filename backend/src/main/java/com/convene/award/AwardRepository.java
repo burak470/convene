@@ -206,6 +206,25 @@ public class AwardRepository {
         return jdbc.update("DELETE FROM `Award` WHERE award_id = ?", awardId);
     }
 
+    public boolean isChairOfConference(int userId, int conferenceId) {
+        Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM `Conference` WHERE conference_id = ? AND chair_id = ?",
+                Integer.class,
+                conferenceId,
+                userId
+        );
+        return count != null && count > 0;
+    }
+
+    public Optional<Integer> findConferenceIdByAwardId(int awardId) {
+        List<Integer> rows = jdbc.query(
+                "SELECT conference_id FROM `Award` WHERE award_id = ?",
+                (rs, rowNum) -> rs.getInt("conference_id"),
+                awardId
+        );
+        return rows.stream().findFirst();
+    }
+
     private AwardRow mapAwardRow(java.sql.ResultSet rs) throws java.sql.SQLException {
         Date d = rs.getDate("award_date");
         return new AwardRow(

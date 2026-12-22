@@ -3,8 +3,11 @@ package com.convene.award;
 import com.convene.award.AwardDtos.*;
 import com.convene.award.AwardRepository.AwardRow;
 import com.convene.core.ResourceNotFoundException;
+import com.convene.paper.PaperRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -14,23 +17,30 @@ import java.util.List;
 public class AwardService {
 
     private final AwardRepository awardRepository;
+    private final PaperRepository paperRepository;
 
-    public AwardService(AwardRepository awardRepository) {
+    public AwardService(AwardRepository awardRepository, PaperRepository paperRepository) {
         this.awardRepository = awardRepository;
+        this.paperRepository = paperRepository;
     }
 
-    public List<AwardResponse> listConferenceAwards(int conferenceId) {
+    public List<AwardResponse> listConferenceAwards(int conferenceId, int chairId) {
+        requireConferenceChair(chairId, conferenceId);
+        paperRepository.removeMissedCameraReadyPapersForConference(conferenceId);
         return awardRepository.findAwardsByConference(conferenceId).stream()
                 .map(row -> toResponse(row, awardRepository.findFundingsByAwardId(row.awardId())))
                 .toList();
     }
 
-    public List<ApprovedSponsorshipOptionResponse> listApprovedSponsorships(int conferenceId) {
+    public List<ApprovedSponsorshipOptionResponse> listApprovedSponsorships(int conferenceId, int chairId) {
+        requireConferenceChair(chairId, conferenceId);
         return awardRepository.findApprovedSponsorshipsForConference(conferenceId);
     }
 
     @Transactional
-    public AwardResponse createAward(CreateAwardRequest req) {
+    public AwardResponse createAward(CreateAwardRequest req, int chairId) {
+        requireConferenceChair(chairId, req.conferenceId());
+        paperRepository.removeMissedCameraReadyPapersForConference(req.conferenceId());
         if (req.funding() != null && !req.funding().isEmpty()) {
             BigDecimal totalFunded = BigDecimal.ZERO;
             for (FundingAllocationRequest f : req.funding()) {
@@ -77,10 +87,19 @@ public class AwardService {
     }
 
     @Transactional
-    public void deleteAward(int awardId) {
+    public void deleteAward(int awardId, int chairId) {
+        int conferenceId = awardRepository.findConferenceIdByAwardId(awardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Award #" + awardId + " not found."));
+        requireConferenceChair(chairId, conferenceId);
         int deleted = awardRepository.deleteAward(awardId);
         if (deleted == 0) {
             throw new ResourceNotFoundException("Award #" + awardId + " not found.");
+        }
+    }
+
+    private void requireConferenceChair(int chairId, int conferenceId) {
+        if (!awardRepository.isChairOfConference(chairId, conferenceId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the conference chair can manage awards.");
         }
     }
 

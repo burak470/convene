@@ -75,7 +75,8 @@ public class ReviewService {
                 ? req.clarityScore()
                 : scoreCalculator.toLegacyFivePointScore(orderedValues.size() > 3 ? orderedValues.get(3) : null);
 
-        byte[] attachment = decodeAttachment(req.attachmentBase64());
+        boolean clearAttachment = Boolean.TRUE.equals(req.clearAttachment());
+        byte[] attachment = clearAttachment ? null : decodeAttachment(req.attachmentBase64());
         reviewRepository.upsertDraft(
                 paperId,
                 reviewerId,
@@ -87,7 +88,8 @@ public class ReviewService {
                 trimToLength(req.recommendation(), 40),
                 req.comments(),
                 req.confidentialComments(),
-                attachment
+                attachment,
+                clearAttachment
         );
 
         if (!validatedCriteria.isEmpty()) {
@@ -146,8 +148,9 @@ public class ReviewService {
                             .divide(BigDecimal.valueOf(4), 2, RoundingMode.HALF_UP);
         }
 
-        byte[] attachment = decodeAttachment(req.attachmentBase64());
-        if (attachment == null) {
+        boolean clearAttachment = Boolean.TRUE.equals(req.clearAttachment());
+        byte[] attachment = clearAttachment ? null : decodeAttachment(req.attachmentBase64());
+        if (attachment == null && !clearAttachment) {
             attachment = reviewRepository.findDraftAttachment(paperId, reviewerId).orElse(null);
         }
 
@@ -206,16 +209,32 @@ public class ReviewService {
                 .orElseThrow(() -> new ResourceNotFoundException("No attachment found for review #" + reviewId + "."));
     }
 
+    private static final int MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+    private static final byte[] PDF_MAGIC = {'%', 'P', 'D', 'F', '-'};
+
     private byte[] decodeAttachment(String base64) {
         if (base64 == null || base64.isBlank()) {
             return null;
         }
         String payload = base64.contains(",") ? base64.substring(base64.indexOf(',') + 1) : base64;
+        byte[] decoded;
         try {
-            return Base64.getDecoder().decode(payload.trim());
+            decoded = Base64.getDecoder().decode(payload.trim());
         } catch (IllegalArgumentException ex) {
             throw new IllegalArgumentException("Invalid base64 attachment payload.");
         }
+        if (decoded.length > MAX_ATTACHMENT_BYTES) {
+            throw new IllegalArgumentException("Review attachment exceeds the 20 MB limit.");
+        }
+        if (decoded.length < PDF_MAGIC.length
+                || decoded[0] != PDF_MAGIC[0]
+                || decoded[1] != PDF_MAGIC[1]
+                || decoded[2] != PDF_MAGIC[2]
+                || decoded[3] != PDF_MAGIC[3]
+                || decoded[4] != PDF_MAGIC[4]) {
+            throw new IllegalArgumentException("Review attachment must be a valid PDF file.");
+        }
+        return decoded;
     }
 
     private String trimToLength(String value, int maxLength) {

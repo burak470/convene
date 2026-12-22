@@ -161,6 +161,7 @@ export interface ReviewSubmissionRequest {
   comments: string;
   confidentialComments?: string;
   attachmentBase64?: string;
+  clearAttachment?: boolean;
 }
 
 export interface AssignedPaperReviewDTO {

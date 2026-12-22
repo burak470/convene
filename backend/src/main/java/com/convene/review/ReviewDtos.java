@@ -49,7 +49,8 @@ public final class ReviewDtos {
             String recommendation,
             String comments,
             String confidentialComments,
-            String attachmentBase64
+            String attachmentBase64,
+            Boolean clearAttachment
     ) {
     }
 

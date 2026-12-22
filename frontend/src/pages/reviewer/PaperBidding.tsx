@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Tag, Card, Stat } from "@/components/ui";
 import { assignmentApi, resolveConference } from "@/api/assignmentApi";
 import type { BidChoice, BiddingOverviewDto } from "@/types/assignment";
@@ -33,7 +33,9 @@ const BidPage = ({ conference }: { conference: string }) => {
   const [choices, setChoices] = useState<Record<number, BidChoice | null>>({});
   const [coiReasons, setCoiReasons] = useState<Record<number, string>>({});
   const [openCoiPaperId, setOpenCoiPaperId] = useState<number | null>(null);
-  const [savingPaperId, setSavingPaperId] = useState<number | null>(null);
+  const [savingPaperIds, setSavingPaperIds] = useState<Set<number>>(() => new Set());
+  const requestSeqRef = useRef(0);
+  const toastTimerRef = useRef<number | null>(null);
   const [expandedAbstracts, setExpandedAbstracts] = useState<Record<number, boolean>>({});
   const [newExpertise, setNewExpertise] = useState("");
   const [loading, setLoading] = useState(true);
@@ -41,8 +43,14 @@ const BidPage = ({ conference }: { conference: string }) => {
   const [toast, setToast] = useState<Toast>(null);
 
   const showToast = (kind: "ok" | "error", text: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setToast({ kind, text });
-    setTimeout(() => setToast(null), 4000);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 4000);
   };
 
   const applyOverview = useCallback((data: BiddingOverviewDto) => {
@@ -94,7 +102,9 @@ const BidPage = ({ conference }: { conference: string }) => {
     reason?: string,
   ) => {
     if (conferenceId === null) return;
-    setSavingPaperId(paperId);
+    const prevReason = coiReasons[paperId];
+    const seq = ++requestSeqRef.current;
+    setSavingPaperIds((prev) => new Set(prev).add(paperId));
     try {
       const data = await assignmentApi.saveBidding(conferenceId, [
         {
@@ -103,7 +113,10 @@ const BidPage = ({ conference }: { conference: string }) => {
           reason: nextChoice === "CONFLICT" ? reason : undefined,
         },
       ]);
-      applyOverview(data);
+      // Only apply the snapshot if no newer bidding request has been issued since this one started.
+      if (seq === requestSeqRef.current) {
+        applyOverview(data);
+      }
       if (nextChoice === "CONFLICT") {
         setOpenCoiPaperId((cur) => (cur === paperId ? null : cur));
         showToast("ok", `Conflict of interest saved for #P-${paperId}.`);
@@ -115,14 +128,27 @@ const BidPage = ({ conference }: { conference: string }) => {
         showToast("ok", `Cleared preference for #P-${paperId}.`);
       }
     } catch (err) {
+      // Roll back any optimistic COI reason change on failure
+      if (nextChoice === "CONFLICT") {
+        setCoiReasons((prev) => {
+          const next = { ...prev };
+          if (prevReason !== undefined) next[paperId] = prevReason;
+          else delete next[paperId];
+          return next;
+        });
+      }
       showToast("error", (err as Error).message);
     } finally {
-      setSavingPaperId(null);
+      setSavingPaperIds((prev) => {
+        const next = new Set(prev);
+        next.delete(paperId);
+        return next;
+      });
     }
   };
 
   const handleChoiceClick = (paperId: number, opt: BidChoice) => {
-    if (savingPaperId === paperId) return;
+    if (savingPaperIds.has(paperId)) return;
     const current = choices[paperId] ?? null;
 
     if (opt === "CONFLICT") {
@@ -141,7 +167,7 @@ const BidPage = ({ conference }: { conference: string }) => {
   };
 
   const handleSelectCoiReason = (paperId: number, reason: string) => {
-    if (savingPaperId === paperId) return;
+    if (savingPaperIds.has(paperId)) return;
     setCoiReasons((prev) => ({ ...prev, [paperId]: reason }));
     void persistChoice(paperId, "CONFLICT", reason);
   };
@@ -166,8 +192,13 @@ const BidPage = ({ conference }: { conference: string }) => {
     if (!value) return;
     try {
       const list = await assignmentApi.addExpertise(value);
-      setOverview((prev) => (prev ? { ...prev, expertise: list } : prev));
       setNewExpertise("");
+      if (conferenceId !== null) {
+        const refreshed = await assignmentApi.getBidding(conferenceId);
+        applyOverview(refreshed);
+      } else {
+        setOverview((prev) => (prev ? { ...prev, expertise: list } : prev));
+      }
     } catch (err) {
       showToast("error", (err as Error).message);
     }
@@ -176,7 +207,12 @@ const BidPage = ({ conference }: { conference: string }) => {
   const handleRemoveExpertise = async (value: string) => {
     try {
       const list = await assignmentApi.removeExpertise(value);
-      setOverview((prev) => (prev ? { ...prev, expertise: list } : prev));
+      if (conferenceId !== null) {
+        const refreshed = await assignmentApi.getBidding(conferenceId);
+        applyOverview(refreshed);
+      } else {
+        setOverview((prev) => (prev ? { ...prev, expertise: list } : prev));
+      }
     } catch (err) {
       showToast("error", (err as Error).message);
     }
@@ -315,7 +351,7 @@ const BidPage = ({ conference }: { conference: string }) => {
         title={`Submitted Abstracts for Review Bidding · ${venue}`}
         action={
           <span className="text-xs text-[#86868b]">
-            {savingPaperId !== null ? "Saving…" : "Auto-saved on click"}
+            {savingPaperIds.size > 0 ? "Saving…" : "Auto-saved on click"}
           </span>
         }
       >
@@ -331,7 +367,7 @@ const BidPage = ({ conference }: { conference: string }) => {
             const isCOI = currentBid === "CONFLICT";
             const isCoiPickerOpen = openCoiPaperId === paper.paperId;
             const isAbstractOpen = expandedAbstracts[paper.paperId];
-            const isBusy = savingPaperId === paper.paperId;
+            const isBusy = savingPaperIds.has(paper.paperId);
 
             return (
               <div key={paper.paperId} className="py-4 space-y-3">

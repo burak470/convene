@@ -44,9 +44,22 @@ export const reviewerApi = {
     await apiClient.put(`/papers/${payload.paperId}/reviews/draft`, payload);
   },
 
-  async submitFinalReview(payload: ReviewSubmissionRequest): Promise<void> {
-    if (USE_MOCK) return;
-    await apiClient.post(`/papers/${payload.paperId}/reviews`, payload);
+  async submitFinalReview(payload: ReviewSubmissionRequest): Promise<{ reviewId?: number } | null> {
+    if (USE_MOCK) return null;
+    const { data } = await apiClient.post<{ reviewId?: number }>(`/papers/${payload.paperId}/reviews`, payload);
+    return data;
+  },
+
+  async downloadReviewAttachment(reviewId: number): Promise<void> {
+    const { data } = await apiClient.get<Blob>(`/reviews/${reviewId}/attachment`, {
+      responseType: "blob",
+    });
+    const url = URL.createObjectURL(data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `review-${reviewId}.pdf`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
 
   /** Saves the latest manuscript version (available to reviewers after the submission deadline). */
