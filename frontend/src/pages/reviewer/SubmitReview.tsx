@@ -766,19 +766,6 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                 >
                   {showAbstract ? "Hide Abstract" : "Read Manuscript Abstract"}
                 </button>
-                {!USE_MOCK && (
-                  <>
-                    <span>·</span>
-                    <a
-                      href={`/api/papers/${activePaper.id}/versions/1/file`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[#fcd386] underline hover:opacity-80"
-                    >
-                      Download Manuscript PDF ↓
-                    </a>
-                  </>
-                )}
               </div>
 
               {/* Manuscript: only the latest version, and only after the submission deadline */}
