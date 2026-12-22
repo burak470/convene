@@ -1,6 +1,7 @@
 package com.convene.award;
 
 import com.convene.award.AwardDtos.*;
+import com.convene.auth.AccessControl;
 import com.convene.award.AwardRepository.AwardRow;
 import com.convene.core.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
@@ -14,9 +15,11 @@ import java.util.List;
 public class AwardService {
 
     private final AwardRepository awardRepository;
+    private final AccessControl access;
 
-    public AwardService(AwardRepository awardRepository) {
+    public AwardService(AwardRepository awardRepository, AccessControl access) {
         this.awardRepository = awardRepository;
+        this.access = access;
     }
 
     public List<AwardResponse> listConferenceAwards(int conferenceId) {
@@ -31,6 +34,8 @@ public class AwardService {
 
     @Transactional
     public AwardResponse createAward(CreateAwardRequest req) {
+        // Only the chair of the conference can create its awards.
+        access.requireChair(req.conferenceId());
         if (req.funding() != null && !req.funding().isEmpty()) {
             BigDecimal totalFunded = BigDecimal.ZERO;
             for (FundingAllocationRequest f : req.funding()) {
@@ -78,6 +83,10 @@ public class AwardService {
 
     @Transactional
     public void deleteAward(int awardId) {
+        // Only the chair of the award's conference can delete it.
+        AwardRow award = awardRepository.findAwardById(awardId)
+                .orElseThrow(() -> new ResourceNotFoundException("Award #" + awardId + " not found."));
+        access.requireChair(award.conferenceId());
         int deleted = awardRepository.deleteAward(awardId);
         if (deleted == 0) {
             throw new ResourceNotFoundException("Award #" + awardId + " not found.");

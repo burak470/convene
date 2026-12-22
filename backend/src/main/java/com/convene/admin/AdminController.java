@@ -54,6 +54,8 @@ public class AdminController {
         if (references("SELECT 1 FROM Assigned WHERE chair_id = ?", id)) reasons.add("assigned reviewers to papers");
         if (references("SELECT 1 FROM Assigned WHERE reviewer_id = ?", id)) reasons.add("has review assignments");
         if (references("SELECT 1 FROM Report WHERE admin_id = ?", id)) reasons.add("generated admin reports");
+        // Writes cascades on delete, which would leave papers without (some of) their authors.
+        if (references("SELECT 1 FROM Writes WHERE author_id = ?", id)) reasons.add("is an author of submitted papers");
         if (!reasons.isEmpty()) {
             String last = reasons.removeLast();
             String list = reasons.isEmpty() ? last : String.join(", ", reasons) + " and " + last;
