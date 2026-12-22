@@ -12,6 +12,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  Trash2,
   User,
   X,
 } from "lucide-react";
@@ -154,6 +155,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
   const [venues, setVenues] = useState<VenueDTO[]>([]);
   // The conference's own days: sessions must fall inside them (the backend and DB enforce it too).
   const [conferenceDates, setConferenceDates] = useState<{ start: string; end: string } | null>(null);
+  const [conferenceTracks, setConferenceTracks] = useState<string[]>([]);
   const [trackSessions, setTrackSessions] = useState<TrackSession[]>(() => {
     if (!USE_MOCK) return [];
     return (
@@ -172,7 +174,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
   });
 
   useEffect(() => {
-    if (USE_MOCK) return;
+    if (USE_MOCK || !conference) return;
     let cancelled = false;
     Promise.all([
       chairApi.listVenues(),
@@ -185,6 +187,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
         setVenues(venueRows);
         const own = chaired.find((c) => c.conferenceId === resolveConferenceId(conference));
         setConferenceDates(own ? { start: own.startDate.slice(0, 10), end: own.endDate.slice(0, 10) } : null);
+        setConferenceTracks(own?.tracks?.map((t) => t.name).filter(Boolean) ?? []);
         setTrackSessions(sessionRows.map(mapSessionDtoToTrackSession));
         if (paperRows && setPapers) {
           setPapers(paperRows);
@@ -231,6 +234,42 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
     [papers],
   );
 
+  const availableTracks = useMemo(() => {
+    const set = new Set<string>();
+    for (const t of conferenceTracks) {
+      if (t.trim()) set.add(t.trim());
+    }
+    for (const p of papers) {
+      if (p.track?.trim()) set.add(p.track.trim());
+    }
+    for (const s of trackSessions) {
+      if (s.trackName?.trim() && s.trackName.trim() !== "General Track") {
+        set.add(s.trackName.trim());
+      }
+    }
+    return set.size > 0 ? Array.from(set) : ["General Track"];
+  }, [conferenceTracks, papers, trackSessions]);
+
+  const parseTimeRangeMinutes = (range: string): [number, number] | null => {
+    const parts = range.split(/[–-]/).map((s) => s.trim());
+    const toMin = (hm?: string) => {
+      if (!hm || !/^\d{2}:\d{2}$/.test(hm)) return null;
+      const [h, m] = hm.split(":").map(Number);
+      return h * 60 + m;
+    };
+    const start = toMin(parts[0]);
+    const end = toMin(parts[1]);
+    if (start == null || end == null) return null;
+    return [start, end];
+  };
+
+  const timesOverlap = (rangeA: string, rangeB: string): boolean => {
+    const a = parseTimeRangeMinutes(rangeA);
+    const b = parseTimeRangeMinutes(rangeB);
+    if (!a || !b) return rangeA === rangeB;
+    return a[0] < b[1] && a[1] > b[0];
+  };
+
   // Room Overlap Detection: A room cannot host overlapping sessions
   const roomOverlaps = useMemo(() => {
     const list: string[] = [];
@@ -241,10 +280,10 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
         if (
           s1.room.trim().toLowerCase() === s2.room.trim().toLowerCase() &&
           s1.day === s2.day &&
-          s1.timeRange === s2.timeRange
+          timesOverlap(s1.timeRange, s2.timeRange)
         ) {
           list.push(
-            `Room "${s1.room}" is double-booked between "${s1.sessionTitle}" and "${s2.sessionTitle}" on ${s1.day} (${s1.timeRange}).`,
+            `Room "${s1.room}" is double-booked between "${s1.sessionTitle}" (${s1.timeRange}) and "${s2.sessionTitle}" (${s2.timeRange}) on ${s1.day}.`,
           );
         }
       }
@@ -284,15 +323,21 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
       for (let j = i + 1; j < scheduled.length; j++) {
         const a = scheduled[i];
         const b = scheduled[j];
-        if (a.day === b.day && a.time === b.time && a.room !== b.room) {
-          const authorsA = a.authors.split(",").map((s) => s.trim().toLowerCase());
-          const authorsB = b.authors.split(",").map((s) => s.trim().toLowerCase());
-          const common = authorsA.filter((author) =>
-            authorsB.some((oth) => oth.includes(author) || author.includes(oth)),
+        if (a.day === b.day && timesOverlap(a.time, b.time) && a.room !== b.room) {
+          const authorsA = a.authors
+            .split(",")
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean);
+          const authorsB = new Set(
+            b.authors
+              .split(",")
+              .map((s) => s.trim().toLowerCase())
+              .filter(Boolean),
           );
+          const common = authorsA.filter((author) => authorsB.has(author));
           if (common.length > 0) {
             list.push(
-              `Author "${common.join(", ")}" has papers in parallel sessions at ${a.time}: "${a.title.slice(0, 28)}..." (${a.room}) and "${b.title.slice(0, 28)}..." (${b.room}).`,
+              `Author "${common.join(", ")}" has papers in overlapping sessions (${a.time} & ${b.time}): "${a.title.slice(0, 28)}..." (${a.room}) and "${b.title.slice(0, 28)}..." (${b.room}).`,
             );
           }
         }
@@ -433,6 +478,27 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
       showToast("New session created.");
     }
     setSessionEditModal(null);
+  };
+
+  const handleDeleteSession = async (session: TrackSession) => {
+    if (!window.confirm(`Delete session "${session.sessionTitle}"? Any assigned papers will be unassigned.`)) {
+      return;
+    }
+    if (!USE_MOCK && session.backendSessionId != null) {
+      try {
+        await chairApi.deleteSession(session.backendSessionId);
+        const refreshed = await chairApi.listSessions(conference);
+        setTrackSessions(refreshed.map(mapSessionDtoToTrackSession));
+        setSelectedSessionId(null);
+        showToast(`Deleted session "${session.sessionTitle}".`);
+      } catch (err) {
+        showToast(`Failed to delete session: ${(err as Error).message}`);
+      }
+      return;
+    }
+    setTrackSessions((prev) => prev.filter((s) => s.id !== session.id));
+    setSelectedSessionId(null);
+    showToast(`Deleted session "${session.sessionTitle}".`);
   };
 
   const handleAssignPaper = async (sessionId: string, paperId: number) => {
@@ -671,6 +737,14 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                 >
                   <Pencil className="w-3.5 h-3.5 text-muted" />
                   Edit Session Info
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteSession(activeSession)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-500/30 text-xs text-rose-300 hover:bg-rose-500/10 transition cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete
                 </button>
                 <button
                   type="button"
@@ -943,7 +1017,7 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
                     : firstDay || "2027-06-21";
                   setSessionEditModal({
                     isNew: true,
-                    trackName: acceptedPapers[0]?.track || "Storage Systems",
+                    trackName: availableTracks[0] || acceptedPapers[0]?.track || "General Track",
                     sessionTitle: "New Conference Session",
                     date: defaultDate,
                     startTime: "09:30",
@@ -1214,16 +1288,26 @@ export const SessionSchedule: React.FC<SessionScheduleProps> = ({
               </div>
 
               <div>
-                <label className="text-heading font-medium block mb-1">Track Name</label>
-                <input
-                  type="text"
+                <label className="text-heading font-medium block mb-1">Track</label>
+                <select
                   value={sessionEditModal.trackName}
                   onChange={(e) =>
                     setSessionEditModal({ ...sessionEditModal, trackName: e.target.value })
                   }
-                  className="w-full bg-subtle border border-outline rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary"
-                  placeholder="e.g. Storage Systems, Query Processing"
-                />
+                  className="w-full bg-subtle border border-outline rounded-xl px-3 py-2 text-xs text-heading focus:outline-none focus:border-primary cursor-pointer"
+                >
+                  {!availableTracks.includes(sessionEditModal.trackName) &&
+                    sessionEditModal.trackName.trim() !== "" && (
+                      <option value={sessionEditModal.trackName}>
+                        {sessionEditModal.trackName}
+                      </option>
+                    )}
+                  {availableTracks.map((track) => (
+                    <option key={track} value={track}>
+                      {track}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>

@@ -25,7 +25,7 @@ export interface AuthorManuscript {
   authors: CoAuthor[];
   fileName?: string;
   fileSize?: string;
-  status: "Submitted" | "Under Review" | "Accepted" | "Rejected";
+  status: "Submitted" | "Under Review" | "Accepted" | "Rejected" | "Removed";
   version: string;
   submittedAt: string;
   isDeadlinePassed?: boolean;
@@ -52,6 +52,7 @@ const DEADLINE_FILTERS = [
   { id: "all", label: "All Deadlines" },
   { id: "closing_soon", label: "Closing Soon (< 30 days)" },
   { id: "next_60", label: "Open (< 60 days)" },
+  { id: "later", label: "Later (> 60 days)" },
 ];
 
 export interface BrowseConferencesProps {
@@ -280,6 +281,9 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
         return false;
       }
       if (selectedDeadline === "next_60" && conf.daysLeft > 60) {
+        return false;
+      }
+      if (selectedDeadline === "later" && conf.daysLeft <= 60) {
         return false;
       }
 

@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -159,7 +160,7 @@ public class ReviewService {
                 req.comments().trim(),
                 req.confidentialComments(),
                 attachment,
-                LocalDateTime.now()
+                LocalDateTime.now(ZoneOffset.UTC)
         );
 
         if (!validatedCriteria.isEmpty()) {
@@ -175,6 +176,14 @@ public class ReviewService {
 
     public boolean isAuthorOfPaper(int userId, int paperId) {
         return reviewRepository.isAuthorOfPaper(userId, paperId);
+    }
+
+    public boolean isChairOfPaperConference(int userId, int paperId) {
+        return reviewRepository.isChairOfPaperConference(userId, paperId);
+    }
+
+    public boolean canAccessReviewAttachment(int userId, boolean isAdmin, int reviewId) {
+        return reviewRepository.canAccessReviewAttachment(userId, isAdmin, reviewId);
     }
 
     public List<ReviewDetailResponse> listReviewsForPaper(int paperId) {

@@ -125,13 +125,6 @@ const AssignPage = ({ conference }: { conference: string }) => {
 
   const handleAssign = async (rev: ReviewerCandidateDto) => {
     if (!selectedPaper) return;
-    if (selectedPaper.assignedReviewers >= selectedPaper.requiredReviewers) {
-      showToast(
-        "error",
-        `"${selectedPaper.title}" already has all ${selectedPaper.requiredReviewers} required reviewers.`,
-      );
-      return;
-    }
     setBusyReviewer(rev.reviewerId);
     try {
       const list = await assignmentApi.assignReviewer(selectedPaper.paperId, rev.reviewerId);
@@ -433,7 +426,7 @@ const AssignPage = ({ conference }: { conference: string }) => {
 
                     <div className="flex items-center gap-2.5 shrink-0">
                       <Tag dark={complete}>
-                        {p.assignedReviewers}/{p.requiredReviewers} Assigned
+                        {p.assignedReviewers} Assigned
                       </Tag>
                       <Btn solid={isSelected} onClick={() => setSelectedPaperId(p.paperId)}>
                         {isSelected ? "Assigning →" : "Assign"}
@@ -453,7 +446,7 @@ const AssignPage = ({ conference }: { conference: string }) => {
               title={`Assign Reviewers · Paper #${selectedPaper.paperId}`}
               action={
                 <Tag dark>
-                  {selectedPaper.assignedReviewers}/{selectedPaper.requiredReviewers} Assigned
+                  {selectedPaper.assignedReviewers} Assigned
                 </Tag>
               }
             >

@@ -398,6 +398,12 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
       return;
     }
 
+    if (!conferenceTarget) {
+      setPapersList([]);
+      setLoadingList(false);
+      return;
+    }
+
     let cancelled = false;
     setLoadingList(true);
     reviewerApi
@@ -513,7 +519,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
   // Submit Review Action
   const handleSubmitReview = async () => {
     if (!activePaper.id) return;
-    if (!summary.trim() && !strengths.trim()) {
+    if (!summary.trim() && !strengths.trim() && !weaknesses.trim()) {
       showNotification("Please provide written feedback comments before submitting.");
       return;
     }
@@ -576,20 +582,25 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
   const pendingCount = papersList.filter((p) => p.status === "Pending Review").length;
 
   const reviewDeadlineStr = activePaper.reviewDeadline || papersList[0]?.reviewDeadline || null;
-  const reviewDeadlineDate = reviewDeadlineStr ? new Date(reviewDeadlineStr) : null;
+  const normalizedReviewDeadline =
+    reviewDeadlineStr && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(reviewDeadlineStr)
+      ? `${reviewDeadlineStr}Z`
+      : reviewDeadlineStr;
+  const reviewDeadlineDate = normalizedReviewDeadline ? new Date(normalizedReviewDeadline) : null;
   const isReviewDeadlinePassed =
     reviewDeadlineDate != null && !Number.isNaN(reviewDeadlineDate.getTime())
       ? reviewDeadlineDate.getTime() < Date.now()
       : false;
   const formattedReviewDeadline =
     reviewDeadlineDate != null && !Number.isNaN(reviewDeadlineDate.getTime())
-      ? reviewDeadlineDate.toLocaleString("en-GB", {
+      ? `${reviewDeadlineDate.toLocaleString("en-GB", {
+          timeZone: "UTC",
           day: "2-digit",
           month: "short",
           year: "numeric",
           hour: "2-digit",
           minute: "2-digit",
-        })
+        })} UTC`
       : null;
 
   return (
@@ -714,6 +725,15 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
 
         {/* Right Column: Submit Review Form (Score, Comments, and PDF) */}
         <div className="lg:col-span-8 space-y-6">
+          {!activePaper?.id ? (
+            <Card title="Review Form">
+              <div className="py-12 text-center text-xs text-[#86868b]">
+                {loadingList
+                  ? "Loading your assigned papers..."
+                  : "No papers are assigned to you for this conference yet."}
+              </div>
+            </Card>
+          ) : (
           <Card
             title={`Review Form · #P-${activePaper.id}`}
             action={
@@ -740,6 +760,19 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
                 >
                   {showAbstract ? "Hide Abstract" : "Read Manuscript Abstract"}
                 </button>
+                {!USE_MOCK && (
+                  <>
+                    <span>·</span>
+                    <a
+                      href={`/api/papers/${activePaper.id}/versions/1/file`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[#fcd386] underline hover:opacity-80"
+                    >
+                      Download Manuscript PDF ↓
+                    </a>
+                  </>
+                )}
               </div>
 
               {showAbstract && (
@@ -1033,6 +1066,7 @@ export const Review = ({ conference = "SIGMOD 2026" }: { conference?: string }) 
             </div>
             )}
           </Card>
+          )}
         </div>
       </div>
     </div>

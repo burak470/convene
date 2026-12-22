@@ -1,11 +1,12 @@
 package com.convene.core;
 
 import com.convene.auth.AccessControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Resolves the acting user ID from the authenticated HTTP session via AccessControl,
- * falling back to explicit request values or X-User-Id header when needed.
+ * Resolves the acting user ID strictly from the authenticated HTTP session via AccessControl.
  */
 @Component
 public class RequestUserResolver {
@@ -21,12 +22,6 @@ public class RequestUserResolver {
         if (session.user() != null) {
             return session.user().user_id();
         }
-        if (explicitId != null && explicitId > 0) {
-            return explicitId;
-        }
-        if (headerUserId != null && headerUserId > 0) {
-            return headerUserId;
-        }
-        throw new IllegalArgumentException(roleLabel + " ID is required.");
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, roleLabel + " access requires an academic account.");
     }
 }

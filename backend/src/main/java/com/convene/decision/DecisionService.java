@@ -3,11 +3,14 @@ package com.convene.decision;
 import com.convene.core.ResourceNotFoundException;
 import com.convene.decision.DecisionDtos.PaperDecisionSummaryResponse;
 import com.convene.decision.DecisionRepository.PaperSummaryRow;
+import com.convene.paper.PaperRepository;
 import com.convene.review.ReviewDtos.ConferenceCriterionResponse;
 import com.convene.review.ReviewDtos.ReviewDetailResponse;
 import com.convene.review.ReviewService;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -20,13 +23,23 @@ public class DecisionService {
 
     private final DecisionRepository decisionRepository;
     private final ReviewService reviewService;
+    private final PaperRepository paperRepository;
 
-    public DecisionService(DecisionRepository decisionRepository, ReviewService reviewService) {
+    public DecisionService(
+            DecisionRepository decisionRepository,
+            ReviewService reviewService,
+            PaperRepository paperRepository
+    ) {
         this.decisionRepository = decisionRepository;
         this.reviewService = reviewService;
+        this.paperRepository = paperRepository;
     }
 
     public List<PaperDecisionSummaryResponse> listConferencePapers(int conferenceId, Integer chairId) {
+        if (chairId == null || !decisionRepository.isChairOfConference(chairId, conferenceId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the conference chair can view decisions.");
+        }
+        paperRepository.removeMissedCameraReadyPapersForConference(conferenceId);
         List<ConferenceCriterionResponse> criteria = reviewService.listConferenceCriteria(conferenceId);
         List<PaperSummaryRow> summaries = decisionRepository.findConferencePaperSummaries(conferenceId, chairId);
         return summaries.stream()
@@ -42,8 +55,17 @@ public class DecisionService {
             );
         }
 
-        decisionRepository.findPaperSummaryById(paperId, chairId)
+        PaperSummaryRow current = decisionRepository.findPaperSummaryById(paperId, chairId)
                 .orElseThrow(() -> new ResourceNotFoundException("Paper #" + paperId + " not found."));
+        if (!decisionRepository.isChairOfConference(chairId, current.conferenceId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the conference chair can decide this paper.");
+        }
+        if (current.isChairAuthor()) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "Chair cannot decide or reset their own paper; an administrator decides it."
+            );
+        }
 
         LocalDate decisionDate = "Under Review".equals(status) ? null : LocalDate.now();
         // MySQL trigger check_paper_decision enforces:

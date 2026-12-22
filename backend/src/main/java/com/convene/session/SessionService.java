@@ -1,12 +1,15 @@
 package com.convene.session;
 
 import com.convene.core.ResourceNotFoundException;
+import com.convene.paper.PaperRepository;
 import com.convene.session.SessionDtos.*;
 import com.convene.session.SessionRepository.ConferenceDates;
 import com.convene.session.SessionRepository.PaperConferenceInfo;
 import com.convene.session.SessionRepository.SessionRow;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -14,9 +17,11 @@ import java.util.List;
 public class SessionService {
 
     private final SessionRepository sessionRepository;
+    private final PaperRepository paperRepository;
 
-    public SessionService(SessionRepository sessionRepository) {
+    public SessionService(SessionRepository sessionRepository, PaperRepository paperRepository) {
         this.sessionRepository = sessionRepository;
+        this.paperRepository = paperRepository;
     }
 
     public List<VenueResponse> listVenues() {
@@ -35,13 +40,15 @@ public class SessionService {
     }
 
     public List<SessionResponse> listConferenceSessions(int conferenceId) {
+        paperRepository.removeMissedCameraReadyPapersForConference(conferenceId);
         return sessionRepository.findSessionsByConference(conferenceId).stream()
                 .map(row -> toResponse(row, sessionRepository.findPapersBySessionId(row.sessionId())))
                 .toList();
     }
 
     @Transactional
-    public SessionResponse createSession(int conferenceId, SessionUpsertRequest req) {
+    public SessionResponse createSession(int conferenceId, int chairId, SessionUpsertRequest req) {
+        requireConferenceChair(chairId, conferenceId);
         validateTimeRange(req);
         requireWithinConference(conferenceId, req);
         sessionRepository.findVenueById(req.venueId())
@@ -60,10 +67,11 @@ public class SessionService {
     }
 
     @Transactional
-    public SessionResponse updateSession(int sessionId, SessionUpsertRequest req) {
+    public SessionResponse updateSession(int sessionId, int chairId, SessionUpsertRequest req) {
         validateTimeRange(req);
         SessionRow current = sessionRepository.findSessionById(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Session #" + sessionId + " not found."));
+        requireConferenceChair(chairId, current.conferenceId());
         requireWithinConference(current.conferenceId(), req);
         sessionRepository.findVenueById(req.venueId())
                 .orElseThrow(() -> new ResourceNotFoundException("Venue #" + req.venueId() + " not found."));
@@ -81,17 +89,20 @@ public class SessionService {
     }
 
     @Transactional
-    public void deleteSession(int sessionId) {
-        sessionRepository.findSessionById(sessionId)
+    public void deleteSession(int sessionId, int chairId) {
+        SessionRow current = sessionRepository.findSessionById(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Session #" + sessionId + " not found."));
+        requireConferenceChair(chairId, current.conferenceId());
         sessionRepository.clearSessionPapers(sessionId);
         sessionRepository.deleteSession(sessionId);
     }
 
     @Transactional
-    public AssignPaperSessionResponse assignPaperToSession(int paperId, Integer sessionId) {
+    public AssignPaperSessionResponse assignPaperToSession(int paperId, int chairId, Integer sessionId) {
+        paperRepository.removeMissedCameraReadyPapers();
         PaperConferenceInfo paper = sessionRepository.findPaperConferenceInfo(paperId)
                 .orElseThrow(() -> new ResourceNotFoundException("Paper #" + paperId + " not found."));
+        requireConferenceChair(chairId, paper.conferenceId());
 
         if (sessionId == null) {
             sessionRepository.updatePaperSession(paperId, null);
@@ -112,6 +123,12 @@ public class SessionService {
         sessionRepository.updatePaperSession(paperId, sessionId);
         List<ParallelAuthorWarning> warnings = sessionRepository.findParallelAuthorConflicts(paperId, sessionId);
         return new AssignPaperSessionResponse(paperId, sessionId, warnings);
+    }
+
+    private void requireConferenceChair(int chairId, int conferenceId) {
+        if (!sessionRepository.isChairOfConference(chairId, conferenceId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the conference chair can manage sessions.");
+        }
     }
 
     private SessionResponse getSessionOrThrow(int sessionId) {

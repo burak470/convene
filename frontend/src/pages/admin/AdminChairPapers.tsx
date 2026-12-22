@@ -126,7 +126,12 @@ function ChairPaperDialog({ paper, onChanged, onDismiss }: {
       { label: "Load", width: "12%", align: "right" },
       { label: "Conflict" },
       { label: "", width: "140px", action: true },
-    ]} rows={candidates.map(rev => {
+    ]} rows={[...candidates]
+      .sort((a, b) =>
+        `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`) ||
+        a.reviewerId - b.reviewerId
+      )
+      .map(rev => {
       const full = !rev.assigned && rev.assignedCount >= rev.workloadCap;
       return {
         key: rev.reviewerId, cells: [

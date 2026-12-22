@@ -184,6 +184,45 @@ class PaperIntegrationTest {
         assertFalse(reviews.toString().contains("secret"));
     }
 
+    @Test
+    void removesAcceptedPaperFromProgramWhenCameraReadyDeadlineMissed() {
+        int missedPaper = submit(List.of(author), PDF);
+        int submittedCameraReadyPaper = submit(List.of(author), PDF);
+        closeSubmissions();
+        addReview(missedPaper, 9);
+        addReview(submittedCameraReadyPaper, 9);
+        setStatus(missedPaper, "Accepted");
+        setStatus(submittedCameraReadyPaper, "Accepted");
+
+        // Upload camera-ready for the second paper before deadline passes
+        service.uploadVersion(submittedCameraReadyPaper, author, PDF_2, "Final");
+
+        // Assign missed paper to a session, then expire camera_ready_deadline
+        jdbc.update("INSERT INTO `Venue` (room_name, capacity) VALUES ('Test Room CR', 100)");
+        int venueId = lastId();
+        jdbc.update("""
+                INSERT INTO `Session` (title, start_time, end_time, conference_id, venue_id)
+                VALUES ('CR Session', CURDATE() + INTERVAL 90 DAY, CURDATE() + INTERVAL 90 DAY + INTERVAL 2 HOUR, ?, ?)
+                """, conference, venueId);
+        int sessionId = lastId();
+        jdbc.update("UPDATE `Paper` SET session_id = ? WHERE paper_id = ?", sessionId, missedPaper);
+        jdbc.update("""
+                UPDATE `Conference`
+                SET submission_deadline   = NOW() - INTERVAL 10 DAY,
+                    review_deadline       = NOW() - INTERVAL 5 DAY,
+                    camera_ready_deadline = NOW() - INTERVAL 1 HOUR
+                WHERE conference_id = ?
+                """, conference);
+
+        PaperResponse afterMissed = service.getPaper(missedPaper, author);
+        PaperResponse afterUploaded = service.getPaper(submittedCameraReadyPaper, author);
+
+        assertEquals("Removed", afterMissed.paper().status());
+        assertEquals(null, jdbc.queryForObject("SELECT session_id FROM `Paper` WHERE paper_id = ?", Integer.class, missedPaper));
+        assertEquals("Accepted", afterUploaded.paper().status());
+        assertStatus(HttpStatus.CONFLICT, () -> service.uploadVersion(missedPaper, author, PDF_2, "Too late"));
+    }
+
     private int createUser(String name) {
         jdbc.update("INSERT INTO `User` (first_name, last_name, email, password) VALUES (?, 'Test', ?, 'x')",
                 name, name + System.nanoTime() + "@test.invalid");

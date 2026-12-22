@@ -55,6 +55,13 @@ public class SessionRepository {
                 conferenceId).stream().findFirst();
     }
 
+    public boolean isChairOfConference(int chairId, int conferenceId) {
+        Boolean owns = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM `Conference` WHERE conference_id = ? AND chair_id = ?)",
+                Boolean.class, conferenceId, chairId);
+        return Boolean.TRUE.equals(owns);
+    }
+
     public List<VenueResponse> findAllVenues() {
         String sql = """
                 SELECT venue_id, room_name, capacity, building

@@ -46,6 +46,9 @@ export const adminApi = {
   async createArea(name: string, description: string) {
     await apiClient.post("/admin/areas", { name, description });
   },
+  async updateArea(id: string, name: string, description: string) {
+    await apiClient.put("/admin/areas/" + encodeURIComponent(id), { name, description });
+  },
   async deleteArea(id: string) {
     await apiClient.delete("/admin/areas/" + encodeURIComponent(id));
   },

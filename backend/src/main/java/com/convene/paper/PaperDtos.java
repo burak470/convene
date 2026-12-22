@@ -92,6 +92,14 @@ public final class PaperDtos {
     ) {
     }
 
+    public record AnonymousCriterionScore(
+            String name,
+            int score,
+            int minScore,
+            int maxScore
+    ) {
+    }
+
     public record AnonymousReview(
             String reviewerLabel,
             Integer originalityScore,
@@ -102,7 +110,8 @@ public final class PaperDtos {
             String recommendation,
             BigDecimal score,
             String comments,
-            LocalDateTime submissionDate
+            LocalDateTime submissionDate,
+            List<AnonymousCriterionScore> criterionScores
     ) {
     }
 

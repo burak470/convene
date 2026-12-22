@@ -1,5 +1,7 @@
 package com.convene.session;
 
+import com.convene.auth.AccessControl;
+import com.convene.auth.AuthModels.Role;
 import com.convene.session.SessionDtos.*;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -12,24 +14,29 @@ import java.util.List;
 public class SessionController {
 
     private final SessionService sessionService;
+    private final AccessControl access;
 
-    public SessionController(SessionService sessionService) {
+    public SessionController(SessionService sessionService, AccessControl access) {
         this.sessionService = sessionService;
+        this.access = access;
     }
 
     @GetMapping("/venues")
     public List<VenueResponse> listVenues() {
+        access.requireSession();
         return sessionService.listVenues();
     }
 
     @PostMapping("/venues")
     @ResponseStatus(HttpStatus.CREATED)
     public VenueResponse createVenue(@Valid @RequestBody CreateVenueRequest request) {
+        access.requireRole(Role.Chair);
         return sessionService.createVenue(request);
     }
 
     @GetMapping("/conferences/{conferenceId}/sessions")
     public List<SessionResponse> listConferenceSessions(@PathVariable int conferenceId) {
+        access.requireSession();
         return sessionService.listConferenceSessions(conferenceId);
     }
 
@@ -39,7 +46,8 @@ public class SessionController {
             @PathVariable int conferenceId,
             @Valid @RequestBody SessionUpsertRequest request
     ) {
-        return sessionService.createSession(conferenceId, request);
+        int chairId = access.requireRole(Role.Chair);
+        return sessionService.createSession(conferenceId, chairId, request);
     }
 
     @PutMapping("/sessions/{sessionId}")
@@ -47,13 +55,15 @@ public class SessionController {
             @PathVariable int sessionId,
             @Valid @RequestBody SessionUpsertRequest request
     ) {
-        return sessionService.updateSession(sessionId, request);
+        int chairId = access.requireRole(Role.Chair);
+        return sessionService.updateSession(sessionId, chairId, request);
     }
 
     @DeleteMapping("/sessions/{sessionId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteSession(@PathVariable int sessionId) {
-        sessionService.deleteSession(sessionId);
+        int chairId = access.requireRole(Role.Chair);
+        sessionService.deleteSession(sessionId, chairId);
     }
 
     @PatchMapping("/papers/{paperId}/session")
@@ -61,6 +71,7 @@ public class SessionController {
             @PathVariable int paperId,
             @RequestBody AssignPaperSessionRequest request
     ) {
-        return sessionService.assignPaperToSession(paperId, request.sessionId());
+        int chairId = access.requireRole(Role.Chair);
+        return sessionService.assignPaperToSession(paperId, chairId, request.sessionId());
     }
 }

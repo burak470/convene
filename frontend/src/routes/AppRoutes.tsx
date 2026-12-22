@@ -21,7 +21,7 @@ import SessionSchedule from "@/pages/chair/SessionSchedule";
 import { Sponsorships } from "@/pages/chair/SponsorshipManagement";
 import { Awards } from "@/pages/chair/AwardManagement";
 
-import { Bid, Coi } from "@/pages/reviewer/PaperBidding";
+import { Bid } from "@/pages/reviewer/PaperBidding";
 import { Review } from "@/pages/reviewer/SubmitReview";
 
 import BrowseConferences from "@/pages/author/BrowseConferences";
@@ -139,6 +139,7 @@ export const AppRoutes = () => {
               path="/chair/decisions"
               element={
                 <Decide
+                  key={activeChairId}
                   conference={activeChairConference}
                   papers={chairPapers}
                   setPapers={setChairPapers}
@@ -150,6 +151,7 @@ export const AppRoutes = () => {
               path="/chair/schedule"
               element={
                 <SessionSchedule
+                  key={activeChairId}
                   conference={activeChairConference}
                   papers={chairPapers}
                   setPapers={setChairPapers}
@@ -188,10 +190,13 @@ export const AppRoutes = () => {
               path="/reviewer/bidding"
               element={<Bid conference={activeReviewerConference} />}
             />
-            <Route path="/reviewer/coi" element={<Coi />} />
+            <Route
+              path="/reviewer/coi"
+              element={<Bid conference={activeReviewerConference} />}
+            />
             <Route
               path="/reviewer/reviews"
-              element={<Review conference={activeReviewerConference} />}
+              element={<Review key={activeReviewerConference} conference={activeReviewerConference} />}
             />
 
             {/* Author Module */}

@@ -94,7 +94,7 @@ public class AdminController {
         checkTarget(id);
         if (input.isAdmin()) {
             db.update("INSERT INTO Admin (user_id) VALUES (?) ON DUPLICATE KEY UPDATE user_id = ?", id, id);
-        } else {
+        } else if (!references("SELECT 1 FROM Report WHERE admin_id = ?", id)) {
             db.update("DELETE FROM Admin WHERE user_id = ?", id);
         }
         db.update("UPDATE `User` SET is_admin = ? WHERE user_id = ?", input.isAdmin(), id);
@@ -185,6 +185,25 @@ public class AdminController {
     @PostMapping("/areas")
     @ResponseStatus(HttpStatus.CREATED)
     public void createArea(@Valid @RequestBody Area area) {
-        db.update("INSERT INTO ResearchArea (name, description) VALUES (?, ?)", area.name().strip(), area.description());
+        access.requireRole(Role.Admin);
+        try {
+            db.update("INSERT INTO ResearchArea (name, description) VALUES (?, ?)", area.name().strip(), area.description());
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A research area with that name already exists.");
+        }
+    }
+
+    @PutMapping("/areas/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateArea(@PathVariable int id, @Valid @RequestBody Area area) {
+        access.requireRole(Role.Admin);
+        try {
+            if (db.update("UPDATE ResearchArea SET name = ?, description = ? WHERE area_id = ?",
+                    area.name().strip(), area.description(), id) == 0) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Research area not found.");
+            }
+        } catch (DataIntegrityViolationException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A research area with that name already exists.");
+        }
     }
 }

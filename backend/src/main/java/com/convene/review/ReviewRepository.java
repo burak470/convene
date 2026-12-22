@@ -31,6 +31,40 @@ public class ReviewRepository {
         return Boolean.TRUE.equals(author);
     }
 
+    public boolean isChairOfPaperConference(int userId, int paperId) {
+        Boolean chair = jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM `Paper` p
+                    JOIN `Track` t ON t.track_id = p.track_id
+                    JOIN `Conference` c ON c.conference_id = t.conference_id
+                    WHERE p.paper_id = ? AND c.chair_id = ?
+                )
+                """, Boolean.class, paperId, userId);
+        return Boolean.TRUE.equals(chair);
+    }
+
+    public boolean canAccessReviewAttachment(int userId, boolean isAdmin, int reviewId) {
+        if (isAdmin) {
+            return Boolean.TRUE.equals(jdbc.queryForObject(
+                    "SELECT NOT EXISTS (SELECT 1 FROM `Review` r JOIN `Writes` w ON w.paper_id = r.paper_id WHERE r.review_id = ? AND w.author_id = ?)",
+                    Boolean.class, reviewId, userId));
+        }
+        Boolean allowed = jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM `Review` r
+                    JOIN `Paper` p ON p.paper_id = r.paper_id
+                    JOIN `Track` t ON t.track_id = p.track_id
+                    JOIN `Conference` c ON c.conference_id = t.conference_id
+                    WHERE r.review_id = ?
+                      AND (r.reviewer_id = ?
+                           OR (c.chair_id = ? AND NOT EXISTS (
+                               SELECT 1 FROM `Writes` w WHERE w.paper_id = p.paper_id AND w.author_id = ?
+                           )))
+                )
+                """, Boolean.class, reviewId, userId, userId, userId);
+        return Boolean.TRUE.equals(allowed);
+    }
+
     public List<AssignedPaperReviewResponse> findAssignedPapersWithReviewState(int conferenceId, int reviewerId) {
         String sql = """
                 SELECT p.paper_id,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Btn, Tag, Card, Stat } from "@/components/ui";
+import { Tag, Card, Stat } from "@/components/ui";
 import { assignmentApi, resolveConference } from "@/api/assignmentApi";
-import type { BidChoice, BidChoiceRequest, BiddingOverviewDto } from "@/types/assignment";
+import type { BidChoice, BiddingOverviewDto } from "@/types/assignment";
 
 const CHOICE_LABELS: Record<BidChoice, string> = {
   EAGER: "Eager",
@@ -32,16 +32,17 @@ const BidPage = ({ conference }: { conference: string }) => {
   const [overview, setOverview] = useState<BiddingOverviewDto | null>(null);
   const [choices, setChoices] = useState<Record<number, BidChoice | null>>({});
   const [coiReasons, setCoiReasons] = useState<Record<number, string>>({});
+  const [openCoiPaperId, setOpenCoiPaperId] = useState<number | null>(null);
+  const [savingPaperId, setSavingPaperId] = useState<number | null>(null);
   const [expandedAbstracts, setExpandedAbstracts] = useState<Record<number, boolean>>({});
   const [newExpertise, setNewExpertise] = useState("");
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast>(null);
 
   const showToast = (kind: "ok" | "error", text: string) => {
     setToast({ kind, text });
-    setTimeout(() => setToast(null), 5000);
+    setTimeout(() => setToast(null), 4000);
   };
 
   const applyOverview = useCallback((data: BiddingOverviewDto) => {
@@ -49,7 +50,9 @@ const BidPage = ({ conference }: { conference: string }) => {
     setChoices(Object.fromEntries(data.papers.map((p) => [p.paperId, p.currentChoice])));
     setCoiReasons(
       Object.fromEntries(
-        data.papers.filter((p) => p.conflictReason).map((p) => [p.paperId, p.conflictReason as string]),
+        data.papers
+          .filter((p) => p.conflictReason)
+          .map((p) => [p.paperId, p.conflictReason as string]),
       ),
     );
   }, []);
@@ -85,23 +88,62 @@ const BidPage = ({ conference }: { conference: string }) => {
   const papers = useMemo(() => overview?.papers ?? [], [overview]);
   const venue = overview?.summary.conferenceName ?? conference;
 
-  // Changes that differ from what is stored in the database
-  const pendingChanges = useMemo<BidChoiceRequest[]>(() => {
-    return papers.flatMap((p) => {
-      const local = choices[p.paperId] ?? null;
-      const reason = coiReasons[p.paperId];
-      const choiceChanged = local !== p.currentChoice;
-      const reasonChanged = local === "CONFLICT" && (reason ?? null) !== p.conflictReason;
-      if (!choiceChanged && !reasonChanged) return [];
-      return [{ paperId: p.paperId, choice: local ?? "NONE", reason: local === "CONFLICT" ? reason : undefined }];
-    });
-  }, [papers, choices, coiReasons]);
-
-  const setBidPreference = (paperId: number, choice: BidChoice) => {
-    setChoices((prev) => ({ ...prev, [paperId]: prev[paperId] === choice ? null : choice }));
-    if (choice === "CONFLICT" && !coiReasons[paperId]) {
-      setCoiReasons((prev) => ({ ...prev, [paperId]: COI_REASONS[0] }));
+  const persistChoice = async (
+    paperId: number,
+    nextChoice: BidChoice | null,
+    reason?: string,
+  ) => {
+    if (conferenceId === null) return;
+    setSavingPaperId(paperId);
+    try {
+      const data = await assignmentApi.saveBidding(conferenceId, [
+        {
+          paperId,
+          choice: nextChoice ?? "NONE",
+          reason: nextChoice === "CONFLICT" ? reason : undefined,
+        },
+      ]);
+      applyOverview(data);
+      if (nextChoice === "CONFLICT") {
+        setOpenCoiPaperId((cur) => (cur === paperId ? null : cur));
+        showToast("ok", `Conflict of interest saved for #P-${paperId}.`);
+      } else if (nextChoice) {
+        setOpenCoiPaperId((cur) => (cur === paperId ? null : cur));
+        showToast("ok", `Saved "${CHOICE_LABELS[nextChoice]}" for #P-${paperId}.`);
+      } else {
+        setOpenCoiPaperId((cur) => (cur === paperId ? null : cur));
+        showToast("ok", `Cleared preference for #P-${paperId}.`);
+      }
+    } catch (err) {
+      showToast("error", (err as Error).message);
+    } finally {
+      setSavingPaperId(null);
     }
+  };
+
+  const handleChoiceClick = (paperId: number, opt: BidChoice) => {
+    if (savingPaperId === paperId) return;
+    const current = choices[paperId] ?? null;
+
+    if (opt === "CONFLICT") {
+      if (current === "CONFLICT") {
+        // Clicking active COI button again withdraws COI immediately
+        void persistChoice(paperId, null);
+      } else {
+        // Toggle the COI reason selector; choosing a reason auto-saves & closes it
+        setOpenCoiPaperId((cur) => (cur === paperId ? null : paperId));
+      }
+      return;
+    }
+
+    const nextChoice = current === opt ? null : opt;
+    void persistChoice(paperId, nextChoice);
+  };
+
+  const handleSelectCoiReason = (paperId: number, reason: string) => {
+    if (savingPaperId === paperId) return;
+    setCoiReasons((prev) => ({ ...prev, [paperId]: reason }));
+    void persistChoice(paperId, "CONFLICT", reason);
   };
 
   const toggleAbstract = (paperId: number) => {
@@ -118,28 +160,6 @@ const BidPage = ({ conference }: { conference: string }) => {
       autoCoi: papers.filter((p) => p.autoConflictType).length,
     };
   }, [papers, choices]);
-
-  const handleSaveBids = async () => {
-    if (conferenceId === null) return;
-    if (pendingChanges.length === 0) {
-      showToast("ok", "No changes to save.");
-      return;
-    }
-    setSaving(true);
-    try {
-      const data = await assignmentApi.saveBidding(conferenceId, pendingChanges);
-      applyOverview(data);
-      const s = data.summary;
-      showToast(
-        "ok",
-        `Preferences saved for ${s.conferenceName}: ${s.eagerCount} Eager, ${s.willingCount} Willing, ${s.notWillingCount} Not Willing and ${s.conflictCount} Conflict(s) of Interest stored.`,
-      );
-    } catch (err) {
-      showToast("error", `Nothing was saved. ${(err as Error).message}`);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   const handleAddExpertise = async () => {
     const value = newExpertise.trim();
@@ -182,10 +202,11 @@ const BidPage = ({ conference }: { conference: string }) => {
       {/* Toast Notification */}
       {toast && (
         <div
-          className={`flex items-center justify-between p-4 rounded-xl border text-sm ${toast.kind === "ok"
+          className={`flex items-center justify-between p-4 rounded-xl border text-sm ${
+            toast.kind === "ok"
               ? "border-[#fcd386] bg-[#fcd386]/10 text-[#fcd386]"
               : "border-rose-500/50 bg-rose-500/10 text-rose-200"
-            }`}
+          }`}
         >
           <div className="flex items-center gap-2">
             <span className="font-bold">{toast.kind === "ok" ? "✓" : "⚠"}</span>
@@ -217,11 +238,11 @@ const BidPage = ({ conference }: { conference: string }) => {
           </div>
         </div>
         <p className="text-xs text-[#86868b] border-t border-white/5 pt-3 leading-relaxed">
-          Express your bidding preferences for papers submitted to {venue}. Your own submissions are
-          not listed. If you have personal or institutional ties with an author, or are a recent
-          collaborator, select <strong className="text-[#fcd386]">Conflict of Interest</strong>; the
-          database will then refuse any assignment of that paper to you. Earlier co-authorships are
-          detected automatically.
+          Click <strong className="text-[#f2e7d5]">Eager</strong>,{" "}
+          <strong className="text-[#f2e7d5]">Willing</strong>,{" "}
+          <strong className="text-[#f2e7d5]">Not Willing</strong>, or{" "}
+          <strong className="text-[#fcd386]">Conflict of Interest</strong> to save automatically.
+          Click an active option again to clear it. Earlier co-authorships are detected automatically.
         </p>
       </div>
 
@@ -293,15 +314,11 @@ const BidPage = ({ conference }: { conference: string }) => {
       <Card
         title={`Submitted Abstracts for Review Bidding · ${venue}`}
         action={
-          <Btn solid onClick={handleSaveBids}>
-            {saving ? "Saving…" : `Save Bids & COI${pendingChanges.length ? ` (${pendingChanges.length})` : ""}`}
-          </Btn>
+          <span className="text-xs text-[#86868b]">
+            {savingPaperId !== null ? "Saving…" : "Auto-saved on click"}
+          </span>
         }
       >
-        <p className="text-xs text-[#86868b] mb-4">
-          Select your bid for each paper. Click an active option again to clear it.
-        </p>
-
         {papers.length === 0 && (
           <div className="text-sm text-[#86868b] py-6 text-center">
             No papers have been submitted to {venue} yet.
@@ -312,8 +329,9 @@ const BidPage = ({ conference }: { conference: string }) => {
           {papers.map((paper) => {
             const currentBid = choices[paper.paperId] ?? null;
             const isCOI = currentBid === "CONFLICT";
+            const isCoiPickerOpen = openCoiPaperId === paper.paperId;
             const isAbstractOpen = expandedAbstracts[paper.paperId];
-            const isDirty = pendingChanges.some((c) => c.paperId === paper.paperId);
+            const isBusy = savingPaperId === paper.paperId;
 
             return (
               <div key={paper.paperId} className="py-4 space-y-3">
@@ -336,10 +354,9 @@ const BidPage = ({ conference }: { conference: string }) => {
                       )}
                       {isCOI && (
                         <span className="text-[11px] px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/30 font-medium">
-                          ⚠ Conflict of Interest Declared
+                          ⚠ COI: {coiReasons[paper.paperId] || "Declared"}
                         </span>
                       )}
-                      {isDirty && <span className="text-[11px] text-[#fcd386] italic">unsaved</span>}
                     </div>
                     <div className="text-xs text-[#86868b] flex flex-wrap items-center gap-2">
                       <span>
@@ -355,6 +372,22 @@ const BidPage = ({ conference }: { conference: string }) => {
                       >
                         {isAbstractOpen ? "Hide Abstract" : "Read Abstract"}
                       </button>
+                      {isCOI && (
+                        <>
+                          <span>·</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenCoiPaperId((cur) =>
+                                cur === paper.paperId ? null : paper.paperId,
+                              )
+                            }
+                            className="text-rose-300 underline hover:opacity-80 cursor-pointer"
+                          >
+                            {isCoiPickerOpen ? "Cancel" : "Change COI reason"}
+                          </button>
+                        </>
+                      )}
                     </div>
                     {paper.autoConflictType && (
                       <div className="text-[11px] text-rose-300/80">
@@ -363,19 +396,21 @@ const BidPage = ({ conference }: { conference: string }) => {
                     )}
                   </div>
 
-                  {/* Right: Bidding Buttons (eager / willing / not willing / COI) */}
+                  {/* Right: Bidding Buttons (auto-save on click) */}
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     {CHOICE_ORDER.map((opt) => {
-                      const isActive = currentBid === opt;
+                      const isActive = currentBid === opt || (opt === "CONFLICT" && isCoiPickerOpen);
                       const isConflictButton = opt === "CONFLICT";
 
                       let btnStyle =
                         "border-[#4d4d4d] bg-[#2d2d2d] text-[#86868b] hover:border-[#fcd386] hover:text-[#f2e7d5]";
                       if (isActive) {
                         if (isConflictButton) {
-                          btnStyle = "bg-rose-500/20 text-rose-200 border-rose-500/60 font-semibold shadow-sm";
+                          btnStyle =
+                            "bg-rose-500/20 text-rose-200 border-rose-500/60 font-semibold shadow-sm";
                         } else if (opt === "EAGER") {
-                          btnStyle = "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386] font-semibold shadow-sm";
+                          btnStyle =
+                            "bg-[#fcd386] text-[#1d1d1f] border-[#fcd386] font-semibold shadow-sm";
                         } else {
                           btnStyle = "bg-white/10 text-[#f2e7d5] border-white/30 font-semibold";
                         }
@@ -385,8 +420,11 @@ const BidPage = ({ conference }: { conference: string }) => {
                         <button
                           key={opt}
                           type="button"
-                          onClick={() => setBidPreference(paper.paperId, opt)}
-                          className={`px-3 py-1.5 text-xs rounded-xl border transition cursor-pointer flex items-center gap-1.5 ${btnStyle}`}
+                          disabled={isBusy}
+                          onClick={() => handleChoiceClick(paper.paperId, opt)}
+                          className={`px-3 py-1.5 text-xs rounded-xl border transition flex items-center gap-1.5 ${
+                            isBusy ? "opacity-50 cursor-wait" : "cursor-pointer"
+                          } ${btnStyle}`}
                         >
                           {isConflictButton && <span>⚠</span>}
                           <span>{CHOICE_LABELS[opt]}</span>
@@ -404,29 +442,35 @@ const BidPage = ({ conference }: { conference: string }) => {
                   </div>
                 )}
 
-                {/* Conflict of Interest Details Row if Selected */}
-                {isCOI && (
+                {/* Conflict of Interest Reason Picker (auto-saves & closes immediately on selection) */}
+                {isCoiPickerOpen && (
                   <div className="p-3.5 rounded-xl bg-rose-500/[0.05] border border-rose-500/20 space-y-2">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium text-rose-300">
-                        Specify Conflict of Interest Reason:
+                        Select Conflict of Interest Reason (saves automatically):
                       </span>
-                      <span className="text-[11px] font-mono text-rose-300/80">
-                        DeclaresConflict → ReviewerConflicts
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setOpenCoiPaperId(null)}
+                        className="text-xs text-[#86868b] hover:text-white cursor-pointer"
+                      >
+                        ✕
+                      </button>
                     </div>
                     <div className="grid sm:grid-cols-2 gap-2">
                       {COI_REASONS.map((reason) => {
-                        const isReasonSelected = coiReasons[paper.paperId] === reason;
+                        const isReasonSelected = isCOI && coiReasons[paper.paperId] === reason;
                         return (
                           <button
                             key={reason}
                             type="button"
-                            onClick={() => setCoiReasons((prev) => ({ ...prev, [paper.paperId]: reason }))}
-                            className={`p-2 rounded-lg text-left text-xs border transition cursor-pointer ${isReasonSelected
+                            disabled={isBusy}
+                            onClick={() => handleSelectCoiReason(paper.paperId, reason)}
+                            className={`p-2 rounded-lg text-left text-xs border transition cursor-pointer ${
+                              isReasonSelected
                                 ? "bg-rose-500/20 border-rose-500/50 text-rose-200 font-medium"
-                                : "bg-black/20 border-white/5 text-[#86868b] hover:border-white/20"
-                              }`}
+                                : "bg-black/20 border-white/5 text-[#86868b] hover:border-rose-500/40 hover:text-rose-200"
+                            }`}
                           >
                             <span className="mr-1.5">{isReasonSelected ? "●" : "○"}</span>
                             {reason}
@@ -439,18 +483,6 @@ const BidPage = ({ conference }: { conference: string }) => {
               </div>
             );
           })}
-        </div>
-
-        {/* Save Bar */}
-        <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-white/10 pt-4">
-          <div className="text-xs text-[#86868b]">
-            {pendingChanges.length > 0
-              ? `${pendingChanges.length} unsaved change(s). All of them are stored together, or none if one is rejected.`
-              : "All preferences are saved."}
-          </div>
-          <Btn solid onClick={handleSaveBids}>
-            {saving ? "Saving…" : "Save Bids & COI Disclosures"}
-          </Btn>
         </div>
       </Card>
     </div>

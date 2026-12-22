@@ -37,6 +37,7 @@ function ResearchAreas() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [showAdd, setShowAdd] = useState(false);
+  const [editArea, setEditArea] = useState<ResearchArea | null>(null);
   const [deleteArea, setDeleteArea] = useState<ResearchArea | null>(null);
   useEffect(() => {
     let live = true;
@@ -46,11 +47,12 @@ function ResearchAreas() {
     return () => { live = false; };
   }, []);
 
-  async function refresh() {
+  async function refresh(message = "Research area added.") {
     setShowAdd(false);
+    setEditArea(null);
     setSearch("");
     setFilter("all");
-    setNotice("Research area added.");
+    setNotice(message);
     try {
       setAreas(await adminApi.areas());
       setError("");
@@ -72,19 +74,23 @@ function ResearchAreas() {
       <AdminFilters label="Conference activity" options={areaFilters} value={filter} onChange={setFilter} />
     </DirectoryToolbar>
     <AdminTable label="Research areas" columns={[
-      { label: "Area", width: "38%" },
-      { label: "Active conferences", width: "25%", align: "right" },
-      { label: "Submissions", width: "19%", align: "right" },
-      { label: "Actions", width: "18%", action: true },
+      { label: "Area", width: "44%" },
+      { label: "Active conferences", width: "18%", align: "right" },
+      { label: "Submissions", width: "14%", align: "right" },
+      { label: "Actions", width: "24%", action: true },
     ]} rows={visible.map(area => ({
       key: area.id, cells: [
         <AdminCell title={area.name} detail={area.description} />,
         area.activeConferencesCount,
         area.totalSubmissionsCount,
-        <AdminButton variant="danger" onClick={() => setDeleteArea(area)}>Delete area</AdminButton>,
+        <div className="flex items-center justify-end gap-1.5">
+          <AdminButton className="!min-h-0 !py-1 !px-2.5 !text-xs whitespace-nowrap" onClick={() => setEditArea(area)}>Edit</AdminButton>
+          <AdminButton className="!min-h-0 !py-1 !px-2.5 !text-xs whitespace-nowrap" variant="danger" onClick={() => setDeleteArea(area)}>Delete</AdminButton>
+        </div>,
       ],
     }))} empty={loading ? "Loading research areas…" : error ? "Research areas unavailable." : query || filter !== "all" ? "No matching areas." : "No research areas yet."} />
-    {showAdd && <AddArea onDismiss={() => setShowAdd(false)} onSaved={refresh} />}
+    {showAdd && <AreaDialog onDismiss={() => setShowAdd(false)} onSaved={() => refresh("Research area added.")} />}
+    {editArea && <AreaDialog area={editArea} onDismiss={() => setEditArea(null)} onSaved={() => refresh("Research area updated.")} />}
     {deleteArea && <ConfirmAction title="Delete research area?" action="Delete area"
       onCancel={() => setDeleteArea(null)} onConfirm={async () => {
         await adminApi.deleteArea(deleteArea.id);
@@ -97,22 +103,27 @@ function ResearchAreas() {
   </div>;
 }
 
-function AddArea({ onDismiss, onSaved }: { onDismiss: () => void; onSaved: () => Promise<void> }) {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+function AreaDialog({ area, onDismiss, onSaved }: { area?: ResearchArea; onDismiss: () => void; onSaved: () => Promise<void> }) {
+  const [name, setName] = useState(area?.name ?? "");
+  const [description, setDescription] = useState(area?.description ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  return <Dialog title="Add research area" onDismiss={onDismiss} busy={busy}>
+  const isEdit = Boolean(area);
+  return <Dialog title={isEdit ? "Edit research area" : "Add research area"} onDismiss={onDismiss} busy={busy}>
     <form onSubmit={async event => {
       event.preventDefault();
       if (!name.trim() || busy) return;
       setBusy(true);
       setError("");
       try {
-        await adminApi.createArea(name.trim(), description.trim());
+        if (area) {
+          await adminApi.updateArea(area.id, name.trim(), description.trim());
+        } else {
+          await adminApi.createArea(name.trim(), description.trim());
+        }
         await onSaved();
       } catch (error) {
-        setError(errorText(error, "Could not add research area."));
+        setError(errorText(error, isEdit ? "Could not update research area." : "Could not add research area."));
         setBusy(false);
       }
     }}>
@@ -123,7 +134,7 @@ function AddArea({ onDismiss, onSaved }: { onDismiss: () => void; onSaved: () =>
         <textarea rows={3} maxLength={10000} value={description} onChange={event => setDescription(event.target.value)} disabled={busy} />
       </label>
       {error && <AdminNotice error>{error}</AdminNotice>}
-      <FormActions action="Add area" busy={busy} disabled={!name.trim()} onDismiss={onDismiss} />
+      <FormActions action={isEdit ? "Save changes" : "Add area"} busy={busy} disabled={!name.trim()} onDismiss={onDismiss} />
     </form>
   </Dialog>;
 }

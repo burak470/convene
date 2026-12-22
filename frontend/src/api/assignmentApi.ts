@@ -21,6 +21,12 @@ export const resolveConference = (
   name: string,
   conferences: ConferenceRefDto[],
 ): ConferenceRefDto | null => {
+  const idMatch = name.match(/#(\d+)$/);
+  if (idMatch) {
+    const id = Number(idMatch[1]);
+    const byId = conferences.find((c) => c.conferenceId === id);
+    if (byId) return byId;
+  }
   const lower = name.trim().toLowerCase();
   const exact = conferences.find((c) => c.name.toLowerCase() === lower);
   if (exact) return exact;

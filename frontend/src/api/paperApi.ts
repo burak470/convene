@@ -75,6 +75,7 @@ const toReviewData = ({ decision, reviews }: AuthorReviewsDTO): AuthorReviewData
       empiricalEvaluation: r.evaluationScore ?? null,
       clarity: r.clarityScore ?? null,
     },
+    criterionScores: r.criterionScores ?? [],
     overallScore: r.score ?? null,
     ...splitComments(r.comments ?? ""),
   })),

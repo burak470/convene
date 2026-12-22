@@ -6,7 +6,7 @@ export interface AuthorReviewData {
   conference: string;
   track: string;
   version: string;
-  decision: "Accepted" | "Rejected" | "Under Review";
+  decision: "Accepted" | "Rejected" | "Under Review" | "Removed";
   avgScore: string;
   cameraReadyDeadline?: string;
   cameraReadyUploaded?: boolean;
@@ -21,6 +21,12 @@ export interface AuthorReviewData {
       empiricalEvaluation: number | null;
       clarity: number | null;
     };
+    criterionScores?: {
+      name: string;
+      score: number;
+      minScore: number;
+      maxScore: number;
+    }[];
     overallScore: number | null;
     summary: string;
     strengths: string;
@@ -40,7 +46,7 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
   onUploadCameraReady,
 }) => {
   const isAccepted = paper.decision === "Accepted";
-  const isRejected = paper.decision === "Rejected";
+  const isRejected = paper.decision === "Rejected" || paper.decision === "Removed";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm overflow-y-auto">
@@ -169,7 +175,15 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                     Recommendation: <strong className="text-[#fcd386]">{rev.recommendation}</strong>
                   </span>
                   <span className="text-xs px-2.5 py-1 rounded-md bg-[#fcd386]/15 text-[#fcd386] border border-[#fcd386]/30 font-bold font-mono">
-                    {rev.overallScore ?? "–"}/{rev.overallScore != null && rev.overallScore > 5 ? 10 : 5}
+                    {rev.overallScore ?? "–"}/
+                    {rev.criterionScores && rev.criterionScores.length > 0
+                      ? Number(
+                          (
+                            rev.criterionScores.reduce((acc, c) => acc + c.maxScore, 0) /
+                            rev.criterionScores.length
+                          ).toFixed(2),
+                        )
+                      : 10}
                   </span>
                 </div>
               </div>
@@ -179,32 +193,47 @@ export const AuthorReviewModal: React.FC<AuthorReviewModalProps> = ({
                 <span className="text-[11px] uppercase tracking-wider text-[#86868b] block font-medium">
                   Review Criteria Evaluation:
                 </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                  <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-[#86868b] block text-[10px]">Originality & Novelty</span>
-                    <span className="text-sm font-semibold text-[#f2e7d5]">
-                      {rev.scores.originality ?? "–"} / 5
-                    </span>
+                {rev.criterionScores && rev.criterionScores.length > 0 ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    {rev.criterionScores.map((cs, cIdx) => (
+                      <div key={`${cs.name}-${cIdx}`} className="p-2.5 rounded-lg bg-black/20 border border-white/5">
+                        <span className="text-[#86868b] block text-[10px] truncate" title={cs.name}>
+                          {cs.name}
+                        </span>
+                        <span className="text-sm font-semibold text-[#f2e7d5]">
+                          {cs.score} / {cs.maxScore}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                  <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-[#86868b] block text-[10px]">Technical Rigor</span>
-                    <span className="text-sm font-semibold text-[#f2e7d5]">
-                      {rev.scores.technicalRigor ?? "–"} / 5
-                    </span>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                    <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
+                      <span className="text-[#86868b] block text-[10px]">Originality & Novelty</span>
+                      <span className="text-sm font-semibold text-[#f2e7d5]">
+                        {rev.scores.originality ?? "–"} / 10
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
+                      <span className="text-[#86868b] block text-[10px]">Technical Rigor</span>
+                      <span className="text-sm font-semibold text-[#f2e7d5]">
+                        {rev.scores.technicalRigor ?? "–"} / 10
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
+                      <span className="text-[#86868b] block text-[10px]">Empirical Evaluation</span>
+                      <span className="text-sm font-semibold text-[#f2e7d5]">
+                        {rev.scores.empiricalEvaluation ?? "–"} / 10
+                      </span>
+                    </div>
+                    <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
+                      <span className="text-[#86868b] block text-[10px]">Clarity & Style</span>
+                      <span className="text-sm font-semibold text-[#f2e7d5]">
+                        {rev.scores.clarity ?? "–"} / 10
+                      </span>
+                    </div>
                   </div>
-                  <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-[#86868b] block text-[10px]">Empirical Evaluation</span>
-                    <span className="text-sm font-semibold text-[#f2e7d5]">
-                      {rev.scores.empiricalEvaluation ?? "–"} / 5
-                    </span>
-                  </div>
-                  <div className="p-2.5 rounded-lg bg-black/20 border border-white/5">
-                    <span className="text-[#86868b] block text-[10px]">Clarity & Style</span>
-                    <span className="text-sm font-semibold text-[#f2e7d5]">
-                      {rev.scores.clarity ?? "–"} / 5
-                    </span>
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Written Comments to Authors */}

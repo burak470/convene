@@ -1,5 +1,6 @@
 package com.convene.review;
 
+import com.convene.auth.AccessControl;
 import com.convene.core.RequestUserResolver;
 import com.convene.review.ReviewDtos.AssignedPaperReviewResponse;
 import com.convene.review.ReviewDtos.ReviewDetailResponse;
@@ -21,10 +22,12 @@ public class ReviewController {
 
     private final ReviewService reviewService;
     private final RequestUserResolver userResolver;
+    private final AccessControl access;
 
-    public ReviewController(ReviewService reviewService, RequestUserResolver userResolver) {
+    public ReviewController(ReviewService reviewService, RequestUserResolver userResolver, AccessControl access) {
         this.reviewService = reviewService;
         this.userResolver = userResolver;
+        this.access = access;
     }
 
     @GetMapping("/conferences/{conferenceId}/reviewer/assignments")
@@ -63,22 +66,35 @@ public class ReviewController {
         return reviewService.submitFinalReview(paperId, resolvedReviewerId, request);
     }
 
-    /** Reviewer names and confidential comments: never shown to an author of the paper, the chair included. */
+    /** Reviewer names and confidential comments: only the conference chair or an admin (never an author of the paper). */
     @GetMapping("/papers/{paperId}/reviews/details")
     public List<ReviewDetailResponse> listPaperReviews(
             @PathVariable int paperId,
             @RequestHeader(value = "X-User-Id", required = false) Integer headerUserId
     ) {
+        var session = access.requireSession();
         int userId = userResolver.resolveUserId(null, headerUserId, "User");
+        boolean isAdmin = "admin".equals(session.accountType()) && session.user() != null && session.user().is_admin();
         if (reviewService.isAuthorOfPaper(userId, paperId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Authors cannot open the review details of their own paper.");
+        }
+        if (!isAdmin && !reviewService.isChairOfPaperConference(userId, paperId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only the conference chair or an administrator can view detailed reviews.");
         }
         return reviewService.listReviewsForPaper(paperId);
     }
 
     @GetMapping("/reviews/{reviewId}/attachment")
     public ResponseEntity<byte[]> downloadAttachment(@PathVariable int reviewId) {
+        var session = access.requireSession();
+        int userId = userResolver.resolveUserId(null, null, "User");
+        boolean isAdmin = "admin".equals(session.accountType()) && session.user() != null && session.user().is_admin();
+        if (!reviewService.canAccessReviewAttachment(userId, isAdmin, reviewId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You are not authorized to download this review attachment.");
+        }
         byte[] bytes = reviewService.getReviewAttachment(reviewId);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)

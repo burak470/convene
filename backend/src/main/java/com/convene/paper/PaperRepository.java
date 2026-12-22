@@ -1,5 +1,6 @@
 package com.convene.paper;
 
+import com.convene.paper.PaperDtos.AnonymousCriterionScore;
 import com.convene.paper.PaperDtos.AnonymousReview;
 import com.convene.paper.PaperDtos.DecisionSummary;
 import com.convene.paper.PaperDtos.PaperAuthor;
@@ -236,7 +237,7 @@ public class PaperRepository {
                          JOIN PaperScoreSummary pss ON pss.paper_id = aps.paper_id
                 WHERE aps.paper_id = ?
                   AND aps.author_id = ?
-                  AND aps.status IN ('Accepted', 'Rejected')
+                  AND aps.status IN ('Accepted', 'Rejected', 'Removed')
                 """;
         return jdbc.query(sql, (rs, i) -> new DecisionSummary(
                 rs.getInt("paper_id"),
@@ -251,26 +252,117 @@ public class PaperRepository {
 
     public List<AnonymousReview> findVisibleReviews(int paperId, int authorId) {
         String sql = """
-                SELECT avr.reviewer_label, avr.originality_score, avr.technical_quality_score,
-                       avr.evaluation_score, avr.clarity_score, avr.confidence, avr.recommendation,
-                       avr.score, avr.comments, avr.submission_date
-                FROM AuthorVisibleReviews avr
-                         JOIN `Writes` w ON w.paper_id = avr.paper_id
-                WHERE avr.paper_id = ?
+                SELECT r.review_id,
+                       CONCAT('Reviewer ', ROW_NUMBER() OVER (PARTITION BY r.paper_id ORDER BY r.submission_date, r.review_id)) AS reviewer_label,
+                       r.originality_score, r.technical_quality_score,
+                       r.evaluation_score, r.clarity_score, r.confidence, r.recommendation,
+                       r.score, r.comments, r.submission_date
+                FROM `Review` r
+                         JOIN `Paper` p ON p.paper_id = r.paper_id
+                         JOIN `Writes` w ON w.paper_id = p.paper_id
+                WHERE r.paper_id = ?
                   AND w.author_id = ?
-                ORDER BY avr.reviewer_label
+                  AND p.status IN ('Accepted', 'Rejected', 'Removed')
+                ORDER BY r.submission_date, r.review_id
                 """;
-        return jdbc.query(sql, (rs, i) -> new AnonymousReview(
-                rs.getString("reviewer_label"),
-                nullableInt(rs, "originality_score"),
-                nullableInt(rs, "technical_quality_score"),
-                nullableInt(rs, "evaluation_score"),
-                nullableInt(rs, "clarity_score"),
-                rs.getString("confidence"),
-                rs.getString("recommendation"),
-                rs.getBigDecimal("score"),
-                rs.getString("comments"),
-                rs.getObject("submission_date", LocalDateTime.class)), paperId, authorId);
+        return jdbc.query(sql, (rs, i) -> {
+            int reviewId = rs.getInt("review_id");
+            return new AnonymousReview(
+                    rs.getString("reviewer_label"),
+                    nullableInt(rs, "originality_score"),
+                    nullableInt(rs, "technical_quality_score"),
+                    nullableInt(rs, "evaluation_score"),
+                    nullableInt(rs, "clarity_score"),
+                    rs.getString("confidence"),
+                    rs.getString("recommendation"),
+                    rs.getBigDecimal("score"),
+                    rs.getString("comments"),
+                    rs.getObject("submission_date", LocalDateTime.class),
+                    findAnonymousCriterionScores(reviewId));
+        }, paperId, authorId);
+    }
+
+    private List<AnonymousCriterionScore> findAnonymousCriterionScores(int reviewId) {
+        String sql = """
+                SELECT rc.name, rcs.score, rc.min_score, rc.max_score
+                FROM `Review_Criterion_Score` rcs
+                         JOIN `Review_Criterion` rc ON rc.criterion_id = rcs.criterion_id
+                WHERE rcs.review_id = ?
+                ORDER BY rc.criterion_id ASC
+                """;
+        return jdbc.query(sql, (rs, i) -> new AnonymousCriterionScore(
+                rs.getString("name"),
+                rs.getInt("score"),
+                rs.getInt("min_score"),
+                rs.getInt("max_score")), reviewId);
+    }
+
+    /**
+     * Enforces requirement 2.d: accepted papers without a camera-ready version after the
+     * camera-ready deadline are removed from the program, unassigned from sessions, and stripped of awards.
+     */
+    public int removeMissedCameraReadyPapers() {
+        jdbc.update("""
+                DELETE a
+                FROM `Award` a
+                         JOIN `Paper` p ON p.paper_id = a.paper_id
+                         JOIN `Track` t ON t.track_id = p.track_id
+                         JOIN `Conference` c ON c.conference_id = t.conference_id
+                WHERE p.status = 'Accepted'
+                  AND c.camera_ready_deadline IS NOT NULL
+                  AND NOW() > c.camera_ready_deadline
+                  AND NOT EXISTS (SELECT 1
+                                  FROM `PaperVersion` v
+                                  WHERE v.paper_id = p.paper_id
+                                    AND v.revision_note LIKE CONCAT(?, '%'))
+                """, CAMERA_READY_NOTE);
+        return jdbc.update("""
+                UPDATE `Paper` p
+                    JOIN `Track` t ON t.track_id = p.track_id
+                    JOIN `Conference` c ON c.conference_id = t.conference_id
+                SET p.status     = 'Removed',
+                    p.session_id = NULL
+                WHERE p.status = 'Accepted'
+                  AND c.camera_ready_deadline IS NOT NULL
+                  AND NOW() > c.camera_ready_deadline
+                  AND NOT EXISTS (SELECT 1
+                                  FROM `PaperVersion` v
+                                  WHERE v.paper_id = p.paper_id
+                                    AND v.revision_note LIKE CONCAT(?, '%'))
+                """, CAMERA_READY_NOTE);
+    }
+
+    public int removeMissedCameraReadyPapersForConference(int conferenceId) {
+        jdbc.update("""
+                DELETE a
+                FROM `Award` a
+                         JOIN `Paper` p ON p.paper_id = a.paper_id
+                         JOIN `Track` t ON t.track_id = p.track_id
+                         JOIN `Conference` c ON c.conference_id = t.conference_id
+                WHERE c.conference_id = ?
+                  AND p.status = 'Accepted'
+                  AND c.camera_ready_deadline IS NOT NULL
+                  AND NOW() > c.camera_ready_deadline
+                  AND NOT EXISTS (SELECT 1
+                                  FROM `PaperVersion` v
+                                  WHERE v.paper_id = p.paper_id
+                                    AND v.revision_note LIKE CONCAT(?, '%'))
+                """, conferenceId, CAMERA_READY_NOTE);
+        return jdbc.update("""
+                UPDATE `Paper` p
+                    JOIN `Track` t ON t.track_id = p.track_id
+                    JOIN `Conference` c ON c.conference_id = t.conference_id
+                SET p.status     = 'Removed',
+                    p.session_id = NULL
+                WHERE c.conference_id = ?
+                  AND p.status = 'Accepted'
+                  AND c.camera_ready_deadline IS NOT NULL
+                  AND NOW() > c.camera_ready_deadline
+                  AND NOT EXISTS (SELECT 1
+                                  FROM `PaperVersion` v
+                                  WHERE v.paper_id = p.paper_id
+                                    AND v.revision_note LIKE CONCAT(?, '%'))
+                """, conferenceId, CAMERA_READY_NOTE);
     }
 
     private static Integer nullableInt(ResultSet rs, String column) throws SQLException {

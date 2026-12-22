@@ -1,6 +1,7 @@
 package com.convene.decision;
 
-import com.convene.core.RequestUserResolver;
+import com.convene.auth.AccessControl;
+import com.convene.auth.AuthModels.Role;
 import com.convene.decision.DecisionDtos.DecisionUpdateRequest;
 import com.convene.decision.DecisionDtos.PaperDecisionSummaryResponse;
 import jakarta.validation.Valid;
@@ -13,30 +14,25 @@ import java.util.List;
 public class DecisionController {
 
     private final DecisionService decisionService;
-    private final RequestUserResolver userResolver;
+    private final AccessControl access;
 
-    public DecisionController(DecisionService decisionService, RequestUserResolver userResolver) {
+    public DecisionController(DecisionService decisionService, AccessControl access) {
         this.decisionService = decisionService;
-        this.userResolver = userResolver;
+        this.access = access;
     }
 
     @GetMapping("/conferences/{conferenceId}/papers")
-    public List<PaperDecisionSummaryResponse> listConferencePapers(
-            @PathVariable int conferenceId,
-            @RequestParam(required = false) Integer chairId,
-            @RequestHeader(value = "X-User-Id", required = false) Integer headerUserId
-    ) {
-        Integer resolvedChair = chairId != null ? chairId : headerUserId;
-        return decisionService.listConferencePapers(conferenceId, resolvedChair);
+    public List<PaperDecisionSummaryResponse> listConferencePapers(@PathVariable int conferenceId) {
+        int chairId = access.requireRole(Role.Chair);
+        return decisionService.listConferencePapers(conferenceId, chairId);
     }
 
     @PatchMapping("/papers/{paperId}/decision")
     public PaperDecisionSummaryResponse updatePaperDecision(
             @PathVariable int paperId,
-            @RequestHeader(value = "X-User-Id", required = false) Integer headerUserId,
             @Valid @RequestBody DecisionUpdateRequest request
     ) {
-        int resolvedChairId = userResolver.resolveUserId(request.chairId(), headerUserId, "Chair");
-        return decisionService.updateDecision(paperId, resolvedChairId, request.status());
+        int chairId = access.requireRole(Role.Chair);
+        return decisionService.updateDecision(paperId, chairId, request.status());
     }
 }

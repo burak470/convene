@@ -40,7 +40,7 @@ export interface AuthorReviewsDTO {
     conferenceName: string;
     trackName: string;
     latestVersion: number;
-    status: "Accepted" | "Rejected";
+    status: "Accepted" | "Rejected" | "Removed";
     compositeScore?: number | null;
   };
   reviews: {
@@ -53,5 +53,11 @@ export interface AuthorReviewsDTO {
     recommendation?: string | null;
     score?: number | null;
     comments?: string | null;
+    criterionScores?: {
+      name: string;
+      score: number;
+      minScore: number;
+      maxScore: number;
+    }[];
   }[];
 }

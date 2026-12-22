@@ -59,10 +59,10 @@ class ConferenceController {
         access.requireRole(Role.Author);
         return db.query("""
             SELECT user_id, CONCAT(first_name, ' ', last_name), email, affiliation
-            FROM Author JOIN `User` USING (user_id) WHERE email = ?
+            FROM `User` WHERE LOWER(email) = LOWER(?)
             """, (rs, row) -> new AuthorContact(rs.getInt(1), rs.getString(2), rs.getString(3), rs.getString(4)),
             email.strip()).stream().findFirst().orElseThrow(() ->
-                new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "No registered author found."));
+                new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "No registered user found with that email."));
     }
 
     @GetMapping("/areas")

@@ -125,12 +125,23 @@ public class DecisionRepository {
                 rs.getString("affiliation"), rs.getString("email")), paperId);
     }
 
+    public boolean isChairOfConference(int chairId, int conferenceId) {
+        Boolean owns = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM `Conference` WHERE conference_id = ? AND chair_id = ?)",
+                Boolean.class, conferenceId, chairId);
+        return Boolean.TRUE.equals(owns);
+    }
+
     public int updatePaperDecision(int paperId, String status, int chairId, LocalDate decisionDate) {
+        if (!"Accepted".equals(status)) {
+            jdbc.update("DELETE FROM `Award` WHERE paper_id = ?", paperId);
+        }
         String sql = """
                 UPDATE `Paper`
                 SET status              = ?,
                     decision_chair_id   = ?,
                     decision_date       = ?,
+                    session_id          = CASE WHEN ? = 'Accepted' THEN session_id ELSE NULL END,
                     -- the chair acts for themself, so check_paper_decision applies the chair's rules
                     decided_by_admin_id = NULL
                 WHERE paper_id = ?
@@ -140,6 +151,7 @@ public class DecisionRepository {
                 status,
                 chairId,
                 decisionDate != null ? Date.valueOf(decisionDate) : null,
+                status,
                 paperId
         );
     }

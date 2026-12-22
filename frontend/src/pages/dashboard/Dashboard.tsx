@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Role } from "@/types/app";
 import { MetricCard, HorizontalBar } from "@/components/ui";
-import { USE_PAPER_MOCK } from "@/api/client";
+import { USE_MOCK, USE_PAPER_MOCK } from "@/api/client";
 import { paperApi } from "@/api/paperApi";
+import { reviewerApi } from "@/api/reviewerApi";
+import type { AssignedPaperReviewDTO } from "@/types/models";
 import { PdfFileInput } from "@/components/PdfFileInput";
 import type { AuthorManuscript } from "@/pages/author/BrowseConferences";
 import AuthorReviewModal, { type AuthorReviewData } from "@/pages/author/AuthorReviewModal";
@@ -38,6 +40,7 @@ export function Dash({
 
   // Author in-place modals state
   const [revisionModalPaper, setRevisionModalPaper] = useState<AuthorManuscript | null>(null);
+  const [historyModalPaper, setHistoryModalPaper] = useState<AuthorManuscript | null>(null);
   const [cameraReadyModalPaper, setCameraReadyModalPaper] = useState<AuthorManuscript | null>(null);
   const [revisionSummaryNote, setRevisionSummaryNote] = useState("");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
@@ -46,6 +49,30 @@ export function Dash({
   const [versionHistory, setVersionHistory] = useState<AuthorManuscript["versions"]>([]);
   const [cameraReadyAgreement, setCameraReadyAgreement] = useState(true);
   const [dashToast, setDashToast] = useState<{ msg: string; isError: boolean } | null>(null);
+
+  // Live reviewer dashboard state
+  const [reviewerPapers, setReviewerPapers] = useState<AssignedPaperReviewDTO[]>([]);
+  const [reviewerLoading, setReviewerLoading] = useState(false);
+
+  useEffect(() => {
+    if (r !== "Reviewer" || USE_MOCK || !conference) return;
+    let cancelled = false;
+    setReviewerLoading(true);
+    reviewerApi
+      .listAssignedPapers(conference)
+      .then((rows) => {
+        if (!cancelled) setReviewerPapers(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setReviewerPapers([]);
+      })
+      .finally(() => {
+        if (!cancelled) setReviewerLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [r, conference]);
 
   const showDashToast = (msg: string, isError = false) => {
     setDashToast({ msg, isError });
@@ -60,6 +87,17 @@ export function Dash({
     setRevisionSummaryNote("");
     setVersionHistory([]);
     setRevisionModalPaper(paper);
+    try {
+      setVersionHistory(await paperApi.listVersions(paper));
+    } catch (error) {
+      setUploadError((error as Error).message);
+    }
+  };
+
+  const openHistoryModal = async (paper: AuthorManuscript) => {
+    setUploadError(null);
+    setVersionHistory([]);
+    setHistoryModalPaper(paper);
     try {
       setVersionHistory(await paperApi.listVersions(paper));
     } catch (error) {
@@ -253,127 +291,132 @@ export function Dash({
       {/* ========================================================= */}
       {/* 2. REVIEWER DASHBOARD VIEW                                */}
       {/* ========================================================= */}
-      {r === "Reviewer" && (
-        <div className="space-y-6">
-          {/* Quick Context Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-white/10 text-xs">
-            <span className="text-[#86868b]">
-              Assigned manuscripts and peer review progress for <strong className="text-[#f2e7d5]">{confName}</strong>.
-            </span>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[#fcd386] font-mono">
-                {confName}
-              </span>
-              <span className="text-[#86868b]">Review Period Active</span>
-            </div>
-          </div>
+      {r === "Reviewer" && (() => {
+        const assignedCount = reviewerPapers.length;
+        const completedCount = reviewerPapers.filter((p) => p.reviewStatus === "Completed").length;
+        const pendingCount = assignedCount - completedCount;
+        const pct = assignedCount > 0 ? Math.round((completedCount / assignedCount) * 100) : 0;
 
-          {/* 3 Key Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <MetricCard
-              label="Assigned Papers"
-              value="4"
-              subtext="Workload limit: 6 max"
-              badge="Within Cap"
-            />
-            <MetricCard
-              label="Completed Reviews"
-              value="2"
-              subtext="Submitted with scores & notes"
-              badge="50% Done"
-            />
-            <MetricCard
-              label="Pending Reviews"
-              value="2"
-              subtext="Awaiting score & evaluation"
-              badge="Action Needed"
-            />
-          </div>
-
-          {/* Minimalist Assigned Papers Queue */}
-          <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
-            <div className="flex items-center justify-between border-b border-white/5 pb-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">
-                Assigned Papers Queue
+        return (
+          <div className="space-y-6">
+            {/* Quick Context Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-white/10 text-xs">
+              <span className="text-[#86868b]">
+                Assigned manuscripts and peer review progress for <strong className="text-[#f2e7d5]">{confName}</strong>.
               </span>
-              <span className="text-xs text-[#86868b]">4 assigned</span>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[#fcd386] font-mono">
+                  {confName}
+                </span>
+              </div>
             </div>
-            <div className="divide-y divide-white/5">
-              {[
-                {
-                  title: "Adaptive Indexing for Streaming Data",
-                  track: "Storage Systems",
-                  status: "Draft Saved",
-                  score: "8 / 10",
-                  btnText: "Continue Review →",
-                  btnSolid: true,
-                },
-                {
-                  title: "Learned Cardinality Estimation at Scale",
-                  track: "Query Processing",
-                  status: "Pending Evaluation",
-                  score: "—",
-                  btnText: "Enter Score →",
-                  btnSolid: false,
-                },
-                {
-                  title: "Transactional Memory in Column Stores",
-                  track: "Storage Systems",
-                  status: "Pending Evaluation",
-                  score: "—",
-                  btnText: "Enter Score →",
-                  btnSolid: false,
-                },
-                {
-                  title: "Frequent Pattern Mining on Graphs",
-                  track: "Data Mining",
-                  status: "Submitted",
-                  score: "9 / 10",
-                  btnText: "View Review →",
-                  btnSolid: false,
-                },
-              ].map((p, idx) => (
-                <div
-                  key={idx}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 text-xs"
-                >
-                  <div className="space-y-0.5">
-                    <div className="font-medium text-[#f2e7d5] text-sm">{p.title}</div>
-                    <div className="text-[#86868b] flex items-center gap-2">
-                      <span>{p.track}</span>
-                      <span>·</span>
-                      <span
-                        className={
-                          p.status === "Submitted"
-                            ? "text-emerald-400"
-                            : p.status === "Draft Saved"
-                              ? "text-[#fcd386]"
-                              : "text-amber-400"
-                        }
-                      >
-                        {p.status}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-mono text-sm text-[#f2e7d5]">{p.score}</span>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate?.("review")}
-                      className={`px-3 py-1.5 rounded-lg text-xs transition cursor-pointer ${p.btnSolid
-                          ? "bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90"
-                          : "border border-white/10 hover:bg-white/5 text-[#f2e7d5]"
-                        }`}
-                    >
-                      {p.btnText}
-                    </button>
-                  </div>
+
+            {/* 3 Key Metrics */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <MetricCard
+                label="Assigned Papers"
+                value={String(assignedCount)}
+                subtext="Assigned in this conference"
+              />
+              <MetricCard
+                label="Completed Reviews"
+                value={String(completedCount)}
+                subtext="Submitted with scores & notes"
+                badge={`${pct}% Done`}
+              />
+              <MetricCard
+                label="Pending Reviews"
+                value={String(pendingCount)}
+                subtext="Awaiting score & evaluation"
+                badge={pendingCount > 0 ? "Action Needed" : "All Done"}
+              />
+            </div>
+
+            {/* Assigned Papers Queue */}
+            <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-5 space-y-3">
+              <div className="flex items-center justify-between border-b border-white/5 pb-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#fcd386]">
+                  Assigned Papers Queue
+                </span>
+                <span className="text-xs text-[#86868b]">{assignedCount} assigned</span>
+              </div>
+              {reviewerLoading ? (
+                <div className="py-6 text-center text-xs text-[#86868b]">
+                  Loading assigned papers...
                 </div>
-              ))}
+              ) : reviewerPapers.length === 0 ? (
+                <div className="py-6 text-center text-xs text-[#86868b]">
+                  No papers have been assigned to you in {confName} yet.
+                </div>
+              ) : (
+                <div className="divide-y divide-white/5">
+                  {reviewerPapers.map((p) => {
+                    const maxScale =
+                      p.criteria && p.criteria.length > 0
+                        ? Number(
+                            (
+                              p.criteria.reduce((acc, c) => acc + c.maxScore, 0) /
+                              p.criteria.length
+                            ).toFixed(2),
+                          )
+                        : 10;
+                    const scoreLabel =
+                      p.score != null ? `${Number(p.score).toFixed(2)} / ${maxScale}` : "—";
+                    const btnText =
+                      p.reviewStatus === "Completed"
+                        ? "View Review →"
+                        : p.reviewStatus === "Draft Saved"
+                          ? "Continue Review →"
+                          : "Enter Score →";
+
+                    return (
+                      <div
+                        key={p.paperId}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3 text-xs"
+                      >
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="font-medium text-[#f2e7d5] text-sm truncate">
+                            #{p.paperId} · {p.title}
+                          </div>
+                          <div className="text-[#86868b] flex items-center gap-2">
+                            <span>{p.trackName}</span>
+                            <span>·</span>
+                            <span
+                              className={
+                                p.reviewStatus === "Completed"
+                                  ? "text-emerald-400"
+                                  : p.reviewStatus === "Draft Saved"
+                                    ? "text-[#fcd386]"
+                                    : "text-amber-400"
+                              }
+                            >
+                              {p.reviewStatus}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="font-mono text-sm text-[#f2e7d5]">{scoreLabel}</span>
+                          <button
+                            type="button"
+                            onClick={() => onNavigate?.("review")}
+                            className={`px-3 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                              p.reviewStatus === "Draft Saved"
+                                ? "bg-[#fcd386] text-[#1d1d1f] font-semibold hover:opacity-90"
+                                : "border border-white/10 hover:bg-white/5 text-[#f2e7d5]"
+                            }`}
+                          >
+                            {btnText}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ========================================================= */}
       {/* 3. AUTHOR DASHBOARD VIEW                                  */}
@@ -480,14 +523,18 @@ export function Dash({
                           className={
                             m.status === "Accepted"
                               ? "text-emerald-400 font-medium"
-                              : m.status === "Rejected"
+                              : m.status === "Rejected" || m.status === "Removed"
                               ? "text-rose-400 font-medium"
                               : m.status === "Under Review"
                               ? "text-indigo-400 font-medium"
                               : "text-[#fcd386] font-medium"
                           }
                         >
-                          ● {m.status === "Submitted" && !m.isDeadlinePassed ? "Submitted (Pre-Deadline Window)" : m.status}
+                          ● {m.status === "Submitted" && !m.isDeadlinePassed
+                            ? "Submitted (Pre-Deadline Window)"
+                            : m.status === "Removed"
+                              ? "Removed from Program (Camera-Ready Missed)"
+                              : m.status}
                         </span>
                         {m.cameraReadyUploaded && (
                           <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-medium">
@@ -498,17 +545,28 @@ export function Dash({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
-                      {/* View Reviews (Only for Accepted or Rejected papers) */}
+                      {/* View Reviews (Only for Accepted, Rejected, or Removed papers) */}
                       {!USE_PAPER_MOCK && (
-                        <button
-                          type="button"
-                          onClick={() => handleDownload(m, m.version)}
-                          className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#f2e7d5] text-xs transition cursor-pointer font-medium"
-                        >
-                          PDF ({m.version}) ↓
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleDownload(m, m.version)}
+                            className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#f2e7d5] text-xs transition cursor-pointer font-medium"
+                          >
+                            PDF ({m.version}) ↓
+                          </button>
+                          {currentNum > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => void openHistoryModal(m)}
+                              className="px-3 py-1.5 rounded-lg border border-white/10 hover:bg-white/5 text-[#86868b] hover:text-[#f2e7d5] text-xs transition cursor-pointer font-medium"
+                            >
+                              Versions ({currentNum})
+                            </button>
+                          )}
+                        </>
                       )}
-                      {reviewCount > 0 && (m.status === "Accepted" || m.status === "Rejected") && (
+                      {reviewCount > 0 && (m.status === "Accepted" || m.status === "Rejected" || m.status === "Removed") && (
                         <button
                           type="button"
                           onClick={() => void handleViewReviews(m)}
@@ -1050,6 +1108,67 @@ export function Dash({
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      )}
+      {historyModalPaper && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="relative w-full max-w-lg rounded-2xl border border-outline bg-panel p-6 text-copy shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-3">
+              <div>
+                <div className="text-[11px] uppercase tracking-wider text-primary font-semibold">
+                  Version Archive
+                </div>
+                <div className="text-base font-semibold text-heading mt-1">
+                  {historyModalPaper.title}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHistoryModalPaper(null)}
+                className="text-muted hover:text-heading cursor-pointer px-2 py-1"
+              >
+                ✕
+              </button>
+            </div>
+            {uploadError && (
+              <div className="p-3 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs text-rose-300">
+                {uploadError}
+              </div>
+            )}
+            <div className="divide-y divide-line border border-line rounded-xl overflow-hidden bg-subtle/50 max-h-[300px] overflow-y-auto">
+              {versionHistory.length === 0 ? (
+                <div className="p-4 text-center text-xs text-muted">Loading versions...</div>
+              ) : (
+                versionHistory.map((v) => (
+                  <div key={v.version} className="px-4 py-3 flex items-center justify-between gap-3 text-xs">
+                    <div className="min-w-0">
+                      <div className="font-medium text-heading">
+                        <span className="font-mono text-primary mr-2">{v.version}</span>
+                        {v.note}
+                      </div>
+                      <div className="text-[11px] text-muted mt-0.5">{v.date}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDownload(historyModalPaper, v.version)}
+                      className="px-3 py-1 rounded-lg border border-outline text-heading hover:bg-raised transition cursor-pointer shrink-0"
+                    >
+                      Download ↓
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setHistoryModalPaper(null)}
+                className="px-4 py-1.5 text-xs rounded-xl bg-primary text-canvas font-semibold hover:opacity-90 cursor-pointer"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>

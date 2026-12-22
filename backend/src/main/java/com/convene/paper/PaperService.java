@@ -31,10 +31,12 @@ public class PaperService {
     }
 
     public List<PaperResponse> listPapers(int authorId) {
+        repository.removeMissedCameraReadyPapers();
         return repository.findPapersOfAuthor(authorId).stream().map(this::withDetails).toList();
     }
 
     public PaperResponse getPaper(int paperId, int authorId) {
+        repository.removeMissedCameraReadyPapers();
         return withDetails(requirePaper(paperId, authorId));
     }
 
@@ -68,9 +70,13 @@ public class PaperService {
     /** Stores a revision while the paper is Submitted, or the camera-ready version once it is Accepted. */
     @Transactional
     public PaperResponse uploadVersion(int paperId, int authorId, byte[] pdf, String revisionNote) {
+        repository.removeMissedCameraReadyPapers();
         PaperStatusRow paper = requirePaper(paperId, authorId);
         requirePdf(pdf);
         String note = revisionNote == null || revisionNote.isBlank() ? null : revisionNote.trim();
+        if ("Removed".equals(paper.status())) {
+            throw conflict("The camera-ready deadline has passed and this paper has been removed from the program.");
+        }
         if ("Accepted".equals(paper.status()) && !paper.canUploadCameraReady()) {
             throw conflict("The camera-ready deadline has passed.");
         }

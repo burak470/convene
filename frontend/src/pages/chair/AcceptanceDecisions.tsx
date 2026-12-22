@@ -354,7 +354,7 @@ export const Decide = ({
   const [filterStatus, setFilterStatus] = useState<"All" | "Pending" | "Accept" | "Reject">("All");
 
   useEffect(() => {
-    if (USE_MOCK) return;
+    if (USE_MOCK || !conferenceTarget) return;
     let cancelled = false;
     chairApi
       .listConferencePapers(conferenceTarget)
@@ -1039,22 +1039,25 @@ export const Decide = ({
 
                   <div className="mt-2.5 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[11px] text-muted">
-                        {p.reviews.length}/{stats.required} reviews
-                      </span>
-                      {stats.isHighDisagreement ? (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
-                          Δ {stats.disagreement.toFixed(1)}
-                        </span>
-                      ) : stats.disagreement > 0 ? (
-                        <span className="text-[11px] text-muted">
-                          · Δ {stats.disagreement.toFixed(1)}
-                        </span>
-                      ) : null}
-                      {stats.isChairAuthor && (
+                      {stats.isChairAuthor ? (
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                          COI
+                          COI · Managed by Admin
                         </span>
+                      ) : (
+                        <>
+                          <span className="text-[11px] text-muted">
+                            {p.reviews.length}/{stats.required} reviews
+                          </span>
+                          {stats.isHighDisagreement ? (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                              Δ {stats.disagreement.toFixed(1)}
+                            </span>
+                          ) : stats.disagreement > 0 ? (
+                            <span className="text-[11px] text-muted">
+                              · Δ {stats.disagreement.toFixed(1)}
+                            </span>
+                          ) : null}
+                        </>
                       )}
                     </div>
                     <DecisionBadge decision={p.decision} />
@@ -1283,16 +1286,20 @@ export const Decide = ({
                     <div className="text-rose-200">
                       <strong className="text-rose-300">High disagreement (Δ = {selectedStats.disagreement.toFixed(1)}):</strong>{" "}
                       Scores span {selectedStats.minScore}/{selectedStats.scaleMax} to{" "}
-                      {selectedStats.maxScore}/{selectedStats.scaleMax}. Assign an extra reviewer
-                      to break the tie.
+                      {selectedStats.maxScore}/{selectedStats.scaleMax}.{" "}
+                      {selectedPaper.decision === "Pending"
+                        ? "Assign an extra reviewer to break the tie."
+                        : "Decision already recorded."}
                     </div>
-                    <button
-                      onClick={() => setTieBreakerModalPaper(selectedPaper)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-canvas hover:opacity-90 font-semibold transition cursor-pointer text-xs whitespace-nowrap shrink-0"
-                    >
-                      <UserPlus className="w-3.5 h-3.5" />
-                      Assign Tie-Breaker
-                    </button>
+                    {selectedPaper.decision === "Pending" && (
+                      <button
+                        onClick={() => setTieBreakerModalPaper(selectedPaper)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-canvas hover:opacity-90 font-semibold transition cursor-pointer text-xs whitespace-nowrap shrink-0"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        Assign Tie-Breaker
+                      </button>
+                    )}
                   </div>
                 )}
 
