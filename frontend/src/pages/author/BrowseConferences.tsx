@@ -498,7 +498,7 @@ export const BrowseConferences: React.FC<BrowseConferencesProps> = ({
                   </div>
                 </div>
 
-                {/* Tracks Expandable List: Yazarın track seçip submit'e geçmesi (PDF 1.a) */}
+                {/* Expandable tracks list: author selects a track to submit a paper (PDF 1.a) */}
                 {isExpanded && (
                   <div className="border-t border-white/5 pt-4 space-y-3">
                     <div className="divide-y divide-line">
